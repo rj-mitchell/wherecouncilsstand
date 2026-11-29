@@ -9,7 +9,7 @@ import {
   checkCounts, chipLabel, chipsShown, excerpt, firsts, flagged, highlights, itemLabel, otherMisquotes, quotations,
   type QuoteAt, type Quoted,
 } from "../checked";
-import { longDate } from "../format";
+import { SCANNED_PASSAGE, longDate } from "../format";
 
 /** What a reader is told after each mark (said by a screen reader straight after it). */
 export const SAID = {
@@ -433,6 +433,7 @@ export function Slip({ source: s, quoted, nowSeg, passageId, short = false }: {
       </div>
       {s.named && s.named.length > 0 && <div className="wts-slip__who">{named(s.named)}</div>}
       <div className="wts-slip__heading">{itemLabel(s)}</div>
+      {s.scanned && <div className="wts-slip__heading scanned">{SCANNED_PASSAGE}</div>}
       <p className="wts-passage" tabIndex={0} id={passageId} aria-label={`The passage from source ${s.n}`}>
         {passageNodes(text, spans, short)}
       </p>

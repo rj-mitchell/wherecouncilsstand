@@ -149,7 +149,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             items += its
             attendance += att
     if settings.modgov.get("read_documents", True):
-        items = _minutes_from_documents(client, meetings, items, res)
+        items = _minutes_from_documents(settings, client, meetings, items, res)
     if not_named:      # from the minutes too, whether from the web service or a document, at any of its meetings
         names = sorted(not_named, key=len, reverse=True)
         for it in items:
@@ -204,14 +204,15 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     return res
 
 
-def _minutes_from_documents(client: Client, meetings: list[dict], items: list[dict], res: Result) -> list[dict]:
+def _minutes_from_documents(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
+                            res: Result) -> list[dict]:
     """For meetings whose minutes aren't in the web service, read them from the minutes document attached to the
-    committee's next meeting (sources/documents.py). Stops at the first refusal: a site that blocks one document
-    blocks them all.
+    committee's next meeting (sources/documents.py). A scanned document is read by OCR, and its text marked as
+    read from a scan (decision 40). Stops at the first refusal: a site that blocks one document blocks them all.
 
     Why a meeting was left without minutes is recorded on it (``minutes_gap``, for ``councils gaps``): no document
     was found, the site refused it (or had refused one earlier in this load, so it wasn't asked for), or the document
-    held no text. A request that failed for another reason records nothing."""
+    held no text and none could be read from its pages. A request that failed for another reason records nothing."""
     by_meeting: dict[str, list[dict]] = defaultdict(list)
     for it in items:
         by_meeting[it["meeting_id"]].append(it)
@@ -240,8 +241,8 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
                 res.documents_refused = True
                 m["minutes_gap"] = "refused"
                 continue
-            text = documents.pdf_text(data)
-            if len(text) < 200:
+            text, source = documents.minutes_text(settings, data)
+            if not text:
                 m["minutes_gap"] = "scanned"
                 continue
             res.documents_read += 1
@@ -250,12 +251,12 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
             if parts:
                 for it in own:
                     if it["item_id"] in parts:
-                        it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], "document"
+                        it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], source
             else:   # the items couldn't be found in the document: keep it whole
                 extra.append({**(own[0] if own else {}), "item_id": f"{m['meeting_id']}:minutes",
                               "meeting_id": m["meeting_id"], "gss": m["gss"], "date": m["date"], "year": m["year"],
                               "position": -1, "number": "", "title": "Minutes", "agenda_text": "",
-                              "minutes_text": text.strip(), "minutes_source": "document", "vote_tables": "",
+                              "minutes_text": text.strip(), "minutes_source": source, "vote_tables": "",
                               "is_decision": False, "is_restricted": False, "is_call_in": False,
                               "declaration_count": 0, "documents": 0, "url": doc["url"]})
             m["minutes_document"] = doc["url"]

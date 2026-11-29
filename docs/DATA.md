@@ -90,7 +90,8 @@ What was found:
 - A meeting's minutes are attached to the next meeting's agenda, at the item that approves them. Where a council
   publishes minutes only as a document, that's where they're found (`sources/documents.py`). Documents come from
   `mgConvert2PDF.aspx?ID=…`, which many sites, especially Civica-hosted `*.moderngov.co.uk` ones, put behind a
-  browser check that refuses automated requests, although the web service itself answers.
+  browser check that refuses automated requests, although the web service itself answers. A document that is a
+  scan is read by OCR ("Scanned minutes", below).
 - A committee whose meetings can't be listed (East Hampshire's council meetings, once, November 2026) is tried
   again; if it fails twice, nothing is stored for the council, so the next load or update tries again, rather than
   storing it with a committee missing.
@@ -250,8 +251,9 @@ What was found:
   site has an agenda (`documents.split_into_items`), and otherwise kept whole as one "Minutes" item.
 - Some CMIS PDFs have cross-reference offsets a few bytes out, from an update CMIS appends (Sunderland). pdfminer
   reads none of their text; the offsets are corrected (`cmis.repair_pdf`) and the document read again.
-- Some minutes are scanned images (Warwick's 2018–19 minutes), with no text to read; they aren't read (there is
-  no OCR).
+- Some minutes are scanned images (Warwick's 2018–19 minutes), with no text of their own. They are read by OCR
+  ("Scanned minutes", below). The attendance is never taken from a scanned "Present:" list: where the site's grids
+  are empty, such a meeting has its minutes and no attendance.
 - Attendance comes from the meeting's grids, with CMIS's own id for each councillor as `member_id`. Roles aren't
   in the grids: "the Mayor" or "the Chair" is taken from the minutes' "Present:" list ("The Mayor (Councillor L
   Scanlan) in the Chair", "Kendrick (Lord Mayor)"). Where a meeting's grids are empty, the attendance is read from that
@@ -364,7 +366,8 @@ What was found:
   another meeting's date isn't taken (Tees Valley's 15 October 2025 scrutiny meeting links the 19 November minutes).
   An annual meeting held the same day as an ordinary one (Tees Valley's AGM) is read with it. The minutes are kept
   whole as one "Minutes" item: there is no agenda to split them by, and their numbering ("TVCA 32/25") doesn't survive
-  the PDFs' columns.
+  the PDFs' columns. If any of a meeting's minutes documents is a scan, the whole item is marked as read from a scan
+  ("Scanned minutes", below).
 - Not every meeting has minutes on the site. Hull and East Yorkshire publishes most of its scrutiny committee's
   minutes, and three of its board's, only inside the next meeting's agenda pack, and Tees Valley its scrutiny
   committee's since 2026 and a few of its cabinet's; these meetings are kept without minutes or attendance. Tees
@@ -393,6 +396,50 @@ What was found:
   layouts `parse/votes.py` doesn't read: Tees Valley's scrutiny committee on 14 October 2022 lists a roll call one
   member to a line ("Cllr Branson (Middlesbrough) - For"), and Hampshire and the Solent's board's budget vote on 13
   July 2026 is a table whose columns come apart in the PDF. Declarations of interest are read (71 at Tees Valley).
+
+## Scanned minutes (decision 40)
+
+Some councils publish minutes as a scan: a PDF of pictures of the pages, with no text in it. Every reader
+(Modern.gov's documents, CMIS, CoINS and the authorities' own websites) reads a minutes document the same way
+(`documents.minutes_text`):
+
+1. The document's own text is taken, as before (pdfminer; CMIS repairs some documents first). If it gives 200
+   characters or more, that is the text, and the items it fills have `minutes_source` "document". Such a document is
+   never sent to OCR.
+2. Otherwise the document is a scan, or has no text. Each page is drawn in grey at about 300 dots to the inch
+   (pypdfium2) and read by Tesseract (pytesseract), in the languages of `[documents] ocr_languages` (English). If
+   that gives 200 characters or more, it is the text, and its items have `minutes_source` "scan".
+3. Otherwise the document gives no minutes, as before.
+
+The limits:
+
+- **The cap.** A scanned document of more than `[documents] ocr_max_pages` pages (80) is not read at all. OCR takes
+  a few seconds a page, and a document that long is usually a whole agenda pack. Nothing is kept for it, so raising
+  the cap reads it at the next load. One run (a load, or the nightly update) reads at most `ocr_max_pages_a_run`
+  pages (1,500), one document at a time however many councils are loaded side by side. The scanned documents beyond
+  that are left for the next run, and until then their meetings have no minutes, as before.
+- **The cache.** OCR is slow, so a document's text is kept, gzipped, at `data/raw/ocr/<first two characters>/<SHA-256
+  of the document>.<languages>.txt.gz`, beside the readers' cached documents. A document is read once, however many
+  meetings link to it, and a document whose content changes is read again. Deleting the folder reads everything
+  again.
+- **Without Tesseract.** If the Tesseract program, its language data or a library is missing, a scanned document
+  gives no text, the load says so once in its log ("OCR is not available"), and nothing fails or is kept. A page
+  that can't be drawn, or takes Tesseract more than two minutes, gives up the whole document for that run.
+  `[documents] ocr = false` switches OCR off.
+- **Accuracy.** OCR misreads letters, most often in names and in poor scans. The text is searched and shown as it
+  was read, and a page that shows it says "Read from a scanned document". The rules that remove the names of people
+  who aren't councillors work on the text as read, so a name with a misread title ("Mr" read as "Mi") can be missed,
+  as any name can be (`docs/OPERATIONS.md`, "Removing a name the rules missed").
+- **Named votes.** From an item marked "scan" a vote is kept only where every name on it is wholly a member's, and
+  every count the minutes print equals the names read (`parse/votes.py`, `strict`; `extract.py`). It is also left out
+  where words among a list's names were not read as a name, or unread words lie between two sides: both are what a
+  misread heading leaves behind. A vote left out for a name is counted in the load's `dropped_votes`; one left out
+  as it was read is not counted, like any other vote the reading leaves out. What the rule cannot catch is set out
+  in decision 40.
+- **Members.** A name read by OCR doesn't make a member. CMIS doesn't take the attendance from a scanned list.
+  CoINS keeps only the names its members pages list. An authority's own website keeps every name, because the names
+  of appointed members who aren't councillors are removed from the minutes by them (decision 20), but a name found
+  in no member council's record is marked (`member_type` "scan") and no vote is matched to it.
 
 ## Party in control
 

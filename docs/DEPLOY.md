@@ -24,6 +24,10 @@ itself, and a flood of requests or the nightly embedding is held back, rather th
 October 2026: 3.3 GB of cached responses, 180 MB of stored meetings and 3.5 GB of search index). An Anthropic API key
 for written briefings; without one, the site shows the sources only.
 
+The image includes the Tesseract program (English and Welsh), which the nightly update uses to read minutes
+published only as scanned images (decision 40). Nothing needs installing on the server. The first updates after it
+arrives read the scanned documents already cached, and run longer for it (OPERATIONS.md, "Scanned minutes").
+
 ## Installing
 
 1. In Cloudflare, set up wherecouncilsstand.com as for any site on the server (HOSTING.md, "Cloudflare

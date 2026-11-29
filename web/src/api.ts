@@ -41,6 +41,8 @@ export type SourceCard = {
   named?: string[];
   text: string;
   votes: { vote_id: string; text: string }[];
+  /** The passage is from minutes read by OCR from a scanned document (decision 40). Given only when true. */
+  scanned?: boolean;
 };
 
 /** A quotation the checks did not find word for word in the minutes cited for it: offsets into the segment's text
@@ -190,6 +192,8 @@ export type VoteSummary = {
   title?: string;
   /** on an item about the budget, council tax or a precept */
   budget?: boolean;
+  /** read by OCR from minutes published only as a scanned document (decision 40). Given only when true. */
+  scanned?: boolean;
 };
 
 /** A named vote as another page links to it. */

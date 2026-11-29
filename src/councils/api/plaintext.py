@@ -26,6 +26,11 @@ AUTHORITY = "strategic_authority"
 SIDES = ("for", "against", "abstain")
 # a Scottish division is between a motion and an amendment: each side is for something
 MOTION_OR_AMENDMENT = "motion or amendment"
+# Said on the page of a named vote read by OCR from a scanned document (decision 40). The app says the same
+# (web/src/format.ts), and a briefing's sources say it of a passage (api/checked.py).
+SCANNED_VOTE = ("Read from a scanned document. The site read the words of these minutes from images of their pages, "
+                "so a word may be misread. A named vote is kept from minutes read this way only where every name "
+                "matches a member and any count the minutes print matches the names read.")
 
 _APP = '<div id="app"></div>'
 _NEEDS_JS = re.compile(r"\s*<noscript><p>This page needs JavaScript\..*?</noscript>", re.S)
@@ -557,6 +562,8 @@ def vote_text(v: dict[str, Any]) -> str:
         parts.append("<p>The minutes set this vote out as a table, with a row or column for each councillor.</p>")
     elif v.get("excerpt"):
         parts.append(f"<blockquote><p>{e(v['excerpt'])}</p></blockquote>")
+    if v.get("scanned"):
+        parts.append(f'<p class="small scanned">{e(SCANNED_VOTE)}</p>')
     parts.append(f"<p>{_link(v.get('url'), "The item in the council’s own minutes")}. Names are matched to the "
                  "councillors listed at the meeting. The names of people who aren’t councillors are removed.</p>")
     parts.append(nearby_text(v))

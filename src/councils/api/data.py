@@ -40,6 +40,7 @@ from councils.registry import (
     members_of,
     withheld_codes,
 )
+from councils.sources.documents import SCAN
 
 KIND_LABEL = {"council": "Full council", "cabinet": "Cabinet", "policy": "Policy committee", "board": "Board",
               "mayor": "Mayor’s decisions", "scrutiny": "Overview and scrutiny"}
@@ -598,7 +599,7 @@ class Data:
         p = store.parquet.path(self.root, "items", gss)
         voted = sorted({r["item_id"] for r in rows})
         items = {i["item_id"]: i for i in (pq.read_table(p, columns=["item_id", "number", "title", "url",
-                                                                       "minutes_text"],
+                                                                       "minutes_text", "minutes_source"],
                                                           filters=[("item_id", "in", voted)]).to_pylist()
                                            if p.exists() else [])}
         meetings = {m["meeting_id"]: m for m in store.parquet.read(self.root, "meetings", gss)}
@@ -630,6 +631,10 @@ class Data:
                 "partial": sum(1 for s in SIDE_ORDER if sides[s]) == 1,
                 **labels[vote_id],
             }
+            if it.get("minutes_source") == SCAN:
+                # read by OCR from a scanned document (decision 40): the vote's page says so. Given only when true,
+                # so every other vote is as it was
+                v["scanned"] = True
             v["heading"] = titles.heading(v, body.name)
             v["title"] = titles.title(v, body.name, short)
             v["budget"] = titles.is_budget(v)

@@ -25,7 +25,7 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 3. New meetings are fetched, and so are meetings from the last 120 days (`[modgov] refetch_days`), because minutes
    can change or be published late until they are approved at the next meeting. Older meetings come from the cache.
 4. Minutes published only as a document are read for meetings older than three weeks, where the council serves
-   documents.
+   documents. A document that is a scan is read by OCR, once ("Scanned minutes", below).
 5. Attendance records with no party of their own are given the party Open Council Data lists for the year, where
    its rule allows (decision 37).
 6. Named votes and declarations are read again for each council whose stored meetings changed.
@@ -116,6 +116,8 @@ copy is over two days old or the last off-site copy failed.
   `scripts/mp_links.py` ([`DATA.md`](DATA.md)).
 - A council's meetings suddenly drop to zero. Its committees have probably been renamed. Look at its committee
   list (`zcat /data/raw/modgov/<GSS>/committees.xml.gz`) and add the new titles to `data_static/committees.csv`.
+- "OCR is not available" in the log. The image has lost Tesseract, or its language data: scanned minutes are not
+  read, and nothing else is affected ("Scanned minutes", below).
 
 ### Adding councils
 
@@ -207,6 +209,32 @@ Such a council is a matter for a letter ([`outreach/`](../outreach/)). The other
 `robots` (only with `[robots] obey` on), `no website` and `error`. Nothing written carries an IP address: anything
 shaped like one is taken out of every row and every line printed, because a refusal's page can quote the address it
 refused.
+
+### Scanned minutes
+
+Minutes published only as scanned images are read by OCR (decision 40; [`DATA.md`](DATA.md), "Scanned minutes").
+What the maintainer needs to know:
+
+- **The image.** The Docker image has the Tesseract program with English and Welsh language data (`Dockerfile`).
+  To check it: `docker compose run --rm -T app tesseract --list-langs` lists `eng` and `cym`. Outside the image
+  (a developer's machine) OCR is used if `tesseract` is installed and skipped if it isn't.
+- **The first runs.** The scanned documents skipped until now are already in the cache of councils' responses, so
+  they are read by the nightly updates that follow the change, with no new requests to councils. OCR takes a few
+  seconds a page and one document is read at a time, so an update reads at most 1,500 pages
+  (`[documents] ocr_max_pages_a_run`) and leaves the rest for the next night. Expect the first updates to run
+  longer, perhaps by an hour or two (it has not been timed on the server yet), and to say in the log "left for the
+  next run". Each council whose minutes gain text is indexed and embedded again, as after any change.
+- **The cache.** Each document's text is kept in `/data/raw/ocr`, a few kilobytes a document, so it is read once.
+  Deleting that folder (`rm -rf /data/raw/ocr`) makes every scanned document be read again, over the next runs.
+- **The settings.** `[documents]` in `config/settings.toml`, or `/data/settings.local.toml` on the server.
+  `ocr = false` switches OCR off: scanned documents are no longer read, and the text already read from them leaves
+  the record as each council is next updated (the cache is kept, so switching it on again costs no reading).
+  `ocr_max_pages` is the longest document read (80 pages). `ocr_max_pages_a_run` is the most pages a run reads (0
+  for no limit). `ocr_languages` is the language data to read with (`"eng"`; `"eng+cym"` reads Welsh as well, more
+  slowly, and each document is then read again).
+- **A vote from a scan that is wrong.** Report it as any other ("Reports and the corrections log"), and hide the
+  vote meanwhile ("Hiding a page"). The rule keeps a vote only where every name matches a member and the printed
+  counts agree, so a mistake means a layout the rule doesn't yet cover: it belongs in `tests/test_ocr.py`.
 
 ### Disk space
 

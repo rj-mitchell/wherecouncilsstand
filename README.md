@@ -49,7 +49,9 @@ Where They Stand sites share.
 
 ## Quick start
 
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end.
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end. Reading scanned
+minutes also needs the [Tesseract](https://github.com/tesseract-ocr/tesseract) program; without it everything else
+works, and scanned documents are skipped.
 
 To run the website on a small made-up record of three councils and a strategic authority:
 

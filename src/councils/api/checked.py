@@ -425,6 +425,12 @@ def loaded_notice(answer: Mapping[str, Any]) -> str:
 # ---------- the sources ----------
 
 
+# Said beside a passage of minutes read by OCR from a scanned document (decision 40), as the app says it
+# (web/src/format.ts).
+SCANNED_PASSAGE = ("Read from a scanned document: the site read the words from images of the pages, and a word may "
+                   "be misread.")
+
+
 def sources_list(sources: Sequence[Mapping[str, Any]]) -> str:
     """The sources the briefing drew on (``Sources``): numbered as it cites them, grouped as the evidence was
     balanced, each with the people its passage names (with their party on the date) and the passage itself."""
@@ -458,6 +464,8 @@ def sources_list(sources: Sequence[Mapping[str, Any]]) -> str:
                 f'{e(long_date(s.get("date")))}</p>'
                 + (f'<p class="small named">People in this passage, with their party on the date: '
                    f'{e("; ".join(named))}.</p>' if named else "")
+                # read by OCR from a scanned document (decision 40): said beside the passage, as the app does
+                + (f'<p class="small scanned">{e(SCANNED_PASSAGE)}</p>' if s.get("scanned") else "")
                 + f'<details><summary>The passage</summary><blockquote>{e(s.get("text") or "")}</blockquote></details>'
                 + ('<p class="small">' + ", ".join(
                     f'<a href="/votes/{e(v.get("vote_id"))}">Named vote{f" {k + 1}" if len(votes) > 1 else ""}: who '

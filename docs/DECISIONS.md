@@ -630,3 +630,35 @@ is counted among England's 20, and no council's page says it is part of one unti
 the new unitary councils (East Surrey and West Surrey, whose shadow councils were elected in May 2026), the date a
 council was abolished and its successors, and the single foundation designation.
 
+## 40. Scanned minutes
+
+Decided 29 November 2026: minutes published only as scanned images are read by OCR. Text read this way is marked on
+the page as read from a scanned document. A named vote is kept from it only where every name matches a member and any
+count the minutes print matches the names read. Reason: a misread name must not put a councillor on the wrong side of
+a vote.
+
+How it is done:
+
+- **Reading.** A minutes document that gives under 200 characters of text of its own is drawn page by page and read
+  by Tesseract (`sources/documents.py`), by every reader: Modern.gov, CMIS, CoINS and the authorities' own websites.
+  A document with text of its own is never sent to OCR. `[documents] ocr` in `config/settings.toml` switches it off,
+  `ocr_max_pages` (80) is the longest document read, and `ocr_max_pages_a_run` (1,500) the most pages one run reads.
+  Each document's text is kept in `data/raw/ocr` under the hash of its content, so a document is read once. Without
+  Tesseract a scanned document is not read, as before, and nothing else changes.
+- **The mark.** Items read this way have `minutes_source` "scan" in the store. A named vote's page, and a passage
+  among a briefing's sources, then say "Read from a scanned document", in the page the server writes as in the app.
+  The mark is given only where it is true, so every other page is as it was.
+- **Named votes.** From an item marked "scan", a vote is read strictly (`parse/votes.py`, `strict`) and kept only
+  whole (`extract.py`). It is left out if any name matches no member, or is not wholly a member's ("Agalnst Dyer" is
+  not Councillor Dyer); if a count the minutes print for a side differs from the names read for it, wherever the
+  count is printed; if words in a list of names were not read as a name; or if unread words lie between one side's
+  list and the next, as when a letter misread in "Against" loses that side. Text from the web service or from a
+  document with text of its own is read as it always was (decision 15).
+- **Members.** A name read by OCR never makes a member for a vote's names to match. Where a reader takes the
+  attendance from the minutes themselves, a name from a scan that is in no other record is left out (CMIS, CoINS) or
+  kept and marked (`member_type` "scan": an authority's own website, where decision 20 needs the names).
+- **What it cannot do.** OCR misreads letters. A passage read from a scan may have a wrong word in it, which is why
+  the page says how it was read. A name misread as another member's own name cannot be told from the right one,
+  unless that member is also on another side of the vote (the vote is then left out, as always). And where the
+  minutes print no counts, the site cannot tell when a scan has lost a side's heading altogether, not merely misread
+  it: that side's names are then read with the list before it. Both are rare, and the rule does not remove them.

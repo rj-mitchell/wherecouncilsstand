@@ -9,6 +9,12 @@ Minutes record a named vote as a heading for each side followed by a list of nam
 Each name is matched to the meeting's attendance, by surname, and by initial and surname where two members share a
 surname. "The Mayor" or "The Chair" is the member recorded in that role. A name that matches no one, or more than one
 member, is kept with an empty member id, so the vote can still be shown as the minutes give it.
+
+Minutes read by OCR from a scanned document are read strictly (``parse(..., strict=True)``; decision 40): a letter
+misread in a heading or a name must not put a councillor on the wrong side. A vote is then left out wherever a count
+the minutes print differs from the names read, wherever words in a list of names were not read as a name, and
+wherever unread words lie between one side's list and the next. extract.py then keeps the vote only if every name
+is wholly a member's (``written_as``).
 """
 
 from __future__ import annotations
@@ -184,6 +190,73 @@ class Matcher:
         return hits[0].member_id if len(hits) == 1 else ""
 
 
+_WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
+# words of a role or a title, which go with a member's name without being part of it: "The Deputy Lord Mayor
+# (Councillor Dunn)", "Bailie MacLeod", "the Depute Provost"
+_ROLE_WORDS = {"the", "his", "her", "worshipful", "civic", "lord", "lady", "deputy", "depute", "elected", "mayor",
+               "provost", "bailie", "convener", "chair", "chairman", "chairwoman", "chairperson", "vice", "presiding",
+               "member", "of", "council", "hon", "honorary", "baroness"}
+
+
+def _name_words(name: str) -> list[str]:
+    """The words of a name, lower case, without titles and letters after it; a double-barrelled name as its parts."""
+    return [w for word in _WORD.findall(_HONOURS.sub(" ", name.replace("’", "'")))
+            for w in word.lower().strip("'-").split("-") if w]
+
+
+def written_as(written: str, member: Member) -> bool:
+    """Whether a name as written is wholly the member's: each word of it is one of their names, or one of their
+    first names cut short or written out ("Rob" for Robert). "Agalnst Dyer" is not Councillor Dan Dyer, though the
+    surname is theirs: a word was read with the name that isn't part of it. For names read by OCR (decision 40),
+    where ``Matcher.match``, which goes by the surname, would put a misread heading's member on the side before it.
+    Initials are left to the matcher, which has already compared them."""
+    inner = re.search(r"\(([^)]*[A-Za-z][^)]*)\)", written)
+    if inner and _ROLE.search(written[:inner.start()]):
+        written = inner.group(1)                    # "the Mayor of Doncaster (Ros Jones)": the name is in the brackets
+    theirs = _name_words(member.name)
+    for w in _name_words(written):
+        if len(w) == 1 or w in _ROLE_WORDS or w in theirs:
+            continue
+        if any(t.startswith(w) or (len(t) >= 3 and w.startswith(t)) for t in theirs[:-1]):
+            continue
+        return False
+    return True
+
+
+# words in or beside a list of names that are no part of a name: those that go with a count, lead into a heading
+# ("The following members voted against"), or stand for a member by their role
+_NOT_NAMES = _ROLE_WORDS | {"and", "none", "nil", "no", "total", "totals", "votes", "vote", "voting", "voted",
+                            "members", "councillors", "cllrs", "namely", "with", "to", "by", "following", "those",
+                            "who", "were", "was", "there"}
+
+
+def _unread(raw: str, names: list[str]) -> tuple[list[str], list[str]]:
+    """The words of a list that are in none of the names read from it: those among the names, and those after the
+    last of them. For text read by OCR: "Carter Agalnst the motion Dyer, Ellis" under "For" gives only "Ellis" as a
+    name, and the words left among the names show that the list was not read as it was written. Words after the
+    last name are the text the list ran on into, which is no fault unless another side of the same vote follows."""
+    read = {w for n in names for w in _name_words(n)}
+    words = _name_words(raw)
+    last = max((i for i, w in enumerate(words) if w in read), default=-1)
+    return ([w for w in words[:last] if w not in read and w not in _NOT_NAMES],
+            [w for w in words[last + 1:] if w not in _NOT_NAMES])
+
+
+def _between(flat: str, start: int, end: int, heads: list) -> list[str]:
+    """The words between one side's list and the next side of the same vote, but for headings that give only a
+    count ("Those voting FOR – 2"), a list that is no side ("Absent: Councillors Gill and Kohler.") and the letters
+    of a numbered list ("(b)")."""
+    kept, at = [], start
+    inside = [h for h in heads if start <= h.start() and h.end() <= end]
+    for n, h in enumerate(inside):
+        kept.append(flat[at:max(at, h.start())])
+        at = max(at, h.end())
+        if h.lastgroup == "none":
+            at = inside[n + 1].start() if n + 1 < len(inside) else end
+    kept.append(flat[at:end])
+    return [w for w in _name_words(" ".join(kept)) if w not in _NOT_NAMES and not re.fullmatch(r"[a-z]|[ivx]+", w)]
+
+
 def _unrun(part: str) -> list[str]:
     """Names set out in columns lose their separators: "Bagshaw Mann P Innes Mannion-Brunt" -> one name per surname,
     keeping a single initial with the surname after it."""
@@ -269,7 +342,7 @@ def _outcome(text: str) -> str:
 
 # "For the proposal 4 votes (namely, Councillors Fojtik, Fradgley and Moorse)"; "Against the resolutions None"
 NAMELY = re.compile(
-    r"(?P<side>for|in favour|against|abstentions?|abstained)(?:\s+(?:the|this)\s+\w+)?\s+(?:(?:\d+|one|two|three)\s+votes?\s*"
+    r"(?P<side>for|in favour|against|abstentions?|abstained)(?:\s+(?:the|this)\s+\w+)?\s+(?:(?P<count>\d+|one|two|three)\s+votes?\s*"
     r"\((?:namely,?\s*)?(?P<names>[^()]*(?:\([^()]*\)[^()]*)*)\)|(?P<none>none|nil)\b)",
     re.I,
 )
@@ -278,8 +351,10 @@ INLINE_SIDE = re.compile(r"\s+(?:voting\s+(?P<side>in favour|for|against)|(?P<ab
 _SIDE_WORD = {"for": "for", "in favour": "for", "against": "against"}
 
 
-def _parse_alternative(flat: str, matcher: Matcher) -> list[Vote]:
-    """Named votes written without headings: names in brackets after a count ("namely"), or before the side."""
+def _parse_alternative(flat: str, matcher: Matcher, strict: bool = False) -> list[Vote]:
+    """Named votes written without headings: names in brackets after a count ("namely"), or before the side.
+    ``strict`` (text read by OCR): nothing is read if a count differs from the names read after it, or words among
+    the names were not read as a name."""
     out: list[Vote] = []
     for kind in ("namely", "inline"):
         block_start = None
@@ -289,6 +364,10 @@ def _parse_alternative(flat: str, matcher: Matcher) -> list[Vote]:
             hits = [(m.start(), m.end(), "abstain" if m.group("side").lower().startswith("abst")
                      else _SIDE_WORD[m.group("side").lower()],
                      [] if m.group("none") else split_names(m.group("names") or "")) for m in NAMELY.finditer(flat)]
+            if strict and any(m.group("count") and (_number(m.group("count").lower()) != len(names)
+                                                    or any(_unread(m.group("names") or "", names)))
+                              for m, (_, _, _, names) in zip(NAMELY.finditer(flat), hits, strict=True)):
+                return []
         else:
             hits = []
             prev = 0
@@ -304,6 +383,8 @@ def _parse_alternative(flat: str, matcher: Matcher) -> list[Vote]:
                 segment = re.sub(r"^\s*and\s+", "", flat[start:m.start()])
                 side = "abstain" if m.group("abst") else _SIDE_WORD[m.group("side").lower()]
                 hits.append((start, m.end(), side, split_names(segment)))
+                if strict and hits[-1][3] and any(_unread(segment, hits[-1][3])):
+                    return []
                 prev = m.end()
         for start, end, side, names in hits:
             if not names and kind == "inline":
@@ -528,14 +609,16 @@ def line_lists(text: str) -> str:
     return "\n".join(out)
 
 
-def parse(text: str, members: list[Member]) -> list[Vote]:
-    """Every named vote in one agenda item's minutes."""
+def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
+    """Every named vote in one agenda item's minutes. ``strict`` is for minutes read by OCR from a scanned document
+    (decision 40): a vote is left out unless every count the minutes print equals the names read, every word in its
+    lists was read as part of a name, and nothing unread lies between its sides."""
     flat = flatten(text)
     # "ForAmendment 2:", a lost space (Edinburgh): read as a heading, not as part of the list before it
     flat = re.sub(r"\b(For|Against)(?=(?:Amendment|Motion)\b)", r"\1 ", flat)
     heads = list(HEADING.finditer(flat))
     if not heads:
-        return _parse_alternative(flat, Matcher(members))
+        return _parse_alternative(flat, Matcher(members), strict)
     # A side given after its names ("Councillor Gunner voted against") takes the names before it, and the list
     # before it ends where they start; one with no names before it says nothing about who voted.
     matcher = Matcher(members)
@@ -561,10 +644,19 @@ def parse(text: str, members: list[Member]) -> list[Vote]:
     # An entry is (heading, side, names or None if the list can't be read, where the names end).
     sides: list[tuple] = []
     tallies: list[tuple[str, int]] = []      # sides given only as a count: "For - 65 Against - 0"
+    tallied: list[tuple[int, str, int]] = [] # the same, with where each is, for the strict check below
+    begins: dict[int, int] = {}              # where the names of a side given after them start, by its heading
+    tails: dict[int, list[str]] = {}         # strict: the words after a side's last name, by its heading
+    unclear = False                          # strict: a list was found that could not be trusted
     for n, h in enumerate(heads):
         if n in leads:
             if leads[n] is not None:
                 stated = _stated(h.group(0))
+                begins[id(h)] = leads[n][0]
+                if strict and any(_unread(flat[leads[n][0]:h.start()], leads[n][1])):
+                    unclear = True
+                    sides.append((h, h.lastgroup or "", None, h.end(), None))
+                    continue
                 sides.append((h, h.lastgroup or "", leads[n][1], h.end(), stated))
             continue
         end = heads[n + 1].start() if n + 1 < len(heads) else len(flat)
@@ -612,6 +704,7 @@ def parse(text: str, members: list[Member]) -> list[Vote]:
                 sides.append((h, side, [], names_end, 0))     # "AGAINST the Amendment (0)."
             elif stated is not None:
                 tallies.append((side, stated))           # "Those voting FOR – 56": a total after the names
+                tallied.append((h.start(), side, stated))
             else:
                 sides.append((h, side, None, names_end, None))   # "FOR: AGAINST: ABSTAIN:" across columns
             continue
@@ -621,17 +714,32 @@ def parse(text: str, members: list[Member]) -> list[Vote]:
         if "block vote" in raw.lower():
             sides.append((h, side, None, names_end, None))   # "Labour block vote of 15 votes": not a vote by name
             continue
+        if strict:
+            among, tails[id(h)] = _unread(raw, names)
+            if among:
+                # read by OCR, and words among the names were not read as a name ("Carter Agalnst the motion Dyer,
+                # Ellis"): a heading or a name was misread, so the list can't be trusted and its vote is left out
+                log.debug("words not read as names: %s", among)
+                unclear = True
+                sides.append((h, side, None, names_end, None))
+                continue
         if stated and before and len(names) > stated:
             sides.append((h, side, names, names_end, stated))   # "And 1 abstention:- Councillor Bewick Guy, Heron, ...":
             continue                                             # the columns ran together: the count check drops it
         if stated and len(names) > stated * 1.5 + 2:
             # far more names than the count, as when both lists follow both headings ("For the Motion (31)
             # Against the Motion (13) Councillors ..."), or the list runs on into the text: leave this side out
+            if strict:
+                sides.append((h, side, names, names_end, stated))   # ... and its vote: the count check drops it
             continue
         if stated == 0 and names:
             # "For - 65 Against - 0 Abstentions - 0 Avis, Banks, ...": the names belong to the side with that count
             # (a zero count followed by anything else, "Abstentions (0) RESOLVED that ...", is just zero)
-            owner = [s for s, c in tallies[-3:] if abs(c - len(names)) <= 2]
+            owner = [s for s, c in tallies[-3:] if (c == len(names) if strict else abs(c - len(names)) <= 2)]
+            if strict and not owner:
+                unclear = True
+                sides.append((h, side, None, names_end, None))   # names after a count of none, and no side's count is theirs
+                continue
             sides.append((h, owner[-1] if owner else side, names if owner else [], names_end, None))
             continue
         if side == "for" and not names:
@@ -709,8 +817,27 @@ def parse(text: str, members: list[Member]) -> list[Vote]:
             continue
         kept.append(entries)
     blocks = kept
+    if strict:
+        kept = []
+        for entries in blocks:
+            start, end = begins.get(id(entries[0][0]), entries[0][0].start()), entries[-1][3]
+            # a side given only as a count beside this vote ("Those voting FOR – 56") must equal the names read
+            counts = {side: sum(len(e[2]) for e in entries if e[1] == side) for side in ("for", "against", "abstain")}
+            wrong = [(side, c) for at, side, c in tallied if start - 100 <= at <= end + 250 and counts.get(side) != c]
+            # and nothing but a count may lie between one side's list and the next: words there are a list, or a
+            # heading, that was not read ("... and Carter. Agamst the motion: Councillors Dyer and Ellis. Abstentions:")
+            between = [w for a, b in zip(entries, entries[1:], strict=False)
+                       for w in [x for x in tails.get(id(a[0]), []) if len(x) > 1]
+                       + _between(flat, a[3], begins.get(id(b[0]), b[0].start()), heads)]
+            if wrong or between:
+                log.debug("left out: counts %s, unread words between the sides %s", wrong, between)
+                misread = True
+                continue
+            kept.append(entries)
+        blocks = kept
     if not blocks:
-        return [] if misread or many_options else _parse_alternative(flat, matcher)     # "for the next 3-5 years:" was the only heading
+        # "for the next 3-5 years:" was the only heading
+        return [] if misread or many_options or unclear else _parse_alternative(flat, matcher, strict)
     out: list[Vote] = []
     for b, entries in enumerate(blocks):
         start = entries[0][0].start()

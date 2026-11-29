@@ -14,6 +14,9 @@ as Reform UK's. At a strategic authority the mark is "not the mayor's party".
 The passage's text and its item's title go through scrub.py again here, as they were when indexed, so that a rule
 or an entry on the suppression list added since the index was built applies to what the model is given and the
 page shows at once.
+
+A passage of minutes read by OCR from a scanned document is marked (``scanned`` on its card, given only when true),
+so that the page says so beside it (decision 40).
 """
 
 from __future__ import annotations
@@ -91,6 +94,9 @@ def blocks_for(text: str, words: int = BLOCK_WORDS) -> list[str]:
 class Lookup:
     """Councillors' names and parties, and named votes, for the councils in a set of records (read once)."""
 
+    # the items whose minutes were read by OCR from a scanned document (decision 40); none until they are read
+    scanned: frozenset[str] | set[str] = frozenset()
+
     def __init__(self, settings: Settings, gss_codes: set[str], without_votes: Sequence[str] = ()):
         root = settings.parquet_dir
         left_out = set(without_votes)
@@ -98,7 +104,9 @@ class Lookup:
         self.votes: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.surnames: dict[str, set[str]] = {}
         self.suppressions = suppress.load(settings.data_dir)
+        self.scanned = set()
         for gss in gss_codes:
+            self.scanned |= store.parquet.scanned_items(root, gss)
             att = store.parquet.read(root, "attendance", gss)
             self.surnames[gss] = scrub.surnames(root, gss)
             meetings = store.parquet.read(root, "meetings", gss)
@@ -214,6 +222,8 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
                                   "item_number", "control", "parties", "heading", "ranking")}
     meta["group"] = group_label(evidence_group(r, group_by), group_by, r)
     meta["text"] = r["text"]
+    if r["record_id"] in lookup.scanned:
+        meta["scanned"] = True       # read from a scanned document: the page says so beside the passage
     # who the passage is about, each with their own party on the date, for the page to show beside the group's
     # heading, which names only the council's control (decision 27)
     meta["named"] = ([f"{mayor}, the directly elected mayor {mayor_party}"] if mayor else []) + named
