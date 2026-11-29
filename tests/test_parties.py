@@ -13,6 +13,7 @@ from councils.parse.parties import normalise
     ("Independent", "IND"), ("IND", "IND"), ("Non-aligned", "IND"),
     ("Ashfield Independents", "LOCAL"), ("R4GV", "LOCAL"), ("Residents' Association", "LOCAL"),
     ("Your Party", "YP"), ("", "NONE"),
+    ("Scottish National Party (SNP)", "SNP"),      # as Moray's CMIS site labels it
 ])
 def test_normalise(label, code):
     assert normalise(label) == code
