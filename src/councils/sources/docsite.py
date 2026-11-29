@@ -627,6 +627,7 @@ class Client:
 
     def __init__(self, settings: Settings, gss: str):
         cfg = settings.modgov
+        self.settings = settings        # for reading scanned minutes (documents.minutes_text)
         self.authority = gss
         self.cache = settings.raw_dir / "docsite" / gss
         self.store = settings.parquet_dir      # the member councils' records (authority.find_member)
@@ -813,7 +814,7 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
              res) -> tuple[dict, list[dict], list[dict]]:
     gss = council.gss
     key = f"{gss}:{committee.id}-{m.date:%Y%m%d}"
-    texts, used = [], []
+    texts, used, scanned = [], [], False
     chosen = choose_minutes(m, later)
     gap = "" if chosen else "no_document"      # why there is no minutes text, where known (for `councils gaps`)
     for doc in chosen:
@@ -825,11 +826,13 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
             log.warning("%s minutes: %s", key, e)
             res.failed.append(key)
             continue
-        text = cmis.pdf_text(data) if data else ""
-        if len(text.strip()) < 200:
+        # the document's own text, or a scanned document's read by OCR (decision 40)
+        text, source = documents.minutes_text(client.settings, data, cmis.pdf_text) if data else ("", "")
+        if not text:
             if data:
-                gap = "scanned"
-            continue                           # a scanned document, or no text: not read (there is no OCR)
+                gap = "scanned"                # no text, and none could be read from its pages
+            continue
+        scanned = scanned or source == documents.SCAN
         res.documents_read += 1
         texts.append(text)
         used.append(doc.url)
@@ -838,7 +841,9 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
     if text:
         items.append({"item_id": f"{key}:minutes", "meeting_id": key, "gss": gss, "date": m.date,
                       "year": m.date.year, "position": 0, "number": "", "title": "Minutes", "agenda_text": "",
-                      "minutes_text": text, "minutes_source": "document", "vote_tables": "", "is_decision": False,
+                      # one document read by OCR marks the whole item: its text is all held to the stricter rule
+                      "minutes_text": text, "minutes_source": documents.SCAN if scanned else documents.DOCUMENT,
+                      "vote_tables": "", "is_decision": False,
                       "is_restricted": False, "is_call_in": False, "declaration_count": 0, "documents": len(used),
                       "url": used[0]})
     attendance = []
@@ -864,9 +869,14 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
                 representing = councils()[home].name
                 name = f"{'Mayor' if name.startswith('Mayor ') else 'Councillor'} {full}"
                 member_id = f"{home}:{mid}"
+        # A name read by OCR that is neither the mayor nor a councillor found in a member council's record is kept
+        # as read, for the rules of decision 20, but marked: a vote's names are never matched to it (decision 40;
+        # extract.py).
+        unknown = scanned and not member_id and not is_mayor
         attendance.append({
             "meeting_id": key, "gss": gss, "date": m.date, "year": m.date.year,
-            "member_id": member_id or cmis.slug(re.sub(r"^(?:Mayor|Councillor)\s+", "", name)), "member_type": "",
+            "member_id": member_id or cmis.slug(re.sub(r"^(?:Mayor|Councillor)\s+", "", name)),
+            "member_type": documents.SCAN if unknown else "",
             "name": name, "role": a.role, "attendance": a.attendance, "party_label": "", "ward": "",
             "representing": representing,
         })

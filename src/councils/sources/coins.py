@@ -81,6 +81,7 @@ class Client:
 
     def __init__(self, settings: Settings, council: str, base_url: str):
         cfg = settings.modgov
+        self.settings = settings        # for reading scanned minutes (documents.minutes_text)
         self.council = council
         self.base = base_url.rstrip("/") + "/"
         self.cache = settings.raw_dir / "coins" / council
@@ -905,7 +906,8 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         seen_ids.add(r["item_id"])
 
     # The minutes: the meeting's own "Public Minutes" pack, or the paper on a following agenda.
-    text, doc_url, gap = "", "", ""       # gap: why there is no minutes text, where known (for `councils gaps`)
+    text, doc_url, source = "", "", ""
+    gap = ""                              # why there is no minutes text, where known (for `councils gaps`)
     if ref.date <= date.today():
         link = next((href for label, href in agenda.packs.items()
                      if re.search(r"minute", label, re.I) and not re.search(r"exempt|private|login", label, re.I)
@@ -925,13 +927,13 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
             log.warning("%s minutes: %s", key, e)
             res.failed.append(ref.id)
         if link and data:
-            text = documents.pdf_text(data)
+            # the document's own text, or a scanned document's read by OCR (decision 40); "" if neither gives any
+            text, source = documents.minutes_text(client.settings, data)
             doc_url = client.url(link)
-            if len(text) >= 200:
+            if text:
                 res.documents_read += 1
             else:
-                text = ""          # a scanned document, or no text
-                gap = "scanned"
+                gap = "scanned"    # no text of its own, and none could be read from its pages
     extra = []
     if text:
         public = [r for r in rows if not r["is_restricted"]]
@@ -940,11 +942,11 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         if parts:
             for r in rows:
                 if r["item_id"] in parts:
-                    r["minutes_text"], r["minutes_source"] = parts[r["item_id"]], "document"
+                    r["minutes_text"], r["minutes_source"] = parts[r["item_id"]], source
         else:      # the items couldn't be found in the minutes: keep them whole, as ingest does
             extra.append({"item_id": f"{key}:minutes", "meeting_id": key, "gss": gss, "date": ref.date,
                           "year": ref.date.year, "position": -1, "number": "", "title": "Minutes",
-                          "agenda_text": "", "minutes_text": text.strip(), "minutes_source": "document",
+                          "agenda_text": "", "minutes_text": text.strip(), "minutes_source": source,
                           "vote_tables": "", "is_decision": False, "is_restricted": False, "is_call_in": False,
                           "declaration_count": 0, "documents": 0, "url": doc_url})
 
@@ -953,6 +955,8 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         m = members.match(a.name)
         if a.attendance == "In attendance" and not m:
             continue             # under "In attendance", only names that are councillors
+        if source == documents.SCAN and not m:
+            continue             # a name read by OCR that is no councillor's: it must not make a member (decision 40)
         current = m is not None and ref.date >= term
         attendance.append({
             "meeting_id": key, "gss": gss, "date": ref.date, "year": ref.date.year,

@@ -145,7 +145,7 @@ class Documents:
         return self.served.get(url)
 
 
-def test_the_modern_gov_load_records_why_a_meeting_has_no_minutes(monkeypatch):
+def test_the_modern_gov_load_records_why_a_meeting_has_no_minutes(settings, monkeypatch):
     months = [date(2024, m, 10) for m in range(1, 6)]
     titles = [f"Minutes {d.day} {d:%B} {d.year}" for d in months]
     rows = [held(BARNSLEY, n, d, "") for n, d in enumerate(months, 1)]
@@ -157,20 +157,20 @@ def test_the_modern_gov_load_records_why_a_meeting_has_no_minutes(monkeypatch):
     res = ingest.Result(BARNSLEY)
     # February's document is a scan, March's is refused, and April's is then not asked for
     client = Documents({urls[0]: b"", urls[2]: b"Minutes of the meeting. " * 20})
-    ingest._minutes_from_documents(client, rows, [], res)
+    ingest._minutes_from_documents(settings, client, rows, [], res)
     assert [m["minutes_gap"] for m in rows] == ["", "scanned", "refused", "refused", "no_document"]
     assert client.asked == urls[:2] and res.documents_refused and res.documents_read == 0
     # with every document served, each is read and nothing is recorded against its meeting
     rows = [dict(m, minutes_gap="") for m in rows]
-    extra = ingest._minutes_from_documents(Documents({u: b"Minutes of the meeting. " * 20 for u in urls}), rows, [],
-                                           ingest.Result(BARNSLEY))
+    extra = ingest._minutes_from_documents(settings, Documents({u: b"Minutes of the meeting. " * 20 for u in urls}),
+                                           rows, [], ingest.Result(BARNSLEY))
     assert [m["minutes_gap"] for m in rows] == ["", "", "", "", "no_document"]
     assert len(extra) == 3 and rows[3]["items_with_minutes"] == 1
     # and the cause is kept by the store
     assert "minutes_gap" in store.parquet.SCHEMAS["meetings"].names
 
 
-def test_the_cmis_reader_records_the_same_causes(monkeypatch):
+def test_the_cmis_reader_records_the_same_causes(settings, monkeypatch):
     def page(mid, d, *own):
         return {"meeting_id": f"{NORWICH}:{mid}", "gss": NORWICH, "committee_id": 2, "date": d, "year": d.year,
                 "items_with_minutes": 0, "earlier_minutes": "", "minutes_gap": "", "attendees": 0,
@@ -188,7 +188,7 @@ def test_the_cmis_reader_records_the_same_causes(monkeypatch):
 
     res = NS(documents_refused=False, documents_read=0)
     client = Refusing({"https://example.org/1/0": b"%PDF"})         # January's is a scan; March's is refused
-    cmis._read_minutes(client, meetings, [], [], res)
+    cmis._read_minutes(settings, client, meetings, [], [], res)
     assert [m["minutes_gap"] for m in meetings] == ["scanned", "no_document", "refused", "refused"]
     assert client.asked == ["https://example.org/1/0"] and res.documents_refused
 
@@ -201,7 +201,7 @@ def test_the_own_website_reader_records_the_same_causes(settings, monkeypatch):
 
     def gap(documents_, served):
         client = Documents(served)
-        client.store = settings.parquet_dir
+        client.store, client.settings, client.lists = settings.parquet_dir, settings, None
         row, items, _ = docsite._meeting(client, councils()[TEES_VALLEY], committee, "board",
                                          docsite.Meeting(d, "https://example.org/cabinet", documents_), [],
                                          ingest.Result(TEES_VALLEY))

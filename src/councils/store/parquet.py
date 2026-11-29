@@ -50,7 +50,8 @@ ITEM_SCHEMA = pa.schema([
     ("title", pa.string()),
     ("agenda_text", pa.string()),
     ("minutes_text", pa.string()),
-    ("minutes_source", pa.string()),    # "html" (the web service) or "document" (the meeting's minutes document)
+    ("minutes_source", pa.string()),    # "html" (the web service), "document" (the meeting's minutes document) or
+                                        # "scan" (a scanned minutes document, read by OCR: decision 40)
     ("vote_tables", pa.string()),       # JSON: tables in the minutes that could be named votes (parse/votes.py)
     ("is_decision", pa.bool_()),
     ("is_restricted", pa.bool_()),
@@ -66,7 +67,8 @@ ATTENDANCE_SCHEMA = pa.schema([
     ("date", pa.date32()),
     ("year", pa.int32()),
     ("member_id", pa.string()),         # Modern.gov's id for the person on that council's site
-    ("member_type", pa.string()),
+    ("member_type", pa.string()),       # Modern.gov's own; "scan" for a name read by OCR from a scanned document and
+                                        # found in no other record: no vote is matched to it (decision 40)
     ("name", pa.string()),              # as recorded: "Councillor Dave Leech"
     ("role", pa.string()),              # "Mayor", "Committee Member", "Chair"
     ("attendance", pa.string()),        # "Present, as expected", "Apologies", "Absent"
@@ -130,6 +132,16 @@ def write(root: Path, table: str, gss: str, rows: Iterable[dict[str, Any]]) -> P
 def read(root: Path, table: str, gss: str) -> list[dict[str, Any]]:
     p = path(root, table, gss)
     return pq.read_table(p).to_pylist() if p.exists() else []
+
+
+def scanned_items(root: Path, gss: str) -> set[str]:
+    """The ids of a council's items whose minutes were read by OCR from a scanned document (decision 40), for the
+    pages that show a passage of them to say so."""
+    p = path(root, "items", gss)
+    if not p.exists():
+        return set()
+    found = pq.read_table(p, columns=["item_id"], filters=[("minutes_source", "=", "scan")])
+    return set(found.column("item_id").to_pylist())
 
 
 def attach(con: duckdb.DuckDBPyConnection, root: Path) -> list[str]:
