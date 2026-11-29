@@ -3,10 +3,8 @@ forbid or refuse the crawler are asked, not worked around).
 
     uv run python scripts/outreach.py
 
-writes one letter per council in outreach/<batch>/, ready for Where MPs Stand's deploy/mail.sh to send from the
-charity's Gmail account (docs/HOSTING.md there, "Email from the server"):
-
-    bash /opt/hansardgpt/deploy/mail.sh send /opt/wherecouncilsstand/outreach/2026-11/*.txt
+writes one letter per council in outreach/<batch>/, which the owner sends by hand from the charity's email account
+(outreach/README.md).
 
 A letter starts with its To: and Subject: lines. Councils are added to LETTERS below with the address each publishes
 for its democratic services team (or its general address, asking for it to be passed on, where it publishes none).
@@ -207,7 +205,7 @@ def main() -> None:
     rows = council_rows()
     out = ROOT / "outreach" / BATCH
     out.mkdir(parents=True, exist_ok=True)
-    post = out / "post"          # not sent by mail.sh (its command takes the batch's own folder)
+    post = out / "post"          # letters for post, printed and signed
     post.mkdir(exist_ok=True)
     written = 0
     for folder, gss, write in (
