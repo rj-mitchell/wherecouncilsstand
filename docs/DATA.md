@@ -475,6 +475,12 @@ What was found, in trial loads of each council's meetings since May or June 2026
 - The minutes are kept whole as one "Minutes" item, as for the authorities, since these pages give no agenda items
   to split them by.
 
+East Cambridgeshire's site (LocalGov Drupal) lists every committee's meetings on one paged page, which
+`?committees=<n>` narrows to one committee; its links give the date day first ("Full Council 15/10/2026"), which
+`docsite.text_date` now reads, and each meeting's page has its papers and its minutes as PDFs ("Draft Minutes -
+Council 15 October 2026"). In a trial of its meetings since May 2026: three full council meetings with 23 to 28
+members each and two of its Finance and Assets Committee, and three named votes with all 84 names matched.
+
 Not yet read: Pendle (Jadu's older `meetings_index.php` pages); Mole Valley, whose minutes are in a public
 SharePoint folder; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public Minutes); and the
 councils on pages of their own design, each of which needs its pages found and, for some, a new layout.

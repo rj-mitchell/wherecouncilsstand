@@ -677,8 +677,8 @@ authorities already are, and councils on Public Minutes when there is a reader f
   stored, and with no list held for a council nothing is stored for it: who is a councillor is never guessed
   (decision 9).
 - **Party** comes from the same lists, by decision 37's rule, and the council's page says so.
-- **The first four** (29 November 2026) are the councils on Jadu's meetings pages: Highland, Hartlepool, Nuneaton and
-  Bedworth, and Rossendale.
+- **The first five** (29 November 2026) are the councils on Jadu's meetings pages, Highland, Hartlepool, Nuneaton
+  and Bedworth, and Rossendale, and East Cambridgeshire, whose list of meetings is laid out as Cumbria's is.
 
 Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
 for each committee brings them in without a reader for each council.

@@ -74,7 +74,7 @@ E06000059,DST,Dorset Council,england,unitary,E12000009,https://www.dorsetcouncil
 E07000108,DOV,Dover District Council,england,district,E12000008,https://www.dover.gov.uk,https://moderngov.dover.gov.uk,ok,local-democracy-uk,modgov
 E08000027,DUD,Dudley Metropolitan Borough Council,england,metropolitan,E12000005,https://www.dudley.gov.uk,https://dudley.cmis.uk.com,ok,researched,cmis
 E06000047,DUR,Durham County Council,england,unitary,E12000001,https://www.durham.gov.uk,https://durham.moderngov.co.uk,ok,probed,modgov
-E07000009,ECA,East Cambridgeshire District Council,england,district,E12000006,https://www.eastcambs.gov.uk,,none,,modgov
+E07000009,ECA,East Cambridgeshire District Council,england,district,E12000006,https://www.eastcambs.gov.uk,https://eastcambs.gov.uk/about-council/meetings-agendas-and-minutes/committee-agendas-and-minutes,ok,council website,docsite
 E07000040,EDE,East Devon District Council,england,district,E12000009,https://eastdevon.gov.uk,https://democracy.eastdevon.gov.uk,ok,local-democracy-uk,modgov
 E07000085,EHA,East Hampshire District Council,england,district,E12000008,https://www.easthants.gov.uk,https://easthants.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000242,EHE,East Hertfordshire District Council,england,district,E12000006,https://www.eastherts.gov.uk,https://democracy.eastherts.gov.uk,ok,local-democracy-uk,modgov

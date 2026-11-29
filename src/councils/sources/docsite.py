@@ -106,6 +106,7 @@ _WEEKDAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?"
 _DAY_MONTH_YEAR = re.compile(rf"(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})", re.I)
 _LEADING_DATE = re.compile(rf"^\s*{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})\b", re.I)
 _ISO_DOTTED = re.compile(r"\b(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})\b")
+_DAY_SLASHED = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(20\d\d)\b")
 
 
 def _month(word: str) -> int:
@@ -125,7 +126,7 @@ def leading_date(text: str) -> date | None:
 
 def text_date(text: str) -> date | None:
     """The first date written in a link's text: "Cumbria Combined Authority Board: 17 July 2026",
-    "2025.09.26 - Executive Board"."""
+    "2025.09.26 - Executive Board", "Full Council 15/10/2026" (day first, as East Cambridgeshire's list writes it)."""
     found = []
     for m in _DAY_MONTH_YEAR.finditer(text):
         with contextlib.suppress(ValueError, KeyError):
@@ -133,6 +134,9 @@ def text_date(text: str) -> date | None:
     for m in _ISO_DOTTED.finditer(text):
         with contextlib.suppress(ValueError):
             found.append((m.start(), date(int(m.group(1)), int(m.group(2)), int(m.group(3)))))
+    for m in _DAY_SLASHED.finditer(text):
+        with contextlib.suppress(ValueError):
+            found.append((m.start(), date(int(m.group(3)), int(m.group(2)), int(m.group(1)))))
     return min(found)[1] if found else None
 
 
