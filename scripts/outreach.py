@@ -93,6 +93,14 @@ POST: dict[str, str] = {
     "W06000001": "Democratic Services\nIsle of Anglesey County Council\nCouncil Offices\nLlangefni\nLL77 7TW",
 }
 
+# A further paragraph for one council (gss: text), after the request
+ALSO: dict[str, str] = {
+    # East Surrey's shadow council meets on Surrey's site (the Surrey hub's list of its meetings, 29 November 2026)
+    "E10000030": "Your site also publishes the meetings of the East Surrey Shadow Authority. With your agreement we "
+                 "would read its full meetings in the same way, so that the new council's record begins with its "
+                 "first meeting.\n",
+}
+
 SCOTLAND_NI = ("scotland", "northern_ireland")
 
 
@@ -163,6 +171,8 @@ def letter(row: dict, address: str, greeting: str, passed_on: bool, why_you: str
             "would still be kept out):\n\n"
             "   User-agent: WhereCouncilsStand\n   Allow: /\n\n"
             "2. or reply to confirm you are content for us to read the public meeting pages and published minutes.\n")
+    if row["gss"] in ALSO:
+        parts.append(ALSO[row["gss"]])
     if modgov:
         reading = ("- Only what is public: Modern.gov's web service for the committees, meetings, attendance and "
                    f"minutes of {main}, and minutes published as documents.\n"
