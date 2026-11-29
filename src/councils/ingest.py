@@ -11,6 +11,7 @@ from datetime import date
 from councils import authority, committees, extract, store
 from councils.config import Settings
 from councils.parse import parties
+from councils.reference import lists
 from councils.registry import Council, site_sharers
 from councils.sources import documents
 from councils.sources import meeting as meeting_rows
@@ -157,6 +158,8 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
     if update and res.failed:
         res.error = f"{len(res.failed)} meetings could not be fetched"
         return res
+    # a party from Open Council Data's yearly lists where the record gives none (decision 37)
+    lists.fill(attendance, council.gss, lists.load(settings))
     store.parquet.write(root, "meetings", council.gss, meetings)
     store.parquet.write(root, "items", council.gss, items)
     store.parquet.write(root, "attendance", council.gss, attendance)
@@ -193,6 +196,7 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
         res.error = res.error or f"{len(res.failed)} meetings could not be fetched"
         return res
     root = settings.parquet_dir
+    lists.fill(attendance, council.gss, lists.load(settings))      # decision 37, as on Modern.gov
     store.parquet.write(root, "meetings", council.gss, meetings)
     store.parquet.write(root, "items", council.gss, items)
     store.parquet.write(root, "attendance", council.gss, attendance)

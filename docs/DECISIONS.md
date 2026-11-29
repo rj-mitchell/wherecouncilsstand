@@ -557,3 +557,33 @@ now and off, as on Where Landlords Stand (its decision 20), so the site is what 
   `family/front-door-measurement.patch` (and Where MPs Stand's own measurement work), used for each domain in
   `MEASURED_SITES`; `wherecouncilsstand.com` joins that list only when the owner turns this site on
   (`docs/DEPLOY.md`, "Measurement").
+
+## 37. Party from Open Council Data, where the record gives none
+
+Decided 29 November 2026 (the charity's plan of that day, `plans/2026-11-29-councils-coverage-plan.md`, draft A).
+Where a body's own record gives no party for a councillor at a meeting, the party is taken from Open Council Data's
+yearly lists of councillors. The body's own record is always used where it gives one.
+
+- **The rule.** Each list is made after its year's May elections, so it stands for the council year that begins
+  then. A party from the lists is used only where the list for the meeting's council year and the list for the next
+  agree. A councillor on only one of the two (elected at a by-election during the year, or gone by the next May)
+  takes that list's party. A meeting in the newest year takes the newest list's. Where the two lists differ, the
+  party is left blank, never guessed.
+- **What counts as no party.** An attendance record with no party label at all. A label the rules can't read is
+  still the council's own record, and is left for `scripts/party_labels.py`.
+- **How it is shown.** `party_source` is "Open Council Data", and the label is the party's name as the list gives
+  it. The council's page, each of its named votes and its line on the councils page say that parties are as Open
+  Council Data lists them for the year. A council whose parties come mostly from the lists can be rated as fully
+  read.
+- **Independents.** The lists give "Independent / Other" for independents and for groups that aren't registered
+  parties, so both are recorded as Independent. Named local parties keep their names (decision 8).
+- **Party in control** is read as for every other council, from full council's attendance (decision 12).
+- **A strategic authority's member** whose home council isn't loaded, and whose party the authority doesn't record,
+  takes the party the lists give at their home council (decision 20's order: the home council's record, the
+  authority's, then the lists).
+
+Reason: these councils' minutes name who was present and how they voted, and without a party the site can't group
+that evidence as it does everywhere else. A yearly list is right for nearly every councillor, and the rule of
+agreement leaves out those who changed party in the year. The limit is that a list is the party for the year, not
+the day: a councillor who changed party between the May elections and the day the list was made is shown with the
+new party for the weeks before the change. The methodology page says so.

@@ -268,7 +268,8 @@ def _facts(rows: list[tuple[str, str]]) -> str:
 
 def _source(source: str | None) -> str:
     return {"home council": "home council’s record", "authority": "the authority’s record",
-            "as elected": "as elected"}.get(source or "", "recorded")
+            "as elected": "as elected", "Open Council Data": "as Open Council Data lists it"}.get(source or "",
+                                                                                                  "recorded")
 
 
 def council_text(c: dict[str, Any]) -> str:
@@ -295,7 +296,9 @@ def council_text(c: dict[str, Any]) -> str:
     seats = c.get("seats")
     if seats:
         parts.append(f"<h2>Members by party</h2><p>The {seats['total']:,} councillors listed at the full council "
-                     f"meeting of {e(long_date(seats['date']))}, with their party as the council recorded it.</p><ul>"
+                     f"meeting of {e(long_date(seats['date']))}, with their party as the council recorded it"
+                     + (" or, where its record gives none, as Open Council Data lists it for the year"
+                        if c.get("party_from_lists") else "") + ".</p><ul>"
                      + "".join(f"<li>{e(p['name'])}: {p['members']:,}</li>" for p in seats["parties"]) + "</ul>")
     if c.get("control_timeline"):
         parts.append("<h2>Party in overall control</h2><ul>" + "".join(
@@ -525,7 +528,9 @@ def vote_text(v: dict[str, Any]) -> str:
               " (a strategic authority isn’t run by a party). Each member’s party is the one their home council "
               "recorded for them at the time, where the site has it.</p>" if v.get("is_authority") else
               f"<p>Party in overall control of the council on the date: {e(v.get('control') or 'not recorded')}. "
-              "Each councillor’s party is the one the council recorded for them at the time.</p>")]
+              + ("Each councillor’s party is the one the council recorded for them at the time or, where its record "
+                 "gives none, the one Open Council Data lists for them that year.</p>" if v.get("party_from_lists")
+                 else "Each councillor’s party is the one the council recorded for them at the time.</p>"))]
     if v.get("partial"):
         parts.append("<p>Only one side of this vote could be read from the minutes. The others may be recorded in a "
                      "form that couldn’t be read, or not at all.</p>")
