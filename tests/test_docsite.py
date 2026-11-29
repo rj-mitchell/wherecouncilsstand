@@ -333,3 +333,53 @@ def test_two_members_one_name_could_be_are_left_out_and_without_a_list_no_one_is
     assert sorted(n for n, _, _ in got) == ["Councillor Ann North", "Councillor Bill South"]   # which East isn't known
     assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), None) == []
     assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS, gss="E07000209")) == []
+
+
+def test_headings_printed_before_their_lists_still_give_the_members_present():
+    """Rossendale's council minutes, as they come out of the PDF: both headings, then the members, then the
+    officers. (The names here are made up.)"""
+    text = ("MINUTES OF:\n\nTHE COUNCIL OF THE BOROUGH\n\nDATE OF MEETING:\n\n8th July 2026\n\nPRESENT:\n\n"
+            "IN ATTENDANCE:\n\nThe Mayor Councillor North (in the Chair)\nCouncillors South (in part), M.East, "
+            "West and Hall.\n\nPat Clerk, Chief Executive / Head of Paid Service\nSam Hall, Director\n\n"
+            "1.\n\nAPOLOGIES FOR ABSENCE\nCouncillor Mark East.\n\n2.\n\nMINUTES\n")
+    got = {n: att for n, _, att in docsite.members_attending([text], MOLE_VALLEY, date(2026, 7, 8),
+                                                             _held(MEMBERS, year=2026))}
+    assert got == {"Councillor Ann North": "Present", "Councillor Bill South": "Present",
+                   "Councillor Jane West": "Present", "Councillor Carl Hall": "Present",
+                   "Councillor Mark East": "Apologies"}          # "M.East" could be either East: left out as present
+
+
+def test_a_mayor_named_in_brackets_and_initials_before_surnames_are_read():
+    """Nuneaton and Bedworth's layout: "Present", no colon, the mayor's name in brackets, then initials."""
+    text = ("COUNCIL\n\n1st July 2026\n\nThe ordinary meeting of the Council was held on Wednesday, 1st July 2026.\n\n"
+            "Present\n\nThe Mayor (Councillor C. Hall)\n\nCouncillors, A. North, B. South,\nJ. West and Mary East.\n\n"
+            "Apologies were received from Councillor Mark East.\n\n15 Minutes\n")
+    got = {n: att for n, _, att in docsite.members_attending([text], MOLE_VALLEY, date(2026, 7, 1),
+                                                             _held(MEMBERS, year=2026))}
+    assert [n for n, att in got.items() if att == "Present"] == [
+        "Councillor Carl Hall", "Councillor Ann North", "Councillor Bill South", "Councillor Jane West",
+        "Councillor Mary East"]
+
+
+def test_the_minutes_beside_papers_for_items_of_business_are_the_meetings_own():
+    """Jadu's meetings pages (Highland): "Download the Minutes" with no date, beside papers that are other
+    committees' minutes."""
+    d = date(2026, 9, 17)
+    own = Document("Download the Minutes", "https://x/download/meetings/id/87853/Download%2520the%2520Minutes")
+    papers = [Document("Item 18. Volume of Minutes", "https://x/download/meetings/id/87548/Item%252018"),
+              Document("Item 19. Minutes of Meetings not included in the Volume", "https://x/download/meetings/id/9")]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", [own] + papers), []) == [own]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", papers), []) == []      # not one of two papers
+    two = [own, Document("Download the Minutes of the special meeting", "https://x/download/meetings/id/2/Minutes")]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", two + papers), []) == []  # nor one of two undated
+
+
+def test_councils_read_from_jadus_meetings_pages_are_set_up():
+    """Decision 41: Highland, Hartlepool, Nuneaton and Bedworth, and Rossendale."""
+    for gss, kinds in (("S12000017", ["council", "policy"]), ("E06000001", ["council", "policy", "policy"]),
+                       ("E07000219", ["council", "cabinet"]), ("E07000125", ["council", "cabinet"])):
+        c = councils()[gss]
+        assert (c.system, c.modgov_status, c.is_authority) == ("docsite", "ok", False), gss
+        own = docsite.sites()[gss]
+        assert [committees.kind(x.title, gss) for x in own] == kinds
+        assert all(x.layout == "listing" and "/meetings?" in x.pages[0] for x in own)

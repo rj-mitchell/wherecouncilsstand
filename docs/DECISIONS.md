@@ -662,3 +662,24 @@ How it is done:
   unless that member is also on another side of the vote (the vote is then left out, as always). And where the
   minutes print no counts, the site cannot tell when a scan has lost a side's heading altogether, not merely misread
   it: that side's names are then read with the list before it. Both are rare, and the rule does not remove them.
+
+## 41. Councils that publish minutes on their own websites
+
+Decided 29 November 2026 (the charity's plan of that day, draft E). It amends decision 2: coverage gains councils
+whose minutes are published as documents on their own websites, read by `sources/docsite.py`, as four strategic
+authorities already are, and councils on Public Minutes when there is a reader for it.
+
+- **Order.** Councils due to be abolished come first, because their records are at risk; then councils that share
+  a layout, the largest group first; then by name. The methodology page states it.
+- **Who was there.** These minutes give no list of members the site can trust to be only councillors, so each name
+  in the list at the top of the minutes is kept only where Open Council Data's list of the council's members for
+  the year has it (decision 37), under the name that list gives. Officers and others named in the list are never
+  stored, and with no list held for a council nothing is stored for it: who is a councillor is never guessed
+  (decision 9).
+- **Party** comes from the same lists, by decision 37's rule, and the council's page says so.
+- **The first four** (29 November 2026) are the councils on Jadu's meetings pages: Highland, Hartlepool, Nuneaton and
+  Bedworth, and Rossendale.
+
+Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
+for each committee brings them in without a reader for each council.
+

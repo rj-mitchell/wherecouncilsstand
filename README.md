@@ -19,8 +19,8 @@ Association, Civica or Northgate.
 
 - Lists every principal council in the UK, England's 20 strategic authorities and Wales's four corporate joint
   committees, and reads the meetings of those whose minutes are published through Modern.gov, CMIS or CoINS, or
-  (for four strategic authorities) on their own websites. Coverage starts in May 2018, and the data is brought up
-  to date every night.
+  (for four strategic authorities and four councils) on their own websites. Coverage starts in May 2018, and the
+  data is brought up to date every night.
 - Reads attendance with each member's party on the date, named votes and declarations of interest from the minutes.
   Names of people who aren't councillors are removed before anything is indexed or shown.
 - Answers questions with streamed briefings written by an AI model from the minutes found, with every citation and

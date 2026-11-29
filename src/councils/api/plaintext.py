@@ -293,8 +293,8 @@ def council_text(c: dict[str, Any]) -> str:
              f'<p class="meta">{e(c.get("type_name") or "")}, {e(c.get("region_name") or "")}</p>', _part_of(c)]
     if not c.get("loaded"):
         parts.append(f"<p>This council isn’t covered yet. {e(' '.join(c.get('reasons') or []))} Councils are covered "
-                     "when their minutes are published through a system the site can read (Modern.gov, CMIS or CoINS) "
-                     "and their site can be read.</p>")
+                     "when their minutes are published through a system the site can read (Modern.gov, CMIS or CoINS), "
+                     "or on pages of their own website it can follow, and their site can be read.</p>")
         return "".join(parts) + _landlords(c) + mps_text(c)
     parts.append(f"<p>Full council and cabinet meetings from {e(month_year(c.get('from')))} to "
                  f"{e(month_year(c.get('to')))}, read from the council’s {_link(c.get('site'), 'own record')}.</p>")
@@ -602,7 +602,8 @@ def councils_text(directory: dict[str, Any]) -> str:
     loaded = [r for r in rows if r.get("loaded")]
     parts = ["<h1>Councils</h1>",
              f"<p>{len(loaded):,} of the {len(rows):,} principal councils in the UK are covered: those whose minutes "
-             "are published through a system we can read (Modern.gov, CMIS or CoINS). Coverage starts in May "
+             "are published through a system we can read (Modern.gov, CMIS or CoINS), or on pages of their own website "
+             "we can follow. Coverage starts in May "
              "2018.</p>", "<h2>Covered</h2><ul>"]
     for r in loaded:
         control = (r.get("control") or {}).get("name")

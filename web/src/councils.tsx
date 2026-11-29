@@ -138,8 +138,8 @@ function App({ all }: { all: CouncilRow[] }) {
       <h1>Councils</h1>
       <p className="lede">
         {number(rows.filter((r) => r.loaded).length)} of the {number(rows.length)} principal councils in the UK are
-        covered: those whose minutes are published through a system we can read (Modern.gov, CMIS or CoINS). Coverage
-        starts in May 2018.
+        covered: those whose minutes are published through a system we can read (Modern.gov, CMIS or CoINS), or on
+        pages of their own website we can follow. Coverage starts in May 2018.
       </p>
       <p>
         Coverage: {(["full", "partial", "not_yet"] as const).map((k, i) => (

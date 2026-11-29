@@ -441,6 +441,44 @@ The limits:
   of appointed members who aren't councillors are removed from the minutes by them (decision 20), but a name found
   in no member council's record is marked (`member_type` "scan") and no vote is matched to it.
 
+## Meetings: councils' own websites (decision 41)
+
+Councils whose minutes are documents on their own websites are read by the same reader, `sources/docsite.py`, set
+up the same way: `system` `docsite` in `councils.csv`, with the address of the meetings pages, and a row for each
+committee in `document_sites.csv`. A survey of the 38 councils with no meetings system
+([`research/own-websites-survey.csv`](research/own-websites-survey.csv), written by `scripts/survey_sites.py` on 29
+November 2026 from a development machine, which seven sites refused and three didn't answer) found five on Jadu's
+meetings pages, two on Public Minutes, and the rest on pages of their own design.
+
+Jadu's meetings pages (Highland, Hartlepool, Nuneaton and Bedworth, Rossendale; and, in an older form not yet read,
+Pendle) are the `listing` layout as it stands: `/meetings?status=&committee=<n>&filterList=Apply+filter` lists a
+committee's meetings twenty to a page ("17 September 2026: Highland Council"), each linking to
+`/meetings/meeting/<id>/<name>` with its papers under `/download/meetings/id/<id>/<title>`.
+
+What was found, in trial loads of each council's meetings since May or June 2026:
+
+- Minutes. Highland, Nuneaton and Bedworth and Hartlepool's committees publish "Download the Minutes" on the
+  meeting's own page, with no date in the link, beside papers for items of business that may be other committees'
+  minutes ("Item 18. Volume of Minutes"): the one minutes document that isn't a paper for an item is the meeting's
+  own. Rossendale titles them with the date ("Minutes of the meeting 23rd September 2026"). Hartlepool publishes
+  no minutes of full council on its meetings' pages, only "Agendas and Reports", so its full council meetings are
+  kept without minutes and it is read partly. The newest meetings have none yet.
+- Who was there (`docsite.members_attending`). The lists differ: "Present:" and "In attendance:" printed before
+  both lists, then the members by surname, then the officers (Rossendale's council); "Present", the mayor's name in
+  brackets, then initials and surnames (Nuneaton and Bedworth); a sentence of full names (Hartlepool); a roll of
+  the whole council (Highland). The list is read three ways and each name looked up in Open Council Data's list for
+  the council year or the next; the reading that finds the most members is used. Counts in the trials: Highland's
+  council 64 to 70 members at each of four meetings, Nuneaton and Bedworth's 35, Rossendale's 29, and cabinets and
+  committees 5 to 21.
+- Named votes are read by `parse/votes.py` as for any council: one at Highland (a motion against an amendment, 61
+  of 65 names matched) and three at Nuneaton and Bedworth (92 of 98).
+- The minutes are kept whole as one "Minutes" item, as for the authorities, since these pages give no agenda items
+  to split them by.
+
+Not yet read: Pendle (Jadu's older `meetings_index.php` pages); Mole Valley, whose minutes are in a public
+SharePoint folder; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public Minutes); and the
+councils on pages of their own design, each of which needs its pages found and, for some, a new layout.
+
 ## Party in control
 
 `reference/people.py` reads control from each full council meeting's attendance list, which lists the council's
