@@ -225,6 +225,7 @@ def test_fetch_rows_have_the_modgov_keys(settings):
                                                                      "member_role", "party_source"}
     m = meetings[0]
     assert m["kind"] == "policy" and m["committee_id"] == 1875 and m["minutes_published"]
+    assert m["minutes_gap"] == ""                       # it has minutes: nothing to record (councils gaps)
     assert m["minutes_document"].endswith("viewPack.asp?c=P62AFQDX81Z3ZLDNB253YXYXQAJ5I77DJ52AFQDNUT2U2UZ3")
     assert sum(len(i["minutes_text"]) for i in items) > 5000
     assert all(i["minutes_source"] in ("", "document") for i in items)
@@ -270,4 +271,5 @@ def test_a_refused_document_keeps_the_meeting_without_minutes(settings, monkeypa
     res, meetings, items, attendance = coins.fetch(settings, councils()[GLASGOW], date(2024, 1, 1), date(2024, 1, 31))
     assert res.documents_refused and not res.failed and res.error == ""
     assert len(meetings) == 1 and not meetings[0]["minutes_published"] and not attendance
+    assert meetings[0]["minutes_gap"] == "refused"      # why it has none, for `councils gaps`
     assert not any(i["minutes_text"] for i in items)

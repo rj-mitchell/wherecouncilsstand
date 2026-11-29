@@ -69,7 +69,7 @@ def test_meeting_rows_have_the_columns_of_the_modern_gov_path():
     m.pop("_documents")
     assert set(m) == {"meeting_id", "gss", "council", "committee_id", "committee_title", "kind", "date", "year",
                       "status", "location", "webcast", "minutes_published", "items", "items_with_minutes",
-                      "earlier_minutes", "minutes_document", "attendees", "url"}
+                      "earlier_minutes", "minutes_document", "attendees", "url", "minutes_gap"}
     assert set(items[0]) == {"item_id", "meeting_id", "gss", "date", "year", "position", "number", "title",
                              "agenda_text", "minutes_text", "minutes_source", "vote_tables", "is_decision",
                              "is_restricted", "is_call_in", "declaration_count", "documents", "url"}

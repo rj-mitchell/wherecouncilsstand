@@ -135,6 +135,46 @@ those councils' records; `--type strategic_authority` loads them all, Wales's co
 (decision 38). Run `councils lists` first if the data folder has none of Open Council Data's lists yet: a joint
 committee's member is named only where a list, or their council's record, shows they are a councillor.
 
+### Why meetings have no minutes
+
+A council is rated "Partial" on the councils page when under 70% of its meetings have minutes text. `councils gaps`
+says why, council by council, so that the maintainer can see where work would gain the most. It reads only the store
+and the cache in the data folder, and asks nothing of any council's site:
+
+```bash
+docker compose run --rm -T app councils gaps > /tmp/gaps.jsonl      # every loaded council
+docker compose run --rm -T app councils gaps E08000025 "Essex County Council"
+```
+
+It prints one JSON line for each council and a last line of totals, the councils with the most meetings to gain
+first (the figures here are made up):
+
+```json
+{"gss": "E08000025", "name": "Birmingham City Council", "meetings": 412, "without_minutes": 131, "not_yet": 6,
+ "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122, "recorded": true}
+```
+
+Each stored meeting with no minutes text is counted under one cause:
+
+| Cause | What it means |
+|---|---|
+| `not_yet` | The meeting is newer than 120 days (`[modgov] refetch_days`), so its minutes may not be approved yet. The update reads them when they come |
+| `cancelled` | Its stored status says it was cancelled or postponed, so there are no minutes to find |
+| `refused` | A minutes document was found for it, but the site refused to serve documents to the crawler. A letter is the remedy ([`outreach/`](../outreach/)), never a way round |
+| `scanned` | Its minutes document was fetched and held under 200 characters of text: a scanned image, which is not read (there is no OCR) |
+| `no_document` | No minutes document was found for it, on its own page or on a later agenda. The minutes may be published elsewhere on the site, or under a title the reader doesn't know |
+| `unknown` | The store and the cache can't tell: a request for the document failed, or it wasn't a PDF |
+
+`to_gain` adds up the last four: `not_yet` comes by itself and `cancelled` never will.
+
+The last four causes are recorded with each meeting when its council is loaded or updated (`minutes_gap` in the
+meetings table), from 29 November 2026. A council stored before then has `"recorded": false`. For those, a
+Modern.gov council's `no_document` and `scanned` are worked out again from the stored agendas and the cached
+documents. A document that was found and isn't in the cache counts as `unknown`, because nothing kept says whether
+it was refused, and so does every such meeting of a council on CMIS, CoINS or its own website. The totals line then
+lists those councils (`not_recorded`) with a note. The next update records the cause for every council. That one
+night every council's stored meetings change, so every council is indexed again, as `councils index` does.
+
 ### Disk space
 
 The data folder holds the stored meetings (Parquet), the search index, and a cache of every response from councils'
@@ -158,6 +198,7 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 |---|---|
 | `councils update [councils]` | The nightly update, for every loaded council or the ones named |
 | `councils load` | Load councils not yet in the store (`--resume` carries on a first load) |
+| `councils gaps [councils]` | Why stored meetings have no minutes text, council by council, from the store and the cache alone ("Why meetings have no minutes", above) |
 | `councils parse` | Read votes and declarations again from stored minutes (after parser changes) |
 | `councils parties` | Map stored party labels again (after `parse/parties.py` or `data_static/parties.csv` change), and fill parties from Open Council Data's lists again |
 | `councils lists` | Fetch Open Council Data's yearly lists not yet held (the nightly update does this itself) |

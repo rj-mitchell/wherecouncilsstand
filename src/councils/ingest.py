@@ -207,7 +207,11 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
 def _minutes_from_documents(client: Client, meetings: list[dict], items: list[dict], res: Result) -> list[dict]:
     """For meetings whose minutes aren't in the web service, read them from the minutes document attached to the
     committee's next meeting (sources/documents.py). Stops at the first refusal: a site that blocks one document
-    blocks them all."""
+    blocks them all.
+
+    Why a meeting was left without minutes is recorded on it (``minutes_gap``, for ``councils gaps``): no document
+    was found, the site refused it (or had refused one earlier in this load, so it wasn't asked for), or the document
+    held no text. A request that failed for another reason records nothing."""
     by_meeting: dict[str, list[dict]] = defaultdict(list)
     for it in items:
         by_meeting[it["meeting_id"]].append(it)
@@ -218,10 +222,14 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
     for ms in by_committee.values():
         ms.sort(key=lambda m: m["date"])
         for n, m in enumerate(ms):
-            if m["items_with_minutes"] or res.documents_refused or (date.today() - m["date"]).days < 21:
+            if m["items_with_minutes"] or (date.today() - m["date"]).days < 21:
                 continue
             doc = documents.choose(m["date"], ms[n + 1:])
             if not doc:
+                m["minutes_gap"] = "no_document"
+                continue
+            if res.documents_refused:
+                m["minutes_gap"] = "refused"
                 continue
             try:
                 data = client.document(doc["url"])
@@ -230,9 +238,11 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
                 continue
             if data is None:
                 res.documents_refused = True
+                m["minutes_gap"] = "refused"
                 continue
             text = documents.pdf_text(data)
             if len(text) < 200:
+                m["minutes_gap"] = "scanned"
                 continue
             res.documents_read += 1
             own = sorted(by_meeting.get(m["meeting_id"], []), key=lambda i: i["position"])

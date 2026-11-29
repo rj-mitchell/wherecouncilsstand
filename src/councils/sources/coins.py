@@ -905,7 +905,7 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         seen_ids.add(r["item_id"])
 
     # The minutes: the meeting's own "Public Minutes" pack, or the paper on a following agenda.
-    text, doc_url = "", ""
+    text, doc_url, gap = "", "", ""       # gap: why there is no minutes text, where known (for `councils gaps`)
     if ref.date <= date.today():
         link = next((href for label, href in agenda.packs.items()
                      if re.search(r"minute", label, re.I) and not re.search(r"exempt|private|login", label, re.I)
@@ -915,9 +915,12 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         try:
             link = link or _minutes_paper(client, sitting, later)
             data = client.document(link, agenda_url, max_age_days=0.9 if recent else None) if link else None
+            if not link:
+                gap = "no_document"
         except Refused as e:          # not worked around: the meeting is kept without its minutes
             log.warning("%s minutes: %s", key, e)
             res.documents_refused = True
+            gap = "refused"
         except CoinsError as e:       # kept without its minutes, but an update won't replace what is stored
             log.warning("%s minutes: %s", key, e)
             res.failed.append(ref.id)
@@ -928,6 +931,7 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
                 res.documents_read += 1
             else:
                 text = ""          # a scanned document, or no text
+                gap = "scanned"
     extra = []
     if text:
         public = [r for r in rows if not r["is_restricted"]]
@@ -965,6 +969,6 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         "webcast": False, "minutes_published": bool(text), "items": len(rows),
         "items_with_minutes": sum(1 for r in rows if len(r["minutes_text"]) > 40) or (1 if extra else 0),
         "earlier_minutes": json.dumps(earlier) if earlier else "", "minutes_document": doc_url,
-        "attendees": len(attendance), "url": agenda_url,
+        "attendees": len(attendance), "url": agenda_url, "minutes_gap": gap,
     }
     return meeting, all_items, attendance
