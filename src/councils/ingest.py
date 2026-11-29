@@ -229,7 +229,9 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
             if not doc:
                 m["minutes_gap"] = "no_document"
                 continue
-            if res.documents_refused:
+            if res.documents_refused and not client.has_document(doc["url"]):
+                # refused earlier in this load, so not asked for; a document already held is still read, so a site
+                # that starts refusing doesn't take away minutes the record had
                 m["minutes_gap"] = "refused"
                 continue
             try:
