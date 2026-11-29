@@ -173,3 +173,23 @@ councils eval compare /data/eval/runs/20261119-231133-eval-03f4a7c5ac00.json /da
 | 6 November 2026 | built-in rules, on the made-up record | 29 of 31 | 277 of 279 | 3 of 6 (the made-up record lacks Leeds, Sheffield, Kent and Gwynedd) | "Tory councils" isn't read as councils run by the Conservatives (only "Tory-run" is); "unitary authorities" isn't read as unitary councils (only "unitary councils" and "unitaries") |
 
 Record each run on the full record here, with the date and what changed.
+
+## Trying another model
+
+To see whether another model writes better briefings, run the test set with it in place of the briefing model
+(`[answer] model`), without changing the site. The command copies the settings into the container's `/tmp`,
+changes that one line in the copy, and points the run at the copy with `COUNCILS_CONFIG`; everything else, including
+the model that reads questions, stays as it is. The run is filed under its own configuration id, so `councils eval
+compare` sets it beside a run with the site as it stands. The copy is also given the model's price table
+(`[usage.models."<name>"]`, the figures of Where MPs Stand's `config/settings.toml`): this file names only the
+models the site calls, and a test run with a model that has no table is not refused but costed at the file's base
+prices, so with a dearer model its limit would count too little.
+With the larger model, `claude-opus-5-5`, a run of the whole set costs about $4.50, twice the briefing model's $2.10:
+
+```bash
+cd /opt/wherecouncilsstand/deploy
+docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-5\"/model = \"claude-opus-5-5\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-5\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-5\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && COUNCILS_CONFIG=/tmp/trial/settings.toml councils eval run --max-cost 6'
+```
+
+The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
+change to `config/settings.toml`, made only after the comparison.
