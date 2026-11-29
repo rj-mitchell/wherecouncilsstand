@@ -66,7 +66,8 @@ def recorded(folder: Path) -> dict[str, dict[str, Any]]:
 def coverage(rows: Iterable[Mapping[str, Any]], today: date, before: tuple[str, Mapping[str, Any]] | None
              ) -> dict[str, Any]:
     """The coverage as the directory's rows give it: how many bodies have each rating (all of them, councils, and
-    strategic authorities), every body's rating, and the bodies whose rating differs from the one the report
+    the bodies listed with the strategic authorities: those, Wales's joint committees and any agreed but not yet
+    created), every body's rating, and the bodies whose rating differs from the one the report
     ``before`` (its week, its coverage) recorded, each with its reasons now. A body the earlier report didn't list
     is given with no earlier rating."""
     rows = sorted(rows, key=lambda r: r["name"])
@@ -100,8 +101,9 @@ def markdown(found: Mapping[str, Any] | None) -> str:
     lines = [HEADING, "",
              f"How fully each body's record is read, as the councils page rates it, on {_day(found['at'])}.", "",
              "| | " + " | ".join(LABELS[r] for r in RATINGS) + " |", "|---|---|---|---|",
-             _row("Councils and strategic authorities", counts["all"]), _row("Councils", counts["councils"]),
-             _row("Strategic authorities", counts["authorities"]), ""]
+             _row("Every body listed", counts["all"]), _row("Councils", counts["councils"]),
+             # with Wales's corporate joint committees (decision 38) and authorities agreed, not yet created (39)
+             _row("Strategic authorities and joint committees", counts["authorities"]), ""]
     if found["compared_with"] is None:
         lines += ["No earlier report recorded the ratings, so there is nothing to compare these with yet.", ""]
     elif not found["changed"]:

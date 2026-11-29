@@ -184,8 +184,12 @@ def test_the_weekly_report_counts_coverage_and_names_the_ratings_that_changed(as
     found = json.loads(data.read_text())["coverage"]
     # the made-up record: Barnsley and Guildford are loaded, each with a gap (no meeting since March 2025), and no
     # strategic authority is
-    totals = Data(cfg).directory()["totals"]
-    councils, authorities = totals["councils"], totals["authorities"]
+    directory = Data(cfg).directory()
+    totals = directory["totals"]
+    # with the strategic authorities: Wales's joint committees and the authorities agreed but not yet created
+    councils = totals["councils"]
+    authorities = sum(1 for r in directory["councils"] if r["type"] == "strategic_authority")
+    assert authorities == totals["authorities"] + totals["joint_committees"] + 2
     assert found["counts"] == {"all": {"full": 0, "partial": 2, "not_yet": councils + authorities - 2},
                                "councils": {"full": 0, "partial": 2, "not_yet": councils - 2},
                                "authorities": {"full": 0, "partial": 0, "not_yet": authorities}}
@@ -195,8 +199,8 @@ def test_the_weekly_report_counts_coverage_and_names_the_ratings_that_changed(as
     assert (found["compared_with"], found["changed"]) == (None, [])     # nothing to compare the first with
     assert len(found["ratings"]) == councils + authorities and found["ratings"][GUILDFORD] == "partial"
     text = page.read_text()
-    assert f"| Councils and strategic authorities | 0 | 2 | {councils + authorities - 2:,} |" in text
-    assert f"| Councils | 0 | 2 | {councils - 2:,} |" in text and f"| Strategic authorities | 0 | 0 | {authorities} |" in text
+    assert f"| Every body listed | 0 | 2 | {councils + authorities - 2:,} |" in text
+    assert f"| Councils | 0 | 2 | {councils - 2:,} |" in text and f"| Strategic authorities and joint committees | 0 | 0 | {authorities} |" in text
     assert "No earlier report recorded the ratings" in text
     assert text.startswith("# Where Councils Stand: how the briefings went")          # the package's page, kept
     assert first.output.splitlines()[-1] == (f"Coverage: 0 bodies read fully, 2 partly, {councils + authorities - 2:,} "
