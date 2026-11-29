@@ -10,9 +10,10 @@ COPY web ./
 RUN npm run build
 
 FROM python:3.12.15-slim
-# security fixes published since the base image was built
+# security fixes published since the base image was built; and Tesseract, which reads minutes published only as
+# scanned images (docs/DECISIONS.md, 40), with its English and Welsh language data
 RUN apt-get update && apt-get upgrade -y \
- && apt-get install -y --no-install-recommends ca-certificates \
+ && apt-get install -y --no-install-recommends ca-certificates tesseract-ocr tesseract-ocr-eng tesseract-ocr-cym \
  && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir uv==0.11.32
 # the site runs as its own user, not root (the same number as the charity's other sites)

@@ -41,6 +41,8 @@ export type SourceCard = {
   named?: string[];
   text: string;
   votes: { vote_id: string; text: string }[];
+  /** The passage is from minutes read by OCR from a scanned document (decision 40). Given only when true. */
+  scanned?: boolean;
 };
 
 /** A quotation the checks did not find word for word in the minutes cited for it: offsets into the segment's text
@@ -89,6 +91,8 @@ export type Meta = {
     loaded: number;
     authorities?: number;
     authorities_loaded?: number;
+    joint_committees?: number;
+    joint_committees_loaded?: number;
     meetings: number;
     named_votes: number;
     from: string;
@@ -131,7 +135,14 @@ export type CouncilRow = {
   /** How much of the council's record the site reads: full, partial (a gap) or not yet. */
   coverage: Coverage;
   reasons: string[];
+  /** The share of attendance whose party is as Open Council Data lists it, where the record gives none (decision 37). */
+  party_from_lists?: number;
   // strategic authorities only (decision 17)
+  /** One of Wales's corporate joint committees (decision 38): listed with the authorities, called what it is. */
+  joint?: boolean;
+  noun?: string;
+  /** A strategic authority agreed but not yet created (decision 39). */
+  planned?: boolean;
   kind_name?: string;
   category_name?: string;
   created?: string;
@@ -150,7 +161,7 @@ export type AuthorityMember = {
   role_name: string;
   party: string | null;
   party_code: string;
-  party_source: "home council" | "authority" | "as elected" | null;
+  party_source: "home council" | "authority" | "as elected" | "Open Council Data" | null;
   home: { gss: string; name: string } | null;
   representing: string | null;
   attendance: string;
@@ -181,6 +192,8 @@ export type VoteSummary = {
   title?: string;
   /** on an item about the budget, council tax or a precept */
   budget?: boolean;
+  /** read by OCR from minutes published only as a scanned document (decision 40). Given only when true. */
+  scanned?: boolean;
 };
 
 /** A named vote as another page links to it. */
@@ -204,6 +217,9 @@ export type CouncilPage = CouncilRow & {
   }[];
   /** the strategic authorities a council is part of */
   authorities?: Membership[];
+  /** A council being replaced, and a new one taking over from others (decision 39). */
+  ends?: { on: string; successors: { gss: string; name: string }[] };
+  takes_over?: { on: string; from: { gss: string; name: string }[] };
   /** a strategic authority's councils, mayors and members */
   constituents?: (Membership & { loaded: boolean })[];
   mayors?: { name: string; party: string; party_name: string; from: string; to: string | null }[];
@@ -228,6 +244,10 @@ export type VotePage = VoteSummary & {
   gss: string;
   council: string;
   is_authority?: boolean;
+  /** Some parties are as Open Council Data lists them, where the council's record gives none (decision 37). */
+  party_from_lists?: boolean;
+  /** One of Wales's corporate joint committees (decision 38). */
+  joint?: boolean;
   control: string | null;
   excerpt: string;
   from_table: boolean;

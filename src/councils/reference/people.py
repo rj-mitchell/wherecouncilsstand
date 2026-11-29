@@ -137,6 +137,7 @@ def build(attendance: list[dict[str, Any]], meetings: list[dict[str, Any]]) -> d
 
 MAYOR = "MAYOR:"            # a strategic authority's "control": its mayor's party (decision 19)
 NO_SINGLE_PARTY = "SA:NONE"  # a strategic authority without a mayor on the date
+JOINT_COMMITTEE = "CJC:NONE"  # one of Wales's corporate joint committees: no single party, and never a mayor (38)
 
 
 def party_name(code: str, gss: str = "") -> str:
@@ -146,6 +147,8 @@ def party_name(code: str, gss: str = "") -> str:
         return "No overall control"
     if code.startswith(MAYOR):
         return f"Mayor: {party_name(code[len(MAYOR):], gss)}"
+    if code == JOINT_COMMITTEE:
+        return "No single party"
     if code == NO_SINGLE_PARTY:
         return "No mayor: no single party"
     if code.startswith("LOCAL:"):

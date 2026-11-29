@@ -25,7 +25,7 @@ import pyarrow.parquet as pq
 from councils import authority, scrub, sisters, store, suppress
 from councils.api import titles
 from councils.config import Settings
-from councils.reference import people
+from councils.reference import lists, people
 from councils.registry import (
     CATEGORY_NAMES,
     KIND_NAMES,
@@ -38,8 +38,11 @@ from councils.registry import (
     mayor_on,
     mayors_of,
     members_of,
+    predecessors,
+    succession,
     withheld_codes,
 )
+from councils.sources.documents import SCAN
 
 KIND_LABEL = {"council": "Full council", "cabinet": "Cabinet", "policy": "Policy committee", "board": "Board",
               "mayor": "Mayor’s decisions", "scrutiny": "Overview and scrutiny"}
@@ -60,12 +63,13 @@ LATE_START = date(2019, 12, 31) # records that begin after this (May 2018 is the
 MIN_PARTY = 0.8                 # share of attendance with a party
 # councils created since May 2018, whose records start later as a matter of course (E06000058 BCP ... E06000066
 # Somerset)
-NEW_COUNCILS = {f"E060000{n}" for n in range(58, 67)}
+NEW_COUNCILS = {f"E060000{n}" for n in range(58, 67)} | {"NEW-EAST-SURREY", "NEW-WEST-SURREY"}
 
 
-def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, today: date | None = None
-             ) -> tuple[str, list[str]]:
-    """("full" | "partial" | "not_yet", the reasons in plain words)."""
+def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, today: date | None = None,
+             from_lists: int = 0) -> tuple[str, list[str]]:
+    """("full" | "partial" | "not_yet", the reasons in plain words). ``from_lists``: how much of the attendance has
+    its party from Open Council Data's yearly lists, which the reasons say (decision 37)."""
     today = today or date.today()
     authority = row.get("type") == "strategic_authority"
     if not row.get("loaded"):
@@ -99,11 +103,15 @@ def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, toda
     elif with_party < MIN_PARTY * attendance:
         gaps.append(f"Party recorded for only {round(100 * with_party / attendance)}% of attendance, so votes can’t "
                     "all be read by party.")
+    listed = []
+    if from_lists and attendance:
+        listed = [f"Party for {max(1, round(100 * from_lists / attendance))}% of attendance is as Open Council Data "
+                  "lists it for the year, because the record gives none."]
     if gaps:
-        return "partial", gaps
+        return "partial", gaps + listed
     since = "since " + first.strftime("%B %Y") if first else ""
     return "full", [f"Meetings {since}, minutes text for {round(share * 100)}% of them, attendance and parties "
-                     "recorded."]
+                     "recorded."] + listed
 SIDE_ORDER = ("for", "against", "abstain")
 
 
@@ -112,9 +120,13 @@ SIDE_ORDER = ("for", "against", "abstain")
 def authority_facts(c: Council) -> dict[str, Any]:
     """What only a strategic authority has, for its row and page: its statutory kind and category, when it was
     created, and every region it spans."""
-    return {"kind_name": KIND_NAMES.get(c.kind, c.kind), "category_name": CATEGORY_NAMES.get(c.category, ""),
-            "created": c.created, "regions": [{"code": r, "name": REGION_NAMES.get(r, r)} for r in c.regions],
-            "reason": c.reason or None}
+    facts = {"kind_name": KIND_NAMES.get(c.kind, c.kind), "category_name": CATEGORY_NAMES.get(c.category, ""),
+             "created": c.created, "regions": [{"code": r, "name": REGION_NAMES.get(r, r)} for r in c.regions],
+             "reason": c.reason or None}
+    # one of Wales's corporate joint committees (decision 38): what the pages call it, in place of "strategic
+    # authority"
+    return facts | ({"joint": True, "noun": c.noun} if c.is_joint_committee else {}) | \
+        ({"planned": True} if c.is_planned else {})          # agreed, not yet created (decision 39)
 
 
 def authority_control(gss: str, today: date | None = None) -> dict[str, Any]:
@@ -347,10 +359,14 @@ class Data:
         votes = {r[0]: r[1] for r in con.execute(
             "SELECT gss, count(DISTINCT vote_id) FROM votes GROUP BY gss").fetchall()} if "votes" in names else {}
         # members with no id are an authority's appointed members who aren't councillors: no party to record
-        attendance = {r[0]: (r[1], r[2]) for r in con.execute(
-            "SELECT gss, count(*), sum((coalesce(party, '') NOT IN ('', 'NONE'))::int) FROM attendance "
-            "WHERE coalesce(member_id, '') <> '' GROUP BY gss"
-        ).fetchall()} if "attendance" in names else {}
+        attendance: dict[str, tuple[int, int, int]] = {}
+        if "attendance" in names:
+            # parties from Open Council Data's lists (decision 37); files written before it have no such column
+            has_source = "party_source" in {r[0] for r in con.execute("DESCRIBE attendance").fetchall()}
+            listed = f"sum((party_source = '{lists.SOURCE}')::int)" if has_source else "0"
+            attendance = {r[0]: (r[1], r[2], r[3] or 0) for r in con.execute(
+                "SELECT gss, count(*), sum((coalesce(party, '') NOT IN ('', 'NONE'))::int), " + listed +
+                " FROM attendance WHERE coalesce(member_id, '') <> '' GROUP BY gss").fetchall()}
         out = []
         for c in councils().values():
             m = meetings.get(c.gss)
@@ -369,12 +385,18 @@ class Data:
                         "with_minutes": round(float(m[6] or 0), 3), "named_votes": votes.get(c.gss, 0)}
                 if c.is_authority:
                     row |= {"board_meetings": m[7], "scrutiny_meetings": m[8], "mayor_meetings": m[9]}
-            row["coverage"], row["reasons"] = coverage(row, *attendance.get(c.gss, (0, 0)))
+            records, with_party, from_lists = attendance.get(c.gss, (0, 0, 0))
+            if from_lists:
+                row["party_from_lists"] = round(from_lists / records, 3)
+            row["coverage"], row["reasons"] = coverage(row, records, with_party, from_lists=from_lists)
             out.append(row)
         out.sort(key=lambda r: r["name"])
         loaded = [r for r in out if r["loaded"]]
         bodies = [r for r in out if r["type"] != "strategic_authority"]
-        sa = [r for r in out if r["type"] == "strategic_authority"]
+        # England's strategic authorities that exist: not Wales's joint committees, nor one agreed but not created
+        sa = [r for r in out if r["type"] == "strategic_authority" and not r.get("joint") and not r.get("planned")]
+        joint = [r for r in out if r.get("joint")]
+        planned = [r for r in out if r.get("planned")]
         totals = {"councils": len(bodies), "loaded": sum(1 for r in bodies if r["loaded"]),
                   "authorities": len(sa), "authorities_loaded": sum(1 for r in sa if r["loaded"]),
                   "coverage": dict(Counter(r["coverage"] for r in bodies)),
@@ -382,10 +404,12 @@ class Data:
                   "named_votes": sum(r["named_votes"] for r in loaded),
                   "from": min((r["from"] for r in loaded), default=None),
                   "to": max((r["to"] for r in loaded), default=None)}
+        if joint:           # Wales's corporate joint committees, counted apart from England's strategic authorities
+            totals |= {"joint_committees": len(joint), "joint_committees_loaded": sum(1 for r in joint if r["loaded"])}
         # the party in control now, for the directory: from each council's own timeline; an authority's mayor
         for r in loaded:
             r["control"] = self._control_now(r["gss"])
-        for r in sa:
+        for r in sa + joint + planned:
             r["control"] = authority_control(r["gss"])
         return {"councils": out, "by_gss": {r["gss"]: r for r in out}, "totals": totals}
 
@@ -546,9 +570,30 @@ class Data:
                                      for m in members_of(gss) if m.council in councils()],
                     "mayors": [{"name": m.name, "party": m.party, "party_name": people.party_name(m.party),
                                 "from": _iso(m.start), "to": _iso(m.end)} for m in mayors_of(gss)]}
-        return {"authorities": [{"gss": m.authority, "name": councils()[m.authority].name, "role": m.role,
+        return self._succession(gss) | {"authorities": [{"gss": m.authority, "name": councils()[m.authority].name, "role": m.role,
                                  "role_name": MEMBER_ROLES.get(m.role, m.role), "from": _iso(m.start),
-                                 "to": _iso(m.end)} for m in authorities_of(gss) if m.authority in councils()]}
+                                 "to": _iso(m.end)} for m in authorities_of(gss) if m.authority in councils()
+                                # a council isn't part of an authority that hasn't been created (decision 39)
+                                and not councils()[m.authority].is_planned]}
+
+    @staticmethod
+    def _succession(gss: str) -> dict[str, Any]:
+        """A council's end and its successors, or the councils a new one takes over from (decision 39); nothing for
+        any other council."""
+        def named(codes: Any) -> list[dict[str, str]]:
+            return [{"gss": g, "name": councils()[g].name} for g in codes if g in councils()]
+
+        out: dict[str, Any] = {}
+        ending = succession(gss)
+        if ending:
+            out["ends"] = {"on": ending.ends.isoformat(), "successors": named(ending.successors)}
+        before = predecessors(gss)
+        if before:
+            out["takes_over"] = {"on": before[0].ends.isoformat(), "from": named(s.council for s in before)}
+        c = councils()[gss]
+        if c.note:
+            out["note"] = c.note
+        return out
 
     # Named votes
     def votes(self, gss: str, c: people.Council | None = None) -> list[dict[str, Any]]:
@@ -575,7 +620,7 @@ class Data:
         p = store.parquet.path(self.root, "items", gss)
         voted = sorted({r["item_id"] for r in rows})
         items = {i["item_id"]: i for i in (pq.read_table(p, columns=["item_id", "number", "title", "url",
-                                                                       "minutes_text"],
+                                                                       "minutes_text", "minutes_source"],
                                                           filters=[("item_id", "in", voted)]).to_pylist()
                                            if p.exists() else [])}
         meetings = {m["meeting_id"]: m for m in store.parquet.read(self.root, "meetings", gss)}
@@ -607,6 +652,10 @@ class Data:
                 "partial": sum(1 for s in SIDE_ORDER if sides[s]) == 1,
                 **labels[vote_id],
             }
+            if it.get("minutes_source") == SCAN:
+                # read by OCR from a scanned document (decision 40): the vote's page says so. Given only when true,
+                # so every other vote is as it was
+                v["scanned"] = True
             v["heading"] = titles.heading(v, body.name)
             v["title"] = titles.title(v, body.name, short)
             v["budget"] = titles.is_budget(v)
@@ -664,6 +713,9 @@ class Data:
                                      (summary or {}).get("item") or "")
         return {**(summary or {}), "gss": gss, "council": councils()[gss].name,
                 "is_authority": councils()[gss].is_authority,
+                **({"joint": True} if councils()[gss].is_joint_committee else {}),
+                # some parties here are as Open Council Data lists them, not the council's own record (decision 37)
+                **({"party_from_lists": True} if self._dir["by_gss"].get(gss, {}).get("party_from_lists") else {}),
                 "from_table": " | " in excerpt and excerpt.rstrip().endswith("members)"),
                 "control": control,
                 "excerpt": excerpt, "members": [dict(zip(MEMBER_FIELDS, m, strict=True)) for m in sides],

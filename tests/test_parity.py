@@ -50,6 +50,12 @@ def test_settings_resolve_as_before(case, tmp_path):
     # after the recording. It ships off with no tag; a file without it reads as an empty table, since the server may
     # set it from deploy/.env (COUNCILS_ADS_MEASUREMENT, COUNCILS_ADS_TAG).
     assert now["raw"].pop("ads") == ({"measurement": False, "tag": ""} if case["config"] == "real" else {})
+    # And [documents], added on 29 November 2026 (docs/DECISIONS.md, 40): minutes published only as scanned images
+    # are read by OCR, with a limit on a document's pages, another on the pages read in one run, and the languages
+    # to read with. A file without it has no such section, and the code's own defaults are the same.
+    assert now["raw"].pop("documents", {}) == (
+        {"ocr": True, "ocr_max_pages": 80, "ocr_max_pages_a_run": 1500, "ocr_languages": "eng"}
+        if case["config"] == "real" else {})
     if case["config"] == "real":
         if "[usage.models." in case.get("local", ""):
             a_local_table_of_prices_adds_to_the_sites(now, case["gives"])

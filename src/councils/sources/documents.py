@@ -8,18 +8,47 @@ taken only if no other meeting of the committee fell between the two.
 
 The text is split into the meeting's agenda items by finding each item's title in it, in order. Where fewer than
 half the titles are found, the whole text is kept as one item, so it can still be searched and cited.
+
+Some minutes are published only as scanned images: a PDF of pictures of the pages, with no text in it. Those are
+read by OCR (decision 40): each page is drawn with pdfium and read by Tesseract. Text read this way is recorded as
+read from a scan (``minutes_source`` "scan" on its items), so that the pages can say so and a named vote is kept
+from it only under the stricter rule (extract.py). OCR is slow, so a document's text is kept in the data folder
+under the hash of its content (``raw/ocr/``) and each document is read once; one document is read at a time, however
+many councils are being loaded side by side; and a run reads only so many pages (``[documents]`` in
+config/settings.toml), leaving the rest for the next. Where Tesseract or a library is not installed, a scanned
+document gives no text, as before there was any OCR, and nothing fails.
 """
 
 from __future__ import annotations
 
 import contextlib
+import gzip
+import hashlib
 import io
 import json
 import logging
+import os
 import re
+import threading
+from collections.abc import Callable
 from datetime import date
+from pathlib import Path
+from typing import Any
+
+from councils.config import Settings
 
 log = logging.getLogger(__name__)
+
+# Fewer characters than this in a document's own text: a scanned document, or one with no text.
+MIN_TEXT = 200
+# How a document's text was read, as stored in an item's ``minutes_source``.
+DOCUMENT, SCAN = "document", "scan"
+# Tesseract reads best at about 300 dots to the inch. A page is drawn in grey at that, and never wider or taller
+# than MAX_SIDE dots (a plan on a very large sheet would otherwise take gigabytes).
+OCR_DPI = 300
+MAX_SIDE = 5000
+# A page that takes longer than this is given up on, and the document with it.
+OCR_PAGE_SECONDS = 120
 
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                       "september", "october", "november", "december"], 1)}
@@ -77,6 +106,146 @@ def pdf_text(data: bytes) -> str:
     except Exception as e:  # damaged or encrypted documents
         log.warning("unreadable document: %s", e)
         return ""
+
+
+def minutes_text(settings: Settings, data: bytes,
+                 text_of: Callable[[bytes], str] | None = None) -> tuple[str, str]:
+    """A minutes document's text, and how it was read: ``"document"`` for the document's own text, ``"scan"`` for
+    text read by OCR from a document that has none (decision 40). ``("", "")`` where neither gives MIN_TEXT
+    characters. A document with text of its own is never sent to OCR. ``text_of`` is the reader's own way of taking
+    a document's text (CMIS repairs some documents first); ``pdf_text`` if none is given."""
+    text = (text_of or pdf_text)(data)
+    if len(text.strip()) >= MIN_TEXT:
+        return text, DOCUMENT
+    text = ocr_text(settings, data)
+    if len(text.strip()) >= MIN_TEXT:
+        return text, SCAN
+    return "", ""
+
+
+# Scanned documents (decision 40)
+
+_said: set[str] = set()         # what has been logged once
+_usable: dict[str, str] = {}    # the languages asked for -> those of them Tesseract has
+# Councils are loaded side by side (load.py), and a page being read takes a processor and some hundreds of megabytes:
+# one document is read at a time, and the pages read in this run are counted against ``ocr_max_pages_a_run``.
+_reading = threading.Lock()
+_run = {"pages": 0}
+
+
+def _say_once(message: str, *args: object) -> None:
+    if message not in _said:
+        _said.add(message)
+        log.warning(message, *args)
+
+
+def ocr_cache(settings: Settings, data: bytes, languages: str) -> Path:
+    """Where a document's OCR text is kept: by the hash of its content, so the same document is read once however
+    many meetings link to it, and a document that changes is read again."""
+    digest = hashlib.sha256(data).hexdigest()
+    return Path(settings.raw_dir) / "ocr" / digest[:2] / f"{digest}.{re.sub(r'[^a-z+_]', '', languages)}.txt.gz"
+
+
+def _kept(path: Path) -> str | None:
+    """A document's text from the cache; None if it isn't there (or its file is damaged: it is read again)."""
+    try:
+        return gzip.decompress(path.read_bytes()).decode("utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, EOFError, UnicodeDecodeError) as e:
+        log.warning("OCR cache %s: %s", path.name, e)
+        return None
+
+
+def ocr_text(settings: Settings, data: bytes) -> str:
+    """The text of a scanned document, read by OCR, from the cache where it has been read before. "" where OCR is
+    switched off (``[documents] ocr``) or not installed, the document is longer than ``ocr_max_pages``, or this run
+    has read its ``ocr_max_pages_a_run``. Never raises."""
+    cfg = settings.section("documents")
+    if not data or not cfg.get("ocr", True):
+        return ""
+    languages = str(cfg.get("ocr_languages", "eng")).strip().lower() or "eng"
+    path = ocr_cache(settings, data, languages)
+    text = _kept(path)
+    if text is not None:
+        return text
+    with _reading:
+        text = _kept(path)          # read meanwhile, for another meeting or council
+        if text is not None:
+            return text
+        most = int(cfg.get("ocr_max_pages", 80))
+        a_run = int(cfg.get("ocr_max_pages_a_run", 1500))
+        if a_run and _run["pages"] >= a_run:
+            _say_once("OCR has read %d pages in this run, the most it may (ocr_max_pages_a_run): the scanned "
+                      "documents still to read are left for the next run", _run["pages"])
+            return ""
+        text = ocr_pages(data, min(most, a_run - _run["pages"]) if a_run else most, languages)
+        if text is None:
+            return ""               # not read this time, for a reason that may pass: nothing is kept
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(gzip.compress(text.encode("utf-8")))
+            os.replace(tmp, path)
+        except OSError as e:        # the text is still used; the document is read again next time
+            log.warning("OCR cache %s: %s", path.name, e)
+        return text
+
+
+def _languages(pytesseract: Any, wanted: str) -> str:
+    """The languages asked for that Tesseract has, as it takes them ("eng+cym"); "" if it isn't installed or has
+    none of them."""
+    if wanted not in _usable:
+        try:
+            have = set(pytesseract.get_languages(config=""))
+        except Exception as e:          # TesseractNotFoundError: the program isn't installed
+            _say_once("OCR is not available (%s): scanned documents are not read", e)
+            return ""
+        use = [lang for lang in wanted.split("+") if lang in have]
+        if len(use) < len(wanted.split("+")):
+            _say_once("Tesseract has no language data for %s: scanned documents are read with %s",
+                      "+".join(lang for lang in wanted.split("+") if lang not in have), "+".join(use) or "nothing")
+        _usable[wanted] = "+".join(use)
+    return _usable[wanted]
+
+
+def ocr_pages(data: bytes, max_pages: int, languages: str) -> str | None:
+    """A scanned PDF's text, each page drawn and read by Tesseract. None where it was not read for a reason that may
+    pass (Tesseract or a library isn't installed, the document has more than ``max_pages`` pages, a page could not
+    be read in time); "" for a document that can't be opened at all. Never raises: the site runs without OCR."""
+    try:
+        import pypdfium2
+        import pytesseract
+    except (ImportError, OSError) as e:     # not installed, or pdfium's own library can't be loaded
+        _say_once("OCR is not available (%s): scanned documents are not read", e)
+        return None
+    use = _languages(pytesseract, languages)
+    if not use:
+        return None
+    try:
+        pdf = pypdfium2.PdfDocument(data)
+    except Exception as e:                  # not a PDF, damaged or encrypted
+        log.warning("unreadable document: %s", e)
+        return ""
+    try:
+        count = len(pdf)
+        if count > max_pages:
+            log.info("a scanned document of %d pages is not read: over the limit of %d", count, max_pages)
+            return None
+        pages = []
+        for n in range(count):
+            page = pdf[n]
+            scale = min(OCR_DPI / 72, MAX_SIDE / max(*page.get_size(), 1))
+            image = page.render(scale=scale, grayscale=True).to_pil()
+            pages.append(pytesseract.image_to_string(image, lang=use, timeout=OCR_PAGE_SECONDS))
+        _run["pages"] += count
+        log.info("read a scanned document by OCR: %d pages", count)
+        return "\n\n".join(p.strip() for p in pages)
+    except Exception as e:                  # a page that can't be drawn, Tesseract failing, or a page out of time
+        log.warning("OCR failed: %s", e)
+        return None
+    finally:
+        pdf.close()
 
 
 def _norm(s: str) -> str:

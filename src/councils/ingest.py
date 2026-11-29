@@ -11,6 +11,7 @@ from datetime import date
 from councils import authority, committees, extract, store
 from councils.config import Settings
 from councils.parse import parties
+from councils.reference import lists
 from councils.registry import Council, site_sharers
 from councils.sources import documents
 from councils.sources import meeting as meeting_rows
@@ -137,7 +138,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             if council.is_authority:
                 # roles, and parties from home councils; appointed members who aren't councillors aren't named, in
                 # the attendance or the minutes (decision 20)
-                att, removed = authority.classify(att, council, settings.parquet_dir)
+                att, removed = authority.classify(att, council, settings.parquet_dir, lists.load(settings))
                 not_named.update(removed)
             else:
                 # Members of the public and council staff in the attendance list aren't stored (decision 9).
@@ -148,7 +149,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             items += its
             attendance += att
     if settings.modgov.get("read_documents", True):
-        items = _minutes_from_documents(client, meetings, items, res)
+        items = _minutes_from_documents(settings, client, meetings, items, res)
     if not_named:      # from the minutes too, whether from the web service or a document, at any of its meetings
         names = sorted(not_named, key=len, reverse=True)
         for it in items:
@@ -157,6 +158,8 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
     if update and res.failed:
         res.error = f"{len(res.failed)} meetings could not be fetched"
         return res
+    # a party from Open Council Data's yearly lists where the record gives none (decision 37)
+    lists.fill(attendance, council.gss, lists.load(settings))
     store.parquet.write(root, "meetings", council.gss, meetings)
     store.parquet.write(root, "items", council.gss, items)
     store.parquet.write(root, "attendance", council.gss, attendance)
@@ -177,7 +180,7 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     if council.is_authority:
         # roles and parties, and appointed members who aren't councillors left unnamed, in the attendance and the
         # minutes (decision 20), as for an authority on Modern.gov
-        attendance, names = authority.classify(attendance, council, settings.parquet_dir)
+        attendance, names = authority.classify(attendance, council, settings.parquet_dir, lists.load(settings))
         counts: dict[str, int] = defaultdict(int)
         for a in attendance:
             counts[a["meeting_id"]] += 1
@@ -193,6 +196,7 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
         res.error = res.error or f"{len(res.failed)} meetings could not be fetched"
         return res
     root = settings.parquet_dir
+    lists.fill(attendance, council.gss, lists.load(settings))      # decision 37, as on Modern.gov
     store.parquet.write(root, "meetings", council.gss, meetings)
     store.parquet.write(root, "items", council.gss, items)
     store.parquet.write(root, "attendance", council.gss, attendance)
@@ -200,10 +204,15 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     return res
 
 
-def _minutes_from_documents(client: Client, meetings: list[dict], items: list[dict], res: Result) -> list[dict]:
+def _minutes_from_documents(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
+                            res: Result) -> list[dict]:
     """For meetings whose minutes aren't in the web service, read them from the minutes document attached to the
-    committee's next meeting (sources/documents.py). Stops at the first refusal: a site that blocks one document
-    blocks them all."""
+    committee's next meeting (sources/documents.py). A scanned document is read by OCR, and its text marked as
+    read from a scan (decision 40). Stops at the first refusal: a site that blocks one document blocks them all.
+
+    Why a meeting was left without minutes is recorded on it (``minutes_gap``, for ``councils gaps``): no document
+    was found, the site refused it (or had refused one earlier in this load, so it wasn't asked for), or the document
+    held no text and none could be read from its pages. A request that failed for another reason records nothing."""
     by_meeting: dict[str, list[dict]] = defaultdict(list)
     for it in items:
         by_meeting[it["meeting_id"]].append(it)
@@ -214,10 +223,16 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
     for ms in by_committee.values():
         ms.sort(key=lambda m: m["date"])
         for n, m in enumerate(ms):
-            if m["items_with_minutes"] or res.documents_refused or (date.today() - m["date"]).days < 21:
+            if m["items_with_minutes"] or (date.today() - m["date"]).days < 21:
                 continue
             doc = documents.choose(m["date"], ms[n + 1:])
             if not doc:
+                m["minutes_gap"] = "no_document"
+                continue
+            if res.documents_refused and not client.has_document(doc["url"]):
+                # refused earlier in this load, so not asked for; a document already held is still read, so a site
+                # that starts refusing doesn't take away minutes the record had
+                m["minutes_gap"] = "refused"
                 continue
             try:
                 data = client.document(doc["url"])
@@ -226,9 +241,11 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
                 continue
             if data is None:
                 res.documents_refused = True
+                m["minutes_gap"] = "refused"
                 continue
-            text = documents.pdf_text(data)
-            if len(text) < 200:
+            text, source = documents.minutes_text(settings, data)
+            if not text:
+                m["minutes_gap"] = "scanned"
                 continue
             res.documents_read += 1
             own = sorted(by_meeting.get(m["meeting_id"], []), key=lambda i: i["position"])
@@ -236,12 +253,12 @@ def _minutes_from_documents(client: Client, meetings: list[dict], items: list[di
             if parts:
                 for it in own:
                     if it["item_id"] in parts:
-                        it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], "document"
+                        it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], source
             else:   # the items couldn't be found in the document: keep it whole
                 extra.append({**(own[0] if own else {}), "item_id": f"{m['meeting_id']}:minutes",
                               "meeting_id": m["meeting_id"], "gss": m["gss"], "date": m["date"], "year": m["year"],
                               "position": -1, "number": "", "title": "Minutes", "agenda_text": "",
-                              "minutes_text": text.strip(), "minutes_source": "document", "vote_tables": "",
+                              "minutes_text": text.strip(), "minutes_source": source, "vote_tables": "",
                               "is_decision": False, "is_restricted": False, "is_call_in": False,
                               "declaration_count": 0, "documents": 0, "url": doc["url"]})
             m["minutes_document"] = doc["url"]

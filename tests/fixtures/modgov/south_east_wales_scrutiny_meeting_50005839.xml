@@ -1,0 +1,923 @@
+<?xml version="1.0" encoding="utf-8"?>
+<meeting>
+  <meetingid>50005839</meetingid>
+  <meetingdate>03/03/2026</meetingdate>
+  <meetingstatus>Confirmed</meetingstatus>
+  <isdisplayallowed>True</isdisplayallowed>
+  <meetingtime>10.00 am</meetingtime>
+  <meetingactualstarttime>
+  </meetingactualstarttime>
+  <meetingplannedfinishtime>2.00 pm</meetingplannedfinishtime>
+  <meetingactualfinishtime>
+  </meetingactualfinishtime>
+  <meetinglocation>ZOOM</meetinglocation>
+  <iswebcast>False</iswebcast>
+  <agendaid>50005839</agendaid>
+  <agendapublished>True</agendapublished>
+  <decisionpublished>True</decisionpublished>
+  <minutepublished>True</minutepublished>
+  <meetingroom>
+  </meetingroom>
+  <agendaitems>
+    <agendaitem>
+      <agendaitemid>37915</agendaitemid>
+      <agendaitemtitle>Declarations of Interest</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>1</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>18.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>18</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37916</agendaitemid>
+      <agendaitemtitle>Minutes</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>2</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>19.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>19</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>58121</attachmentid>
+          <title>Report</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58121</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Minutes</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37920</agendaitemid>
+      <agendaitemtitle>Portfolio Holder Engagement</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>3</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>20.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;The Joint Committee welcomed the Portfolio
+Member of the CJC for Infrastructure and Major Projects Delivery,
+and Chair of the Regional Transport Sub Committee, Rhondda Cynon
+Taf County Borough Councillor Andrew Morgan OBE to the
+meeting.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;As part of the ongoing commitment to improve
+the function of Scrutiny as a critical friend of the CJC, the item
+is being brought before the JOSC to maintain a constructive
+dialogue between CJC Portfolio Holders and Scrutiny.&lt;span style=
+""&gt;&amp;nbsp;&lt;/span&gt; Members were invited to scrutinise any arising
+matters within the portfolio holder&amp;rsquo;s responsibility and to
+ensure that the appropriate mechanisms are in place to effectively
+scrutinise the CJC.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;Members commented about the importance of
+having a joined up transport system across boundaries and reflect
+how people travel, rather being limited by borders.&lt;span style=
+""&gt;&amp;nbsp;&lt;/span&gt; The portfolio holder agreed that transport
+planning has to be regional in nature, noting that residents do not
+stop travelling at county lines.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; There
+was recognition that progress has been made through the Regional
+Transport Plan and Metro developments, but Members raised concerns
+about the pace of change, particularly in relation to bus
+franchising.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; The portfolio holder
+explained that South East Wales is the most complex region to
+implement franchising due to its size and scale and while there is
+a desire to move quickly, lessons need to be learned from other
+parts of Wales to avoid unintended consequences&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;The cost and accessibility of public transport
+was also discussed.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; The portfolio
+holder commented on initiatives such as reduced bus fares in some
+local authority areas and the impact this has on passenger
+numbers.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; He suggested that
+affordability is critical if modal shift is to be achieved, but
+that any charging mechanisms such as road user charging could only
+be considered credible if viable public transport alternatives are
+in place first. Members were clear that without genuine
+alternatives, such measures risk being seen simply as additional
+taxation.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;There was further discussion on car sharing an
+whether more could be done to facilitate it.&lt;span style=
+""&gt;&amp;nbsp;&lt;/span&gt; Members commented on informal arrangements taking
+place and questioned whether formal provision or small scale pilots
+could be explored.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; The portfolio holder
+accepted that better data may be required to understand the demand
+and indicated this could be considered further.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;Members queried the balance of investment
+across the region.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; Members challenged
+whether there was too much economic activity focussed along the M4
+corridor.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; In response, the portfolio
+holder advised about the potential of the Heads of the Valleys
+corridor, stating it as a significant long term
+opportunity.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; He noted the scale of
+investment already made in infrastructure there and stated that the
+next phase must focus on housing, jobs, skills and business growth
+to fully realise potential.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; He added
+that transforming the economic prospects of northern valleys will
+require sustained focus over many years rather than short term
+interventions.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;A Member referenced the Housing Viability Fund
+as an example of how regional funding has unlocked stalled
+development sites across multiple local authority
+areas.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; The portfolio holder confirmed
+that thousands of homes are either underway or progressing as a
+result of this support, representing added value over and above
+Welsh Government funding streams.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;Members also raised the Burns Commission
+recommendations and cross-border connectivity with
+England.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; The portfolio holder confirmed
+that engagement continues with Welsh Government and other partners,
+particularly around sustainable transport links and the long-term
+funding required to deliver them.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; He
+emphasised that large infrastructure projects such as Cardiff
+Central Station have clearly defined funding commitments and risk
+management arrangements in place.&lt;span style=
+""&gt;&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p style="font-weight: bold" class="MsoNormal"&gt;RESOLVED:&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;2.1 To note the work of the Portfolio Holder
+for Infrastructure and Major Projects Delivery within the CJC.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;2.2 Scrutinise the Portfolio Holder in respect
+of such matters within the dedicated portfolio;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;2.3 Identify any areas arising from those
+matters which Committee wish to further scrutinise, as part of
+revisions to the committees published work programme&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>20</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>58098</attachmentid>
+          <title>Portfolio Member Engagement</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58098</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Portfolio Holder Engagement</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37919</agendaitemid>
+      <agendaitemtitle>Regional Transport Working Group 2026-27 Draft Terms of Reference</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>4</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>21.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;The Service Director Democratic Services,
+Welsh Language and Communications presented the report to Members
+which proposed a draft Terms of Reference for a time limited
+Regional Transport Working Group to undertake targeted scrutiny of
+the Regional Transport Plan and the Regional Transport Delivery
+Plan&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;Members welcomed the proposal and expressed
+their support for the establishment of the working
+group.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; Members recognised that
+transport is one of the most significant areas of regional
+collaboration and that smaller, focused group would allow members
+to explore issues in depth.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;A Member stated that Active Travel should be a
+theme within the working group, noting that walking and cycling
+infrastructure must be considered as an integral part of the wider
+transport system rather than standalone initiatives.&lt;span style=
+""&gt;&amp;nbsp;&lt;/span&gt; The Member suggested that the first meeting of the
+working group should include a discussion on its terms of
+reference, enabling members to consider how their would operate and
+the areas they wish to focus on.&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&lt;b&gt;RESOLVED&lt;/b&gt; to:&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;&lt;span style=""&gt;2.1 Endorse the establishment of
+a Regional Transport Working Group of the JOSC&lt;/span&gt;&lt;/p&gt;
+&lt;p class="Default"&gt;&lt;span style=""&gt;2.2 Provide comment on the
+proposed Terms of Reference as set out in Appendix 1 to the
+report&lt;/span&gt;&lt;/p&gt;
+&lt;p class="Default"&gt;&lt;span style=""&gt;2.3 Agree that the findings and
+recommendations of the Working Group be reported to a future
+meeting of the JOSC for consideration prior to submission of the
+Regional Transport Sub Committee and the South-East Wales Corporate
+Joint Committee&lt;/span&gt;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&lt;span style=""&gt;2.4 Delegate authority to the
+Regional Transport Working Group to approve their Terms of
+Reference at their first meeting&lt;/span&gt; consider and approve the
+final draft of the Terms of Reference.&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>21</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>58099</attachmentid>
+          <title>Report</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58099</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Regional Transport Working Group 2026-27 Draft Terms of Reference</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58143</attachmentid>
+          <title>Draft TOR</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58143</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Regional Transport Working Group 2026-27 Draft Terms of Reference</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37934</agendaitemid>
+      <agendaitemtitle>Quarterly Summary Update</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>5</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>22.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>&lt;div class="WordSection1"&gt;
+&lt;p class="Default"&gt;The Chief Executive Cardiff Capital Region
+presented the Quarter 2 reporting position against the 2025/26
+Cardiff Capital Region Business Plan, including the CCR City Deal
+and the transition to the South East Wales Corporate Joint
+Committee (SEWCJC).&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;Members discussed the overall strategic
+direction of the portfolio and how investment aligns with the
+long-term ambition for regional economic growth.&lt;/p&gt;
+&lt;p class="Default"&gt;Officers explained that the portfolio continues
+to focus on sectors where the region has clear strengths and
+opportunities including advanced manufacturing, compound
+semiconductors, energy and digital technology.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;Members welcomed the strategic approach and
+noted the importance of ensuring that investment supports
+sustainable economic growth across all parts of the region.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;The Committee asked about the progress being
+made in developing the region&amp;rsquo;s technology and innovation
+sectors. In particular, Members discussed the growth of the
+compound semiconductor cluster and the wider technology ecosystem.
+Officers outlined how investment has supported research
+partnerships, supply chain development and skills initiatives
+linked to universities and industry. Members also considered the
+potential to further develop technology and innovation
+opportunities in the Valleys, noting that investment in these
+sectors could support long-term economic regeneration in those
+communities.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;Energy infrastructure and the transition to a
+greener economy formed a significant part of the discussion.
+Members raised questions about the location and capacity of the
+regional power grid and how future energy demand and emerging
+technologies could be supported. Officers acknowledged that energy
+capacity and infrastructure will play an increasingly important
+role in enabling economic growth and confirmed that discussions are
+ongoing with partners to understand how the region can support
+investment in the energy sector and maximise opportunities linked
+to the transition to low-carbon energy.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;Members also discussed the potential role of
+former industrial sites in supporting future energy generation and
+infrastructure. Reference was made to the potential of the Aberthaw
+site and the wider opportunity for energy-related investment in the
+region. Officers confirmed that the site represents a significant
+strategic opportunity and that work continues with partners to
+explore how it may contribute to future energy and economic
+development.&lt;/p&gt;
+&lt;p class="Default"&gt;Members considered the importance of ensuring
+that digital infrastructure and emerging technology sectors are
+supported by strong cyber resilience arrangements. Officers
+confirmed that this is an area of increasing focus, particularly as
+digital technologies continue to underpin regional economic
+development.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;Members also considered the distribution of
+investment across the region and the importance of ensuring that
+economic benefits are felt in all local authority areas. Officers
+reiterated that the portfolio includes a mix of strategic regional
+investments and targeted funding streams designed to unlock
+development opportunities across multiple locations.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;In conclusion, the Committee welcomed the
+progress reported in the Quarter 2 update and recognised the scale
+and complexity of managing the regional investment portfolio.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="Default"&gt;A Member raised the issue of the independent
+report on Aberthaw and stated that scrutiny are keen to consider
+the findings in the scrutiny process.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt;
+The Chief Executive advised that this would be considered through
+the Governance and Audit Committee in line with their terms of
+reference but noted the request from the member for future
+consideration.&lt;/p&gt;
+&lt;p class="Default"&gt;&amp;nbsp;&lt;/p&gt;
+&lt;p class="MsoNormal"&gt;&lt;b&gt;RESOLVED&lt;/b&gt;: Members considered the
+Quarter 2 2025-26 performance report (Appendix 1), which was
+authorised for submission to UK &amp;amp; Welsh Governments by SEWCJC
+at its meeting of 15 December 2025.&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>22</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>58141</attachmentid>
+          <title>Report</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58141</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Quarterly Summary Update</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58095</attachmentid>
+          <title>Appendix 1</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Quarterly Summary Update</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58096</attachmentid>
+          <title>Appendix 2</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58096</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>3</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Quarterly Summary Update</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58097</attachmentid>
+          <title>Appendix 3</title>
+          <isurl>False</isurl>
+          <url>https://RCTCBC.moderngov.co.uk/mgConvert2PDF.aspx?ID=58097</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>4</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Quarterly Summary Update</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>38004</agendaitemid>
+      <agendaitemtitle>TO CONSIDER PASSING THE FOLLOWING RESOLUTION</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>6</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>23.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>23</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37921</agendaitemid>
+      <agendaitemtitle>Investment Zones -Plans and Policies</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>7</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>24.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>True</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>24</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>58142</attachmentid>
+          <title>Report</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58084</attachmentid>
+          <title>Appendix 1</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58085</attachmentid>
+          <title>Appendix 2a</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>3</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58086</attachmentid>
+          <title>Appendix 2b</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>4</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58087</attachmentid>
+          <title>Appendix 2c</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>5</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58088</attachmentid>
+          <title>Appendix 2d</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>6</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58089</attachmentid>
+          <title>Appendix 3</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>7</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58090</attachmentid>
+          <title>Appendix 4a</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>8</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58091</attachmentid>
+          <title>Appendix 4b</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>9</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58092</attachmentid>
+          <title>Appendix 5</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>10</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>58124</attachmentid>
+          <title>Appendix 6</title>
+          <isurl>False</isurl>
+          <url>
+          </url>
+          <isrestricted>True</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>11</itemnum>
+          <publicationdate>25/02/2026</publicationdate>
+          <meetingdate>03/03/2026</meetingdate>
+          <decisiondate>03/03/2026</decisiondate>
+          <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Investment Zones -Plans and Policies</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37917</agendaitemid>
+      <agendaitemtitle>Chairs Review and Close</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>8</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>25.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>&lt;div class="WordSection1"&gt;
+&lt;p class="MsoNormal"&gt;The Chair thanked members for their engagement
+throughout the session.&lt;span style=""&gt;&amp;nbsp;&lt;/span&gt; He commented
+that the Committee had covered a significant amount of business and
+noted that is was encouraging to see the Committee continuing to
+develop its role as an effective scrutiny body.&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>25</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>37918</agendaitemid>
+      <agendaitemtitle>Urgent Business</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>03/03/2026</actualmeetingdate>
+      <agendaitemnumber>9</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>26.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>03/03/2026</meetingdate>
+      <meetingtime>10.00 am</meetingtime>
+      <minutesitemnumber>26</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>03/03/2026</preferreddate>
+      <refertocommittee>CJC Joint Overview and Scrutiny Committee</refertocommittee>
+    </agendaitem>
+  </agendaitems>
+  <attendees>
+    <attendee membertype="U" memberid="130" name="Councillor Robert Bevan" roledescription="Chair" attendance="Present, as expected" representing="Rhondda Cynon Taf" politicalparty="LAB" ward="Tylorstown and Ynyshir">
+      <url>https://RCTCBC.moderngov.co.uk/mgUserInfo.aspx?UID=130</url>
+    </attendee>
+    <attendee membertype="U" memberid="566" name="Councillor Jon-Paul Blundell" roledescription="Reserve" attendance="Not required" representing="Bridgend County Borough Council">
+    </attendee>
+    <attendee membertype="U" memberid="851" name="Cllr Jan Butler" roledescription="Reserve" attendance="Not required" representing="Monmouthshire">
+    </attendee>
+    <attendee membertype="U" memberid="850" name="Councillor Jan Butler" roledescription="Reserve" attendance="Not required" representing="Monmouthshire">
+    </attendee>
+    <attendee membertype="U" memberid="910" name="Person 1" roledescription="Public" attendance="Expected" representing="Torfaen Council">
+    </attendee>
+    <attendee membertype="U" memberid="603" name="Coucillor Colin Elsbury" roledescription="Reserve" attendance="Not required" representing="Caerphilly (Deputy Member)">
+    </attendee>
+    <attendee membertype="U" memberid="726" name="Councillor Simon Griffiths" roledescription="Committee Member" attendance="Present, as expected" representing="Bridgend CBC">
+    </attendee>
+    <attendee membertype="U" memberid="380" name="Councillor  David Isaac" roledescription="Committee Member" attendance="Present, as expected" representing="Merthyr Tydfil County Borough Council" keyposts="Llwydcoed Crematorium Committee">
+    </attendee>
+    <attendee membertype="U" memberid="846" name="Councillor Bethan Proctor" roledescription="Reserve" attendance="Present, as expected" representing="Cardiff Council">
+    </attendee>
+    <attendee membertype="U" memberid="848" name="Counciilor Allan Screen" roledescription="Reserve" attendance="Present, as expected" representing="Newport">
+    </attendee>
+    <attendee membertype="U" memberid="817" name="Councillor Susan Lloyd Selby" roledescription="Committee Member" attendance="Apologies" representing="Vale of Glamorgan">
+    </attendee>
+    <attendee membertype="U" memberid="909" name="Councillor Chris Smith" roledescription="Reserve" attendance="Not required" representing="Blaenau Gwent">
+    </attendee>
+    <attendee membertype="U" memberid="908" name="Councillor Jacqueline Thomas" roledescription="Committee Member" attendance="Present, as expected" representing="Blaenau Gwent">
+    </attendee>
+    <attendee membertype="U" memberid="653" name="Councillor Janine Turner" roledescription="Reserve" attendance="Present, as expected" representing="Rhondda Cynon Taf" politicalparty="LAB">
+      <url>https://RCTCBC.moderngov.co.uk/mgUserInfo.aspx?UID=653</url>
+    </attendee>
+    <attendee membertype="U" memberid="847" name="Counciillor Trevor Watkins" roledescription="Committee Member" attendance="Present, as expected" representing="Newport">
+    </attendee>
+    <attendee membertype="U" memberid="849" name="Councillor Armand Watts" roledescription="Committee Member" attendance="Present, as expected" representing="Monmouthshire">
+    </attendee>
+    <attendee membertype="U" memberid="585" name="Councillor Andrew Whitcombe" roledescription="Committee Member" attendance="Apologies" representing="Caerphilly Council">
+    </attendee>
+    <attendee membertype="U" memberid="825" name="Councillor David Williams" roledescription="Reserve" attendance="Apologies" representing="Torfaen Council">
+    </attendee>
+    <attendee membertype="U" memberid="719" name="Councillor Peter Wong" roledescription="Vice-Chair" attendance="Present, as expected" representing="Cardiff CBC">
+    </attendee>
+  </attendees>
+</meeting>

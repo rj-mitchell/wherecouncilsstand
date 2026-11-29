@@ -5,7 +5,7 @@ import { getVote, type VotePage } from "./api";
 import { Statements } from "./components/Statements";
 import { VoteLinks, voteHref } from "./components/VoteLinks";
 import { Mark, Tally } from "./components/VoteMarks";
-import { KIND_LABEL, longDate, markNav, setTitle, sideLabel, voteOn } from "./format";
+import { KIND_LABEL, SCANNED_VOTE, longDate, markNav, setTitle, sideLabel, voteOn } from "./format";
 
 function Vote({ v, id }: { v: VotePage; id: string }) {
   return (
@@ -23,10 +23,16 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
         <Tally counts={v.counts} question={v.question} />
       </p>
       <p className="small">
-        {v.is_authority
+        {v.joint
+          ? "No single party controls a corporate joint committee. Each member’s party is the one their home council recorded for them at the time, where the site has it."
+          : v.is_authority
           ? `The authority’s mayor on the date: ${(v.control || "not recorded").replace(/^Mayor: /, "")} (a strategic authority isn’t run by a party). Each member’s party is the one their home council recorded for them at the time, where the site has it; otherwise the authority’s.`
           : `Party in overall control of the council on the date: ${v.control || "not recorded"}.`}{" "}
-        {v.is_authority ? null : "Each councillor’s party is the one the council recorded for them at the time."}
+        {v.is_authority
+          ? null
+          : v.party_from_lists
+            ? "Each councillor’s party is the one the council recorded for them at the time or, where its record gives none, the one Open Council Data lists for them that year."
+            : "Each councillor’s party is the one the council recorded for them at the time."}
       </p>
       {v.partial && (
         <p className="notice">
@@ -62,6 +68,7 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
       ) : (
         <blockquote className="excerpt">{v.excerpt}</blockquote>
       )}
+      {v.scanned && <p className="small scanned">{SCANNED_VOTE}</p>}
       <p className="small">
         <a href={v.url} data-wts-conversion="source_opened">The item in the council’s own minutes</a>. Names are matched to the councillors listed at the
         meeting. The names of people who aren’t councillors are removed.

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<committees>
+  <committeescount> 302</committeescount>
+  <committee>
+    <committeeid>158</committeeid>
+    <committeetitle>Cabinet</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Cabinet</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>159</committeeid>
+    <committeetitle>Council</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Council</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>137</committeeid>
+    <committeetitle>Council</committeetitle>
+    <committeedeleted>True</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Council</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>523</committeeid>
+    <committeetitle>Forward Work Programme - South West Wales Corporate Joint Committee - Overview and Scrutiny Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Forward Work Programmes</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>539</committeeid>
+    <committeetitle>Forward Work Programme South West Wales Corporate Joint Committee – Overview and Scrutiny Sub-Committee</committeetitle>
+    <committeedeleted>True</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Forward Work Programmes</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>595</committeeid>
+    <committeetitle>Forward Work Programme Workshop - South West Wales Corporate Joint Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Forward Work Programmes</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>491</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>532</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee - Economic Well Being and Regional Economic Development Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>531</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee - Energy Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>True</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>499</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee - Overview and Scrutiny Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>529</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee - Regional Transport Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>530</committeeid>
+    <committeetitle>South West Wales Corporate Joint Committee - Strategic Planning Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Joint Committees</committeecategory>
+  </committee>
+</committees>

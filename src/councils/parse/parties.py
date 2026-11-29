@@ -39,7 +39,7 @@ _RULES = [
     ("GRN", r"grn|gre|gp|green|greens|green party( candidate)?|green group|the green party"
             r"|green party and independent group|scottish greens?( party)?|scottish green party|green party ni"
             r"|green party northern ireland"),
-    ("REF", r"ref|refuk|ruk|reform ?uk|reform|reform uk party|reform group|reform uk group"),
+    ("REF", r"ref|ref ?uk|ruk|reform ?uk|reform|reform uk party|reform group|reform uk group"),
     ("PC", r"pc|plaid|plai|plaid cymru|plaid cymru - the party of wales"),
     ("UKIP", r"ukip|uk independence party"),
     ("LIB", r"liberal|liberal party"),
@@ -47,7 +47,7 @@ _RULES = [
     ("WPB", r"workers party( of britain)?|wpb"),
     ("SDP", r"sdp|social democratic party"),
     # Scotland and Northern Ireland (before the local-party rule, which would take "Alliance" for a local group)
-    ("SNP", r"snp|scottish national party|scottish national|scottish nationalists?"),
+    ("SNP", r"snp|scottish national party( \(snp\))?|scottish national|scottish nationalists?"),
     ("ALBA", r"alba|alba party"),
     ("DUP", r"dup|democratic unionists?( party)?"),
     ("SF", r"sf|sinn f[eé]in"),

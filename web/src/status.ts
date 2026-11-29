@@ -7,6 +7,8 @@ export interface Status {
   loaded: number;
   authorities?: number;
   authorities_loaded?: number;
+  joint_committees?: number;
+  joint_committees_loaded?: number;
   meetings: number;
   named_votes: number;
   start: string;
@@ -37,6 +39,9 @@ export function statusRows(s: Status): [string, string, string?][] {
     ["Councils covered", `${number(s.loaded)} of ${number(s.councils)}`],
     ...(s.authorities
       ? ([["Strategic authorities covered", `${number(s.authorities_loaded)} of ${number(s.authorities)}`]] as [string, string][])
+      : []),
+    ...(s.joint_committees
+      ? ([["Corporate joint committees covered", `${number(s.joint_committees_loaded)} of ${number(s.joint_committees)}`]] as [string, string][])
       : []),
     ["Meetings", `${number(s.meetings)} since ${longDate(s.start)}`],
     ["Named votes", number(s.named_votes)],

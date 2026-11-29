@@ -17,6 +17,15 @@ export function monthYear(iso: string | null | undefined): string {
 
 export const number = (n: number | undefined | null) => (n ?? 0).toLocaleString("en-GB");
 
+/** Said wherever minutes read by OCR are shown (decision 40): on a named vote's page, and beside a passage in a
+ * briefing's sources. The server writes the same words (src/councils/api/plaintext.py and checked.py). */
+export const SCANNED_VOTE =
+  "Read from a scanned document. The site read the words of these minutes from images of their pages, so a word " +
+  "may be misread. A named vote is kept from minutes read this way only where every name matches a member and any " +
+  "count the minutes print matches the names read.";
+export const SCANNED_PASSAGE =
+  "Read from a scanned document: the site read the words from images of the pages, and a word may be misread.";
+
 export const KIND_LABEL: Record<string, string> = {
   council: "Full council",
   cabinet: "Cabinet",
@@ -31,6 +40,7 @@ export const KIND_LABEL: Record<string, string> = {
 export function controlChip(code: string, party: Record<string, string>): string {
   if (code === "NOC") return "Councils under no overall control";
   if (code === "SA:NONE") return "Strategic authorities without a mayor";
+  if (code === "CJC:NONE") return "Wales’s corporate joint committees";
   if (code.startsWith("MAYOR:")) {
     const p = code.slice(6);
     return `Strategic authorities with ${p === "IND" ? "an independent" : `a ${party[p] || p}`} mayor`;

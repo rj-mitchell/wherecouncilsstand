@@ -14,6 +14,9 @@ as Reform UK's. At a strategic authority the mark is "not the mayor's party".
 The passage's text and its item's title go through scrub.py again here, as they were when indexed, so that a rule
 or an entry on the suppression list added since the index was built applies to what the model is given and the
 page shows at once.
+
+A passage of minutes read by OCR from a scanned document is marked (``scanned`` on its card, given only when true),
+so that the page says so beside it (decision 40).
 """
 
 from __future__ import annotations
@@ -91,6 +94,9 @@ def blocks_for(text: str, words: int = BLOCK_WORDS) -> list[str]:
 class Lookup:
     """Councillors' names and parties, and named votes, for the councils in a set of records (read once)."""
 
+    # the items whose minutes were read by OCR from a scanned document (decision 40); none until they are read
+    scanned: frozenset[str] | set[str] = frozenset()
+
     def __init__(self, settings: Settings, gss_codes: set[str], without_votes: Sequence[str] = ()):
         root = settings.parquet_dir
         left_out = set(without_votes)
@@ -98,7 +104,9 @@ class Lookup:
         self.votes: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.surnames: dict[str, set[str]] = {}
         self.suppressions = suppress.load(settings.data_dir)
+        self.scanned = set()
         for gss in gss_codes:
+            self.scanned |= store.parquet.scanned_items(root, gss)
             att = store.parquet.read(root, "attendance", gss)
             self.surnames[gss] = scrub.surnames(root, gss)
             meetings = store.parquet.read(root, "meetings", gss)
@@ -163,7 +171,7 @@ def not_in_control(party: str, control: str) -> str:
     """The mark on a named person whose party on the date is not the party in control (decision 27): "; not the party
     in control" at a council under one party's control, "; not the mayor's party" at a strategic authority with a
     mayor. Nothing where the party isn't recorded, or no single party is in control."""
-    if not party or not control or control in (people.NOC, people.NO_SINGLE_PARTY):
+    if not party or not control or control in (people.NOC, people.NO_SINGLE_PARTY, people.JOINT_COMMITTEE):
         return ""
     if control.startswith(people.MAYOR):
         return "; not the mayor's party" if party != control[len(people.MAYOR):] else ""
@@ -181,9 +189,15 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
         # a strategic authority has no party in control; its mayor's party is shown as that (decision 19)
         control_bit = ("strategic authority; its mayor on the date: " + control.removeprefix("Mayor: ")
                        if (r.get("control") or "").startswith(people.MAYOR) else
+                       # one of Wales's corporate joint committees (decision 38): never called a strategic authority
+                       "corporate joint committee of councils in Wales: no single party in control"
+                       if r.get("control") == people.JOINT_COMMITTEE else
                        "strategic authority with no mayor on the date: no single party in control")
     else:
         control_bit = f"party in overall control of the council on the date: {control}"
+    # a joint committee's own meeting is stored as a "board", but isn't a strategic authority's (decision 38)
+    kind_label = ("the joint committee's own meeting" if r.get("control") == people.JOINT_COMMITTEE
+                  and r["kind"] == "board" else KIND_LABEL.get(r["kind"], r["kind"]))
     # the council's directly elected mayor, where it has one and the passage speaks of a mayor or names them
     mayor_id, mayor, mayor_party = ("", "", "") if r.get("council_type") == "strategic_authority" else \
         lookup.elected_mayor(r["gss"], d, r.get("control") or "")
@@ -193,7 +207,7 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
     named = [x for x in (lookup.member(m, d, r.get("control") or "") for m in member_ids
                          if not (mayor and m == f"{r['gss']}:{mayor_id}")) if x]
     title_bits = [
-        f"Minutes of {r['council_name']}, {r['committee']} ({KIND_LABEL.get(r['kind'], r['kind'])}), {fmt_date(d)}",
+        f"Minutes of {r['council_name']}, {r['committee']} ({kind_label}), {fmt_date(d)}",
         f"item {r['item_number']} {r['item_title']}".strip() if r.get("item_number") else r["item_title"],
         control_bit,
     ]
@@ -208,6 +222,8 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
                                   "item_number", "control", "parties", "heading", "ranking")}
     meta["group"] = group_label(evidence_group(r, group_by), group_by, r)
     meta["text"] = r["text"]
+    if r["record_id"] in lookup.scanned:
+        meta["scanned"] = True       # read from a scanned document: the page says so beside the passage
     # who the passage is about, each with their own party on the date, for the page to show beside the group's
     # heading, which names only the council's control (decision 27)
     meta["named"] = ([f"{mayor}, the directly elected mayor {mayor_party}"] if mayor else []) + named

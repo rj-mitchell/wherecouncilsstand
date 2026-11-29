@@ -26,6 +26,23 @@ refetch_days = 120
 # Read minutes published only as a document (sources/documents.py).
 read_documents = true
 
+[documents]
+# Minutes published only as scanned images are read by OCR (docs/DECISIONS.md, 40; sources/documents.py), by every
+# reader. It needs the Tesseract program, which the Docker image has; without it scanned documents are not read and
+# nothing else changes. false switches it off: text already read from scans then leaves the record as each council
+# is next updated.
+ocr = true
+# A scanned document with more pages than this is not read: OCR takes a few seconds a page, and minutes are rarely
+# this long.
+ocr_max_pages = 80
+# The most pages one run (a load, or the nightly update) reads by OCR. Scanned documents beyond it are left for the
+# next run, so a backlog of them is worked through over several nights and no run goes on for many hours. 0 is no
+# limit.
+ocr_max_pages_a_run = 1500
+# Tesseract's language data to read with, joined with "+" ("eng+cym" reads Welsh as well, more slowly). The image
+# has English and Welsh. Each document's text is kept in data/raw/ocr under its content and these languages.
+ocr_languages = "eng"
+
 [robots]
 # Whether every reader (Modern.gov, CMIS, CoINS) obeys sites' robots.txt rules. Off, as decided on
 # 6 November 2026 (docs/DECISIONS.md, 21), that robots.txt shouldn't be a blanket barrier to councils' public
