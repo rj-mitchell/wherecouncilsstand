@@ -57,7 +57,8 @@ def comparable(entry: Any) -> Any:
         if isinstance(body.get("totals"), dict):
             body["totals"] = {k: x for k, x in body["totals"].items() if k not in JOINT_KEYS}
         if isinstance(body.get("councils"), list):
-            body["councils"] = [r for r in body["councils"] if not (isinstance(r, dict) and r.get("joint"))]
+            body["councils"] = [r for r in body["councils"]
+                                if not (isinstance(r, dict) and (r.get("joint") or r.get("planned")))]
         entry["json"] = body
     if isinstance(entry.get("text"), str) and re.match(r"/(?:councils/|votes/|b/|$)", case):
         entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", entry["text"]))

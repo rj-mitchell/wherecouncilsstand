@@ -139,6 +139,8 @@ export type CouncilRow = {
   /** One of Wales's corporate joint committees (decision 38): listed with the authorities, called what it is. */
   joint?: boolean;
   noun?: string;
+  /** A strategic authority agreed but not yet created (decision 39). */
+  planned?: boolean;
   kind_name?: string;
   category_name?: string;
   created?: string;

@@ -32,7 +32,8 @@ PILOT = {"greater_manchester": "E47000001", "west_midlands": "E47000007", "liver
 
 
 def test_the_registry_lists_the_twenty_authorities_and_the_pilot_by_rule():
-    sa = [a for a in authorities() if not a.is_joint_committee]      # Wales's joint committees: decision 38, below
+    # not Wales's joint committees (decision 38) nor the two agreed but not created (decision 39): both tested apart
+    sa = [a for a in authorities() if not a.is_joint_committee and not a.is_planned]
     assert len(sa) == 20 and all(a.nation == "england" and a.type == "strategic_authority" for a in sa)
     pilot = {a.gss for a in sa if a.modgov_status == "ok"}
     # Sussex and Brighton too: one committee, on East Sussex's site (no fixture of its own)

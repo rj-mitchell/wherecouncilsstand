@@ -119,7 +119,8 @@ function App({ all }: { all: CouncilRow[] }) {
   const [control, setControl] = useState("");
   const [coverage, setCoverage] = useState("");
   const rows = useMemo(() => all.filter((r) => r.type !== AUTHORITY), [all]);
-  const authorities = useMemo(() => all.filter((r) => r.type === AUTHORITY && !r.joint), [all]);
+  const authorities = useMemo(() => all.filter((r) => r.type === AUTHORITY && !r.joint && !r.planned), [all]);
+  const planned = useMemo(() => all.filter((r) => r.planned), [all]);
   const joint = useMemo(() => all.filter((r) => r.joint), [all]);
   const controls = useMemo(
     () => [...new Set(rows.filter((r) => r.control).map((r) => r.control!.name))].sort(),
@@ -263,6 +264,18 @@ function App({ all }: { all: CouncilRow[] }) {
         </>
       )}
       {authorities.length > 0 && <Authorities rows={authorities} />}
+      {planned.length > 0 && (
+        <>
+          <h3>Agreed, not yet created</h3>
+          <ul>
+            {planned.map((r) => (
+              <li key={r.gss}>
+                <a href={`/councils/${encodeURIComponent(r.gss)}`}>{r.name}</a>: {r.reasons.join(" ")}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {joint.length > 0 && <JointCommittees rows={joint} />}
     </>
   );

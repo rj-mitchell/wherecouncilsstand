@@ -122,7 +122,8 @@ def authority_facts(c: Council) -> dict[str, Any]:
              "reason": c.reason or None}
     # one of Wales's corporate joint committees (decision 38): what the pages call it, in place of "strategic
     # authority"
-    return facts | ({"joint": True, "noun": c.noun} if c.is_joint_committee else {})
+    return facts | ({"joint": True, "noun": c.noun} if c.is_joint_committee else {}) | \
+        ({"planned": True} if c.is_planned else {})          # agreed, not yet created (decision 39)
 
 
 def authority_control(gss: str, today: date | None = None) -> dict[str, Any]:
@@ -389,8 +390,10 @@ class Data:
         out.sort(key=lambda r: r["name"])
         loaded = [r for r in out if r["loaded"]]
         bodies = [r for r in out if r["type"] != "strategic_authority"]
-        sa = [r for r in out if r["type"] == "strategic_authority" and not r.get("joint")]
+        # England's strategic authorities that exist: not Wales's joint committees, nor one agreed but not created
+        sa = [r for r in out if r["type"] == "strategic_authority" and not r.get("joint") and not r.get("planned")]
         joint = [r for r in out if r.get("joint")]
+        planned = [r for r in out if r.get("planned")]
         totals = {"councils": len(bodies), "loaded": sum(1 for r in bodies if r["loaded"]),
                   "authorities": len(sa), "authorities_loaded": sum(1 for r in sa if r["loaded"]),
                   "coverage": dict(Counter(r["coverage"] for r in bodies)),
@@ -403,7 +406,7 @@ class Data:
         # the party in control now, for the directory: from each council's own timeline; an authority's mayor
         for r in loaded:
             r["control"] = self._control_now(r["gss"])
-        for r in sa + joint:
+        for r in sa + joint + planned:
             r["control"] = authority_control(r["gss"])
         return {"councils": out, "by_gss": {r["gss"]: r for r in out}, "totals": totals}
 
@@ -566,7 +569,9 @@ class Data:
                                 "from": _iso(m.start), "to": _iso(m.end)} for m in mayors_of(gss)]}
         return {"authorities": [{"gss": m.authority, "name": councils()[m.authority].name, "role": m.role,
                                  "role_name": MEMBER_ROLES.get(m.role, m.role), "from": _iso(m.start),
-                                 "to": _iso(m.end)} for m in authorities_of(gss) if m.authority in councils()]}
+                                 "to": _iso(m.end)} for m in authorities_of(gss) if m.authority in councils()
+                                # a council isn't part of an authority that hasn't been created (decision 39)
+                                and not councils()[m.authority].is_planned]}
 
     # Named votes
     def votes(self, gss: str, c: people.Council | None = None) -> list[dict[str, Any]]:

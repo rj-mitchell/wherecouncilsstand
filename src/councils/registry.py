@@ -42,7 +42,9 @@ CATEGORY_NAMES = {"established_mayoral": "Established mayoral strategic authorit
                   "mayoral": "Mayoral strategic authority",
                   "mayoral_no_mayor": "Mayoral strategic authority (no mayor elected yet)",
                   "foundation": "Foundation strategic authority (no mayor)",
-                  JOINT_COMMITTEE: "Set up under the Local Government and Elections (Wales) Act 2021"}
+                  JOINT_COMMITTEE: "Set up under the Local Government and Elections (Wales) Act 2021",
+                  # agreed, with no order creating it yet (decision 39): listed, and read from its first meeting
+                  "agreed": "Agreed, not yet created"}
 MEMBER_ROLES = {"constituent": "Constituent council", "non_constituent": "Non-constituent council"}
 
 
@@ -73,6 +75,12 @@ class Council:
         """One of Wales's corporate joint committees (decision 38): listed and read as a strategic authority is, and
         called a corporate joint committee wherever the site names what it is."""
         return self.kind == JOINT_COMMITTEE
+
+    @property
+    def is_planned(self) -> bool:
+        """A strategic authority that has been agreed but not yet created (decision 39): listed with the reason and
+        the date expected, counted with none that exists, and no council's page says it is part of it."""
+        return self.category == "agreed"
 
     @property
     def noun(self) -> str:
