@@ -10,14 +10,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from test_api import events, rows, site_with
-from test_pipeline import BARNSLEY, TODAY, FakeClient, as_model, settings  # noqa: F401 - the fixture
+from test_pipeline import BARNSLEY, GUILDFORD, TODAY, FakeClient, as_model, settings  # noqa: F401 - the fixture
 from typer.testing import CliRunner
 from wts_core.adapters.hashing import HashingEmbedder
 from wts_core.observe import LOGGER
 from wts_core.testing import FixedClock
 
-from councils import cli
+from councils import cli, store
 from councils.api.app import create_app, start_logging
+from councils.api.data import Data
 from councils.engine import Engine
 from councils.rag.pipeline import Pipeline
 
@@ -160,9 +161,80 @@ def test_the_weekly_report_is_saved_proposes_thresholds_and_fails_once_one_is_cr
     second = run(cli.app, ["weekly-report"])
     assert second.exit_code == 1 and "error" in second.output.lower()
     assert page.exists() and data.exists()
+    # the site's own part, the coverage, is added to a report that fails for a threshold too, once
+    assert page.read_text().count("## Coverage") == 1 and json.loads(data.read_text())["coverage"]["ratings"]
+    assert second.output.splitlines()[-1].startswith("Coverage: ")
     # a name the package does not know stops the report before anything is written, rather than being ignored
     (cfg.data_dir / "settings.local.toml").write_text(LOCAL + "[alerts]\nerorr_rate = 0.01\n")
-    assert run(cli.app, ["weekly-report"]).exit_code == 1
+    before = page.read_text()
+    stopped = run(cli.app, ["weekly-report"])
+    assert stopped.exit_code == 1 and "Coverage" not in stopped.output and page.read_text() == before
+
+
+def test_the_weekly_report_counts_coverage_and_names_the_ratings_that_changed(asked, monkeypatch):
+    """The site's own part of the report (src/councils/weekly.py): the bodies read fully, partly and not yet, from
+    the directory the councils page shows, and the bodies whose rating changed since the report before."""
+    _, cfg, _ = asked
+    run = CliRunner().invoke
+    now = datetime.now(UTC)
+    monkeypatch.setattr(cli, "CLOCK", FixedClock(now + timedelta(days=7)))
+    first = run(cli.app, ["weekly-report"])
+    assert first.exit_code == 0, first.output
+    page, data = (Path(line) for line in first.output.splitlines()[:2])
+    found = json.loads(data.read_text())["coverage"]
+    # the made-up record: Barnsley and Guildford are loaded, each with a gap (no meeting since March 2025), and no
+    # strategic authority is
+    totals = Data(cfg).directory()["totals"]
+    councils, authorities = totals["councils"], totals["authorities"]
+    assert found["counts"] == {"all": {"full": 0, "partial": 2, "not_yet": councils + authorities - 2},
+                               "councils": {"full": 0, "partial": 2, "not_yet": councils - 2},
+                               "authorities": {"full": 0, "partial": 0, "not_yet": authorities}}
+    # the councils page's own count (which leaves out a rating no council has)
+    assert {k: n for k, n in found["counts"]["councils"].items() if n} == totals["coverage"]
+    assert found["at"] == (now + timedelta(days=7)).date().isoformat()
+    assert (found["compared_with"], found["changed"]) == (None, [])     # nothing to compare the first with
+    assert len(found["ratings"]) == councils + authorities and found["ratings"][GUILDFORD] == "partial"
+    text = page.read_text()
+    assert f"| Councils and strategic authorities | 0 | 2 | {councils + authorities - 2:,} |" in text
+    assert f"| Councils | 0 | 2 | {councils - 2:,} |" in text and f"| Strategic authorities | 0 | 0 | {authorities} |" in text
+    assert "No earlier report recorded the ratings" in text
+    assert text.startswith("# Where Councils Stand: how the briefings went")          # the package's page, kept
+    assert first.output.splitlines()[-1] == (f"Coverage: 0 bodies read fully, 2 partly, {councils + authorities - 2:,} "
+                                             "not yet; no earlier report to compare with.")
+    assert page.stat().st_mode & 0o777 == data.stat().st_mode & 0o777 == 0o600         # for the owner, as before
+
+    # a week on, Guildford's record has gone from the store: its rating has changed, and the report says so
+    store.parquet.path(cfg.parquet_dir, "meetings", GUILDFORD).unlink()
+    monkeypatch.setattr(cli, "CLOCK", FixedClock(now + timedelta(days=14)))
+    second = run(cli.app, ["weekly-report"])
+    assert second.exit_code == 0, second.output
+    page2, data2 = (Path(line) for line in second.output.splitlines()[:2])
+    assert page2 != page
+    later = json.loads(data2.read_text())["coverage"]
+    assert later["compared_with"] == page.stem and later["counts"]["councils"]["partial"] == 1
+    assert later["changed"] == [{"gss": GUILDFORD, "name": "Guildford Borough Council", "authority": False,
+                                 "was": "partial", "now": "not_yet",
+                                 "reasons": ["Its meetings site answers, but it hasn’t been loaded yet or failed to load."]}]
+    text2 = page2.read_text()
+    assert f"### Ratings changed since the report for {page.stem}" in text2
+    assert ("- Guildford Borough Council (E07000209): partial to not yet. Its meetings site answers, but it hasn’t "
+            "been loaded yet or failed to load.") in text2
+    assert second.output.splitlines()[-1].endswith(f"; 1 ratings changed since {page.stem}.")
+    # the same week written again compares with the same earlier report, not with itself
+    again = run(cli.app, ["weekly-report"])
+    assert json.loads(data2.read_text())["coverage"] == later and again.output == second.output
+    assert page2.read_text() == text2
+
+    # an earlier week written again keeps the coverage it had: today's ratings are not that week's
+    earlier = run(cli.app, ["weekly-report", "--week", page.stem])
+    assert earlier.exit_code == 0, earlier.output
+    assert json.loads(data.read_text())["coverage"] == found and page.read_text() == text
+    # and a week whose report never had it says so, rather than give today's
+    never = run(cli.app, ["weekly-report", "--week", "2026-W01"])
+    assert never.exit_code == 0 and never.output.splitlines()[-1] == "Coverage: not recorded for this week."
+    old = cfg.reports_dir / "2026-W01.md"
+    assert "Coverage was not recorded when this week's report was first written" in old.read_text()
+    assert json.loads(old.with_suffix(".json").read_text())["coverage"] is None
 
 
 def test_tidy_deletes_what_the_privacy_page_says_is_deleted(asked, monkeypatch):

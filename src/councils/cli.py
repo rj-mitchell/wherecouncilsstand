@@ -35,7 +35,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping
-from datetime import date
+from datetime import UTC, date
 from typing import Any
 
 import typer
@@ -543,15 +543,55 @@ def _never_proposed(briefing: str) -> bool:
     return any(report.get("briefing_id") == briefing for report in replies.reports(open_only=True))
 
 
+def _with_coverage(commands: typer.Typer) -> typer.Typer:
+    """The package's commands, with the site's own part added to the weekly report: once the week's figures are
+    saved, how many bodies' records are read fully, partly and not yet, and whose rating changed since the report
+    before, from the directory the councils page shows (src/councils/weekly.py). The report is saved before the
+    command fails for a figure over its threshold, so the coverage is added then too, and the failure passed on."""
+    import functools
+    from pathlib import Path
+
+    from councils import weekly
+
+    def adding(report: Any) -> Any:
+        @functools.wraps(report)
+        def weekly_report_(week: str | None = None, to: Path | None = None) -> None:
+            from councils.api.data import Data
+
+            settings = load_settings()
+            folder = Path(to) if to is not None else settings.reports_dir
+            earlier, before = weekly.recorded(folder), weekly.marks(folder)
+            failed: typer.Exit | None = None
+            try:
+                report(week=week, to=to)
+            except typer.Exit as exc:
+                failed = exc
+            saved = weekly.written(folder, before)      # None when the report stopped before it saved anything
+            if saved is not None:
+                today = CLOCK.now().astimezone(UTC).date()      # the day the package counts the weeks from
+                typer.echo(weekly.add(folder, saved, earlier, lambda: Data(settings).directory()["councils"],
+                                      today=today, fresh=week is None or saved == weekly.last_whole_week(today)))
+            if failed is not None:
+                raise failed
+
+        return weekly_report_
+
+    for command in commands.registered_commands:
+        if command.name == "weekly-report":
+            command.callback = adding(command.callback)
+    return commands
+
+
 # `councils stats` (how briefings went, for any period), `councils weekly-report` (the week's figures saved under
-# data/reports, with what is over its threshold; run by deploy/councils-weekly-report.timer), `councils
+# data/reports, with what is over its threshold, and the site's own count of the bodies read fully, partly and not
+# yet, `_with_coverage` above; run by deploy/councils-weekly-report.timer), `councils
 # propose-questions` (test questions proposed from readers' real ones, in a file for the owner to approve) and
 # `councils tidy` (the nightly housekeeping, after each night's backup: the record of briefings older than it is
 # kept, visitors' codes and the time of day on spending rows after their day, earlier days' visitor secrets,
 # cached answers past their week, old weekly reports, the copy of the database made before the one-off import,
 # and the right of reply's: confirming addresses three months after a statement ends, and what nobody decided in
 # three; then the site's old tables, and last the file written out afresh).
-app.add_typer(stats_commands(
+app.add_typer(_with_coverage(stats_commands(
     SITE, _state,
     thresholds=lambda: load_settings().section("alerts"),      # empty until the owner sets them
     folder=lambda: load_settings().reports_dir,
@@ -567,7 +607,7 @@ app.add_typer(stats_commands(
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     # the briefings whose questions `councils propose-questions` never proposes
     proposals_leave_out=_never_proposed,
-    clock=lambda: CLOCK))
+    clock=lambda: CLOCK)))
 
 
 # The briefing test set with each briefing written: the shared package's commands
