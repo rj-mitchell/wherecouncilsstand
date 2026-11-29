@@ -4,7 +4,7 @@ Council Offices
 Llangefni
 LL77 7TW
 
-5 November 2026
+29 November 2026
 
 Re: Permission to read Isle of Anglesey Council's published minutes (Where Councils Stand)
 
@@ -20,7 +20,7 @@ How it would read your site:
 - At most one request a second. Every response is kept once fetched, so nothing is read twice.
 - The first load is a few hundred requests. After that, a daily check for new meetings, re-reading only meetings from the last four months, because minutes can be corrected when they are approved.
 - It identifies itself as: Mozilla/5.0 (compatible; WhereCouncilsStand/0.1; +https://github.com/rj-mitchell/wherecouncilsstand)
-- Names of people who aren't councillors are removed before anything is shown.
+- Names of people who aren't councillors are removed automatically. The rules miss some, and anyone named can ask for their name to be taken down.
 
 If you would rather we didn't, we will keep Isle of Anglesey out, and the site will say why it isn't included. I'm happy to answer any questions, or to change how it reads the site to suit you.
 
