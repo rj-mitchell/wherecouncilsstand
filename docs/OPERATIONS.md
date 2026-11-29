@@ -517,6 +517,21 @@ docker compose run --rm -T app cat /data/reports/2026-W46.md
 docker compose run --rm -T app councils weekly-report --week 2026-W45      # write an earlier week's again
 ```
 
+The report ends with the site's coverage, as the councils page rates it on the day the report is written: how many
+bodies' records are read fully, partly and not yet (councils and strategic authorities together, and each alone),
+and the bodies whose rating has changed since the report before, each with its old and new rating and its reasons
+now. The command's last line gives the totals (the figures here are made up):
+
+```
+Coverage: 251 bodies read fully, 38 partly, 113 not yet; 2 ratings changed since 2026-W47.
+```
+
+Each report's JSON keeps every body's rating under `coverage`, which is what the next report compares with, and it is
+deleted with the report after 13 months. The ratings are the day's, not the week's. So an earlier week written again
+with `--week` keeps the coverage it had, and a report first written before 29 November 2026 says that none was
+recorded. A change of rating never makes the report fail. To see why a body is rated "Partial" for its minutes, run
+`councils gaps` ("Why meetings have no minutes", above).
+
 Alert thresholds are in `[alerts]` in `config/settings.toml` and start empty, so nothing alerts on a guessed
 number. The first weekly reports propose thresholds from their figures. Once there are a few weeks of figures, set
 the ones wanted in `[alerts]` (in the repository, or in `/data/settings.local.toml` on the server):
