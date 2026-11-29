@@ -230,6 +230,10 @@ class Client:
                 out.append(MeetingRef(int(mid), committee_id, d, _t(m, "meetingstatus")))
         return out
 
+    def has_document(self, url: str) -> bool:
+        """Whether the document is already held, so reading it asks nothing of the site."""
+        return document_path(self.cache, url).exists()
+
     def document(self, url: str) -> bytes | None:
         """A document (usually a PDF) linked from a meeting, cached by its Modern.gov id; None if the site refuses
         to serve documents to automated requests (many do, behind a browser check)."""

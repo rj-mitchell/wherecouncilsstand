@@ -140,6 +140,11 @@ class Documents:
     def allowed(self, url):
         return self.is_allowed
 
+    def has_document(self, url):
+        return url in self.held
+
+    held: tuple = ()
+
     def document(self, url):
         self.asked.append(url)
         return self.served.get(url)
@@ -160,6 +165,12 @@ def test_the_modern_gov_load_records_why_a_meeting_has_no_minutes(settings, monk
     ingest._minutes_from_documents(settings, client, rows, [], res)
     assert [m["minutes_gap"] for m in rows] == ["", "scanned", "refused", "refused", "no_document"]
     assert client.asked == urls[:2] and res.documents_refused and res.documents_read == 0
+    # a document already held is read all the same, so a site that starts refusing takes no minutes away
+    again = Documents({urls[0]: b"", urls[2]: b"Minutes of the meeting. " * 20})
+    again.held = (urls[2],)
+    kept = [dict(m, minutes_gap="") for m in rows]
+    ingest._minutes_from_documents(settings, again, kept, [], ingest.Result(BARNSLEY))
+    assert [m["minutes_gap"] for m in kept] == ["", "scanned", "refused", "", "no_document"]
     # with every document served, each is read and nothing is recorded against its meeting
     rows = [dict(m, minutes_gap="") for m in rows]
     extra = ingest._minutes_from_documents(settings, Documents({u: b"Minutes of the meeting. " * 20 for u in urls}),
