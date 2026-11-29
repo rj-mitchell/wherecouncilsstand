@@ -374,12 +374,17 @@ def test_the_minutes_beside_papers_for_items_of_business_are_the_meetings_own():
     assert docsite.choose_minutes(Meeting(d, "https://x/m/1", two + papers), []) == []  # nor one of two undated
 
 
-def test_councils_read_from_jadus_meetings_pages_are_set_up():
-    """Decision 41: Highland, Hartlepool, Nuneaton and Bedworth, and Rossendale."""
+def test_councils_read_from_their_own_meetings_pages_are_set_up():
+    """Decision 41: Highland, Hartlepool, Nuneaton and Bedworth, and Rossendale (Jadu's meetings pages), and East
+    Cambridgeshire (LocalGov Drupal's list of meetings, which writes its dates day first)."""
+    assert docsite.text_date("Full Council 15/10/2026") == date(2026, 10, 15)
+    assert docsite.text_date("Finance and Assets Committee 26/11/2026 26 November 2026 4:30 pm") == date(2026, 11, 26)
+    assert docsite.text_date("2025.09.26 - Executive Board") == date(2025, 9, 26)      # year first, as before
     for gss, kinds in (("S12000017", ["council", "policy"]), ("E06000001", ["council", "policy", "policy"]),
-                       ("E07000219", ["council", "cabinet"]), ("E07000125", ["council", "cabinet"])):
+                       ("E07000219", ["council", "cabinet"]), ("E07000125", ["council", "cabinet"]),
+                       ("E07000009", ["council", "policy"])):
         c = councils()[gss]
         assert (c.system, c.modgov_status, c.is_authority) == ("docsite", "ok", False), gss
         own = docsite.sites()[gss]
         assert [committees.kind(x.title, gss) for x in own] == kinds
-        assert all(x.layout == "listing" and "/meetings?" in x.pages[0] for x in own)
+        assert all(x.layout == "listing" and ("/meetings?" in x.pages[0] or "committees=" in x.pages[0]) for x in own)
