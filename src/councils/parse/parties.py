@@ -47,7 +47,7 @@ _RULES = [
     ("WPB", r"workers party( of britain)?|wpb"),
     ("SDP", r"sdp|social democratic party"),
     # Scotland and Northern Ireland (before the local-party rule, which would take "Alliance" for a local group)
-    ("SNP", r"snp|scottish national party|scottish national|scottish nationalists?"),
+    ("SNP", r"snp|scottish national party( \(snp\))?|scottish national|scottish nationalists?"),
     ("ALBA", r"alba|alba party"),
     ("DUP", r"dup|democratic unionists?( party)?"),
     ("SF", r"sf|sinn f[eé]in"),

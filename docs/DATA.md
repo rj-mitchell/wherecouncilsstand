@@ -35,6 +35,17 @@ the UK) on 4 November, and the councils with no site found were researched on 5 
 | Scotland (32) | 7 | 0 | 0 | 25 |
 | Northern Ireland (11) | 1 | 0 | 1 | 9 |
 
+On 29 November 2026 the 16 councils marked blocked or unreachable that the live server had nonetheless loaded,
+and was keeping up to date, were marked as answering (Boston, Derry City and Strabane, East Lindsey, Elmbridge,
+Ipswich, Knowsley, Newham, North Kesteven, North Yorkshire, Plymouth, South Hams, South Holland, Tonbridge and
+Malling, Torridge, West Devon and West Lindsey): the marks were from another network. That left 10 blocked and 7
+unreachable, none of them loaded. The same day Moray's meetings were found on a CMIS site
+(`moray.cmis.uk.com/moray`, linked from its website) and read by `sources/cmis.py` as it is; South Tyneside's CMIS
+address in the registry (`portal.southtyneside.info/cmis5`) answered "not found", so it stays unread until its
+meetings are found again; and Southwark's full council, which its site retitled on 18 November 2026 ("Council
+Assembly (till 18 November 2026; meetings after that known as "Full Council")"), was named again in
+`committees.csv`, having dropped out of the record at the next weekly look at its committees.
+
 "Blocked" and "unreachable" sites may work from another network or later: many refuse connections from cloud
 networks, and some from outside the UK ("Connection denied by Geolocation"), but answer the server. A firewall's or
 bot check's page, or a Cloudflare timeout, counts as blocked or unreachable, not as no site. Sites that refuse the
