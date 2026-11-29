@@ -149,6 +149,41 @@ quarter against legislation.gov.uk.
   on the next agenda, and its attendance wasn't updated after the meeting (everyone "Expected"). Expect few named votes:
   the one the law requires is on a mayor's budget when it is challenged.
 
+## Wales's corporate joint committees (decision 38)
+
+The four are listed in `strategic_authorities.csv` with the kind `corporate_joint_committee`, the region `wales`
+(which makes their nation Wales) and a provisional key, and their councils in `authority_councils.csv`: every one of
+Wales's 22 councils is a constituent of exactly one. Their seats in `council_constituencies.csv` are their councils'
+seats, with the wards added up. They were found on 29 November 2026 by asking each Welsh council's web service for
+its committees (`tests/fixtures/modgov/gwynedd_committees.xml` and the other three hosts', trimmed):
+
+| Committee | Read from | Its own meetings | Overview and scrutiny |
+|---|---|---|---|
+| North Wales | Gwynedd's site | "North Wales Corporate Joint Committee": 36 meetings from 14 January 2022 | "North Wales CJC Joint Overview and Scrutiny Committee": none listed yet |
+| Mid Wales | Powys's site | "CJC - Mid Wales Corporate Joint Committee": 21 from 25 January 2022 | "CJC - Overview and Scrutiny Sub-Committee": 4 from 5 December 2023 |
+| South West Wales | Neath Port Talbot's site | "South West Wales Corporate Joint Committee": 43 from 13 January 2022 | its "Overview and Scrutiny Sub-Committee": 31 from 23 September 2022 |
+| South East Wales | Rhondda Cynon Taf's site | Not on a council's site (Blaenau Gwent's lists one meeting, of 31 January 2022); not read yet | "CJC Joint Overview and Scrutiny Committee": 12 from 22 July 2024 |
+
+What was found:
+
+- The minutes are in the web service, item by item, as for an English authority, and the attendance names the body
+  each member represents, which `authority.home_council` matches to the council: under its Welsh name ("Cyngor
+  Gwynedd"), abbreviated ("Bridgend CBC", "Ceredigion CC"), bare ("Newport") or with a note ("Caerphilly (Deputy
+  Member)").
+- The sites give a party only to the host council's own members, so the others' come from their home council's
+  record, or from Open Council Data's lists (decision 37).
+- Powys's site writes names surname first, sometimes with the council after ("Davies, Bryan - (Ceredigion County
+  Council)"), and gives its own leader no body: a member with a party and no body is the host council's.
+- Rhondda Cynon Taf's site misspells the title ("Coucillor", "Counciilor"); these are read as "Councillor".
+  "Reserve" members are substitutes.
+- Officers are listed in three ways: under "Officer" or "Secretary", under "Public" (the councils' chief executives,
+  on Gwynedd's site), and as a "Committee Member" with a post (Powys's chief executive) or with nothing to mark them
+  (Ceredigion's). The first two are never stored; the third is why a member is named only when known to be a
+  councillor (decision 38). In a trial of Mid Wales's five meetings of 2026, four members were named and no officer
+  was stored.
+- South East Wales's own meetings are said to be on the Cardiff Capital Region's website (a search result, not
+  checked); reading them would need `sources/docsite.py` and a second source for one body.
+
 ## Robots.txt (decision 21)
 
 Robots.txt isn't treated as a blanket barrier to councils' public records (decision 21). `[robots] obey` in

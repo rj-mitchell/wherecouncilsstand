@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="utf-8"?>
+<meeting>
+  <meetingid>9875</meetingid>
+  <meetingdate>29/01/2026</meetingdate>
+  <meetingstatus>Confirmed</meetingstatus>
+  <isdisplayallowed>True</isdisplayallowed>
+  <meetingtime>2.00 pm</meetingtime>
+  <meetingactualstarttime>
+  </meetingactualstarttime>
+  <meetingplannedfinishtime>6.00 pm</meetingplannedfinishtime>
+  <meetingactualfinishtime>
+  </meetingactualfinishtime>
+  <meetinglocation>By Teams</meetinglocation>
+  <iswebcast>False</iswebcast>
+  <agendaid>9875</agendaid>
+  <agendapublished>True</agendapublished>
+  <decisionpublished>False</decisionpublished>
+  <minutepublished>True</minutepublished>
+  <meetingroom>
+    <roomtitle>By Teams</roomtitle>
+    <roomdisplaytitle>By Teams</roomdisplaytitle>
+    <bookingfromdate>
+    </bookingfromdate>
+    <bookingtodate>
+    </bookingtodate>
+    <bookedbytitle>
+    </bookedbytitle>
+    <bookingcomment>
+    </bookingcomment>
+    <directionstext>
+    </directionstext>
+    <displaylocationtitle>By Teams</displaylocationtitle>
+    <addresssummary>By Teams</addresssummary>
+  </meetingroom>
+  <agendaitems>
+    <agendaitem>
+      <agendaitemid>47758</agendaitemid>
+      <agendaitemtitle>Apologies</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>1</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>1.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>1</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47759</agendaitemid>
+      <agendaitemtitle>Disclosures of Interest</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>2</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>2.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>2</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47760</agendaitemid>
+      <agendaitemtitle>Minutes</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>3</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>3.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>3</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>102373</attachmentid>
+          <title>2025-10-08 Draft CJC Minutes</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102373</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Minutes</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47763</agendaitemid>
+      <agendaitemtitle>Regional Transport Plan</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>4</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>4.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>4</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47764</agendaitemid>
+      <agendaitemtitle>Economic Wellbeing Update</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>5</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>5.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>5</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>102368</attachmentid>
+          <title>Jan 26 draft CJC EW report English</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102368</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Economic Wellbeing Update</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47766</agendaitemid>
+      <agendaitemtitle>Report of the Section 151 Officer</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>6</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>6.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>6</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>102369</attachmentid>
+          <title>CJC Budget report 202627 v2 220126 (E - Clean)</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102369</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Report of the Section 151 Officer</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>102370</attachmentid>
+          <title>Appendix A - CJC 2526 updated budget plus 2627 Budget FINAL (v2 220126)</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102370</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>Report of the Section 151 Officer</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47767</agendaitemid>
+      <agendaitemtitle>CJC regulation environment</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>7</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>7.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>7</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47801</agendaitemid>
+      <agendaitemtitle>CJC Annual Return for the year ended 31 March 2025</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>8</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>8.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>8</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>102409</attachmentid>
+          <title>jan 26 cjc Paper _EN</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102409</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>CJC Annual Return for the year ended 31 March 2025</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>102411</attachmentid>
+          <title>KH002 - MWCJC audit letter 2024-25_eng</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102411</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>CJC Annual Return for the year ended 31 March 2025</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>102410</attachmentid>
+          <title>Final MWCJC_Annual_Return_2025_Eng_inc audit opinion</title>
+          <isurl>False</isurl>
+          <url>https://powys.moderngov.co.uk/mgConvert2PDF.aspx?ID=102410</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>3</itemnum>
+          <publicationdate>23/01/2026</publicationdate>
+          <meetingdate>29/01/2026</meetingdate>
+          <decisiondate>29/01/2026</decisiondate>
+          <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>CJC Annual Return for the year ended 31 March 2025</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>47876</agendaitemid>
+      <agendaitemtitle>Any Other Business</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>29/01/2026</actualmeetingdate>
+      <agendaitemnumber>0</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>9.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Presented By</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Actions</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>False</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>29/01/2026</meetingdate>
+      <meetingtime>2.00 pm</meetingtime>
+      <minutesitemnumber>9</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>29/01/2026</preferreddate>
+      <refertocommittee>CJC - Mid Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+  </agendaitems>
+  <attendees>
+    <attendee membertype="U" memberid="959" name="Berriman, Jake" roledescription="Committee Member" attendance="Present, as expected" politicalparty="Liberal Democrats" ward="Llandrindod North" keyposts="Leader and Cabinet Member for People, Performance and Partnerships">
+      <url>https://powys.moderngov.co.uk/mgUserInfo.aspx?UID=959</url>
+    </attendee>
+    <attendee membertype="U" memberid="104" name="Person 1" roledescription="Secretary" attendance="Expected" keyposts="Cabinet Business Manager">
+    </attendee>
+    <attendee membertype="U" memberid="1450" name="Person 2" roledescription="Officer" attendance="Expected">
+    </attendee>
+    <attendee membertype="U" memberid="1743" name="Person 3" roledescription="Officer" attendance="Expected">
+    </attendee>
+    <attendee membertype="U" memberid="1264" name="Davies, Bryan - (Ceredigion County Councillor)" roledescription="Committee Member" attendance="Present, as expected" representing="Ceredigion CC">
+    </attendee>
+    <attendee membertype="U" memberid="1045" name="Evans, Eifion - (Ceredigion County Council)" roledescription="Committee Member" attendance="Present, as expected" representing="Ceredigion CC">
+    </attendee>
+    <attendee membertype="U" memberid="792" name="Person 4" roledescription="Officer" attendance="Expected">
+    </attendee>
+    <attendee membertype="U" memberid="536" name="Person 5" roledescription="Officer" attendance="Expected">
+    </attendee>
+    <attendee membertype="U" memberid="1317" name="Person 6" roledescription="Officer" attendance="Expected" representing="Ceredigion CC">
+    </attendee>
+    <attendee membertype="U" memberid="1048" name="Person 7" roledescription="Officer" attendance="Expected" representing="Ceredigion County Council">
+    </attendee>
+    <attendee membertype="U" memberid="1303" name="Person 8" roledescription="Officer" attendance="Expected" representing="BBNPA">
+    </attendee>
+    <attendee membertype="U" memberid="610" name="Person 9" roledescription="Committee Member" attendance="Apologies" representing="Powys County Council" keyposts="Chief Executive">
+    </attendee>
+    <attendee membertype="U" memberid="113" name="Person 10" roledescription="Officer" attendance="Expected" representing="Powys CC" keyposts="Solicitor to the Council">
+    </attendee>
+    <attendee membertype="U" memberid="169" name="Ratcliffe, Gareth" roledescription="Committee Member" attendance="Present, as expected" representing="BBNPA" politicalparty="Liberal Democrats" ward="Hay">
+      <url>https://powys.moderngov.co.uk/mgUserInfo.aspx?UID=169</url>
+    </attendee>
+    <attendee membertype="U" memberid="1181" name="Person 11" roledescription="Officer" attendance="Expected" representing="Ceredigion CC">
+    </attendee>
+    <attendee membertype="U" memberid="532" name="Person 12" roledescription="Officer" attendance="Expected" keyposts="Director of Economic Development and Growth">
+    </attendee>
+  </attendees>
+</meeting>

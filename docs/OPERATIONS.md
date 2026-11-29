@@ -131,7 +131,9 @@ systemctl start councils-update.service
 Each line of `/tmp/load.jsonl` should have `"error": ""`; run a council that failed again with `councils ingest
 <GSS>`. A site that refuses (403, a bot check) is left for a letter ([`outreach/`](../outreach/)), never worked
 around. Load strategic authorities after their constituent councils, because their members' parties come from
-those councils' records; `--type strategic_authority` loads them all.
+those councils' records; `--type strategic_authority` loads them all, Wales's corporate joint committees among them
+(decision 38). Run `councils lists` first if the data folder has none of Open Council Data's lists yet: a joint
+committee's member is named only where a list, or their council's record, shows they are a councillor.
 
 ### Disk space
 

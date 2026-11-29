@@ -67,6 +67,8 @@ def group_label(key: str, group_by: str, rec: dict[str, Any] | None = None) -> s
         return f"Strategic authorities with {MAYOR_OF.get(party) or 'a ' + party_name(party)} mayor"
     if key == "SA:NONE":
         return "Strategic authorities without a mayor"
+    if key == "CJC:NONE":
+        return "Wales’s corporate joint committees"
     return f"Councils controlled by {CONTROLLED_BY.get(key, party_name(key, (rec or {}).get('gss', '')))}"
 
 

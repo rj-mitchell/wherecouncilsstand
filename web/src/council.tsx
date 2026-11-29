@@ -213,7 +213,13 @@ function Authority({ c }: { c: CouncilPage }) {
         {m.to ? ` (until ${longDate(m.to)})` : ""}
       </span>
     ));
-  const mayorSection = (
+  const noun = c.noun || "strategic authority";
+  const mayorSection = c.joint ? (
+    <>
+      <h2>Control</h2>
+      <p className="small">No single party controls it: its members are its councils’ leaders.</p>
+    </>
+  ) : (
     <>
       <h2>{mayors.length ? "Mayors" : "Mayor"}</h2>
       {mayors.length ? (
@@ -251,7 +257,10 @@ function Authority({ c }: { c: CouncilPage }) {
         <a href="/councils">All councils</a>
       </p>
       <h1>{c.name}</h1>
-      <p className="meta">Strategic authority, {regions}</p>
+      <p className="meta">
+        {noun.charAt(0).toUpperCase()}
+        {noun.slice(1)}, {regions}
+      </p>
       <p>
         {c.kind_name}
         {category}
@@ -262,8 +271,9 @@ function Authority({ c }: { c: CouncilPage }) {
       {!c.loaded ? (
         <>
           <p className="notice">
-            This strategic authority isn’t covered yet. {c.reasons.join(" ")} Strategic authorities are covered when
-            their minutes are published through a system the site can read and their site can be read.
+            This {noun} isn’t covered yet. {c.reasons.join(" ")}{" "}
+            {c.joint ? "Corporate joint committees" : "Strategic authorities"} are covered when their minutes are
+            published through a system the site can read and their site can be read.
           </p>
           {mayorSection}
           <Seats c={c} />
@@ -274,8 +284,11 @@ function Authority({ c }: { c: CouncilPage }) {
           <div className="split">
             <div>
               <p className="lede">
-                Board, and overview and scrutiny committee meetings from {monthYear(c.from)} to {monthYear(c.to)}, read
-                from the authority’s {c.site ? <a href={c.site}>own record</a> : "own record"}.
+                {c.joint
+                  ? "The committee’s own meetings, and its overview and scrutiny committee’s, from "
+                  : "Board, and overview and scrutiny committee meetings from "}
+                {monthYear(c.from)} to {monthYear(c.to)}, read from {c.joint ? "its" : "the authority’s"}{" "}
+                {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
               <p>
                 <a className="button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
@@ -284,15 +297,20 @@ function Authority({ c }: { c: CouncilPage }) {
               </p>
             </div>
             <dl className="facts panel">
-              <dt>Mayor</dt>
-              <dd>
-                {c.control?.mayor
-                  ? `${c.control.mayor} (${c.control.name.replace(/^Mayor: /, "")}), since ${longDate(c.control.since)}`
-                  : "No mayor, so no single party"}
-              </dd>
+              {!c.joint && (
+                <>
+                  <dt>Mayor</dt>
+                  <dd>
+                    {c.control?.mayor
+                      ? `${c.control.mayor} (${c.control.name.replace(/^Mayor: /, "")}), since ${longDate(c.control.since)}`
+                      : "No mayor, so no single party"}
+                  </dd>
+                </>
+              )}
               <dt>Meetings</dt>
               <dd>
-                {number(c.meetings)}: {number(c.board_meetings)} board, {number(c.scrutiny_meetings)} overview and
+                {number(c.meetings)}: {number(c.board_meetings)} {c.joint ? "of the committee" : "board"},{" "}
+                {number(c.scrutiny_meetings)} overview and
                 scrutiny{c.mayor_meetings ? `, ${number(c.mayor_meetings)} of the mayor’s decisions` : ""}
               </dd>
               <dt>Named votes</dt>

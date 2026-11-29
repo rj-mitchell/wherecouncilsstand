@@ -31,6 +31,7 @@ export const KIND_LABEL: Record<string, string> = {
 export function controlChip(code: string, party: Record<string, string>): string {
   if (code === "NOC") return "Councils under no overall control";
   if (code === "SA:NONE") return "Strategic authorities without a mayor";
+  if (code === "CJC:NONE") return "Wales’s corporate joint committees";
   if (code.startsWith("MAYOR:")) {
     const p = code.slice(6);
     return `Strategic authorities with ${p === "IND" ? "an independent" : `a ${party[p] || p}`} mayor`;

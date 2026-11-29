@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<committees>
+  <committeescount> 76</committeescount>
+  <committee>
+    <committeeid>132</committeeid>
+    <committeetitle>Cabinet</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Section 3A - Leader's Scheme of Delegation</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>373</committeeid>
+    <committeetitle>Cardiff Capital Region City Deal Joint Overview and Scrutiny Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>True</committeeexpired>
+    <committeecategory>External Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>299</committeeid>
+    <committeetitle>Cardiff Capital Region Joint Cabinet Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>External Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>423</committeeid>
+    <committeetitle>CJC Joint Overview and Scrutiny Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Scrutiny Committees</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>163</committeeid>
+    <committeetitle>Council</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Council</committeecategory>
+  </committee>
+</committees>
