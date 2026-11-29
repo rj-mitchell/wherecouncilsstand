@@ -4,6 +4,7 @@
     councils ingest barnsley                  # full council and cabinet meetings since the start date
     councils parse barnsley                   # named votes and declarations of interest, from the minutes
     councils load --workers 20 --resume       # every council whose web service answers
+    councils gaps                             # why meetings have no minutes text, council by council (no downloads)
     councils pilot-sample                     # the pilot's councils, chosen by a fixed, published rule
     councils pilot                            # ingest and parse every pilot council
     councils report                           # the pilot's measurements (docs/PILOT.md)
@@ -34,7 +35,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping
-from datetime import date
+from datetime import UTC, date
 from typing import Any
 
 import typer
@@ -136,21 +137,36 @@ def parse(council: list[str] = typer.Argument(None, help="GSS codes or names; al
 
 @app.command()
 def parties(council: list[str] = typer.Argument(None, help="GSS codes or names; all loaded councils if none")) -> None:
-    """Map stored attendance's party labels to codes again, after parse/parties.py or data_static/parties.csv change."""
+    """Map stored attendance's party labels to codes again, after parse/parties.py or data_static/parties.csv change,
+    and fill parties from Open Council Data's lists again where the record gives none (decision 37)."""
     from councils import store
     from councils.parse.parties import normalise
+    from councils.reference import lists
     from councils.registry import get
 
     s = load_settings()
+    held = lists.load(s)
     stored = sorted(p.stem for p in (s.parquet_dir / "attendance").glob("*.parquet"))
     codes = [get(k).gss for k in council] if council else stored
     for gss in codes:
         rows = store.parquet.read(s.parquet_dir, "attendance", gss)
         for r in rows:
-            r["party"] = normalise(r["party_label"], gss)
+            # a party an authority took from a member's home council, or a mayor's as elected, isn't the label's
+            if r.get("party_source") not in ("home council", "as elected", lists.SOURCE):
+                r["party"] = normalise(r["party_label"], gss)
+        filled = lists.fill(rows, gss, held)
         store.parquet.write(s.parquet_dir, "attendance", gss, rows)
-        typer.echo(json.dumps({"gss": gss, "records": len(rows),
+        typer.echo(json.dumps({"gss": gss, "records": len(rows), "from_lists": filled,
                                "unrecognised": sum(1 for r in rows if not r["party"] and r["party_label"])}))
+
+
+@app.command("lists")
+def lists_() -> None:
+    """Fetch Open Council Data's yearly lists of councillors not yet held, and the newest again if its copy is over a
+    month old (decision 37). The nightly update does the same."""
+    from councils.reference import lists
+
+    typer.echo(json.dumps(lists.refresh(load_settings())))
 
 
 @app.command()
@@ -184,12 +200,16 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
     from councils import sisters
     from councils.index.build import update_index
     from councils.index.lance import get_embedder
+    from councils.reference import lists
     from councils.registry import councils, get
     from councils.sources.modgov import ROBOTS_ERROR
 
     s = load_settings()
     started = time.time()
     chosen = [get(k) for k in council] if council else list(councils().values())
+    # Open Council Data's yearly lists, for parties the records don't give (decision 37): fetched before the councils
+    # are read, kept as they are if they can't be
+    held = lists.refresh(s)
     lines = []
     for line in load_.update(s, chosen, workers=workers):
         lines.append(line)
@@ -206,7 +226,7 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
                # only with [robots] obey on (decision 21): sites whose robots.txt has started to forbid reading
                # (docs/OPERATIONS.md, "Problems a run reports")
                "robots": sorted(ln["gss"] for ln in lines if ln.get("error") == ROBOTS_ERROR), **indexed,
-               "mps": mps}
+               "mps": mps, "lists": held}
     # needs attention: many councils failing at once means something on our side, not one council's server
     summary["needs_attention"] = not lines or len(summary["failed"]) > max(5, len(lines) // 10)
     # the site's own retention: confirming addresses of statements that ended three months ago (decision 22)
@@ -216,6 +236,22 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
     typer.echo(json.dumps(summary))
     if summary["needs_attention"]:
         raise typer.Exit(1)
+
+
+@app.command()
+def gaps(council: list[str] = typer.Argument(None, help="GSS codes or names; all loaded councils if none")) -> None:
+    """Why stored meetings have no minutes text: a line per council counting each cause (not_yet, cancelled, refused,
+    scanned, no_document, unknown), the councils with the most meetings to gain first, then the totals. Read from the
+    store and the cache only: nothing is downloaded. Causes are recorded when a council is loaded, so the totals
+    carry a note while any council's stored meetings are older than that (docs/OPERATIONS.md)."""
+    from councils import gaps as gaps_
+    from councils.registry import get
+
+    lines, totals = gaps_.report(load_settings(), [get(k).gss for k in council] if council else None,
+                                 today=CLOCK.now().date())
+    for line in lines:
+        typer.echo(json.dumps(line))
+    typer.echo(json.dumps(totals))
 
 
 @app.command()
@@ -507,15 +543,55 @@ def _never_proposed(briefing: str) -> bool:
     return any(report.get("briefing_id") == briefing for report in replies.reports(open_only=True))
 
 
+def _with_coverage(commands: typer.Typer) -> typer.Typer:
+    """The package's commands, with the site's own part added to the weekly report: once the week's figures are
+    saved, how many bodies' records are read fully, partly and not yet, and whose rating changed since the report
+    before, from the directory the councils page shows (src/councils/weekly.py). The report is saved before the
+    command fails for a figure over its threshold, so the coverage is added then too, and the failure passed on."""
+    import functools
+    from pathlib import Path
+
+    from councils import weekly
+
+    def adding(report: Any) -> Any:
+        @functools.wraps(report)
+        def weekly_report_(week: str | None = None, to: Path | None = None) -> None:
+            from councils.api.data import Data
+
+            settings = load_settings()
+            folder = Path(to) if to is not None else settings.reports_dir
+            earlier, before = weekly.recorded(folder), weekly.marks(folder)
+            failed: typer.Exit | None = None
+            try:
+                report(week=week, to=to)
+            except typer.Exit as exc:
+                failed = exc
+            saved = weekly.written(folder, before)      # None when the report stopped before it saved anything
+            if saved is not None:
+                today = CLOCK.now().astimezone(UTC).date()      # the day the package counts the weeks from
+                typer.echo(weekly.add(folder, saved, earlier, lambda: Data(settings).directory()["councils"],
+                                      today=today, fresh=week is None or saved == weekly.last_whole_week(today)))
+            if failed is not None:
+                raise failed
+
+        return weekly_report_
+
+    for command in commands.registered_commands:
+        if command.name == "weekly-report":
+            command.callback = adding(command.callback)
+    return commands
+
+
 # `councils stats` (how briefings went, for any period), `councils weekly-report` (the week's figures saved under
-# data/reports, with what is over its threshold; run by deploy/councils-weekly-report.timer), `councils
+# data/reports, with what is over its threshold, and the site's own count of the bodies read fully, partly and not
+# yet, `_with_coverage` above; run by deploy/councils-weekly-report.timer), `councils
 # propose-questions` (test questions proposed from readers' real ones, in a file for the owner to approve) and
 # `councils tidy` (the nightly housekeeping, after each night's backup: the record of briefings older than it is
 # kept, visitors' codes and the time of day on spending rows after their day, earlier days' visitor secrets,
 # cached answers past their week, old weekly reports, the copy of the database made before the one-off import,
 # and the right of reply's: confirming addresses three months after a statement ends, and what nobody decided in
 # three; then the site's old tables, and last the file written out afresh).
-app.add_typer(stats_commands(
+app.add_typer(_with_coverage(stats_commands(
     SITE, _state,
     thresholds=lambda: load_settings().section("alerts"),      # empty until the owner sets them
     folder=lambda: load_settings().reports_dir,
@@ -531,7 +607,7 @@ app.add_typer(stats_commands(
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     # the briefings whose questions `councils propose-questions` never proposes
     proposals_leave_out=_never_proposed,
-    clock=lambda: CLOCK))
+    clock=lambda: CLOCK)))
 
 
 # The briefing test set with each briefing written: the shared package's commands

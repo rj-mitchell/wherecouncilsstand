@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8"?>
+<meeting>
+  <meetingid>5696</meetingid>
+  <meetingdate>20/03/2026</meetingdate>
+  <meetingstatus>Confirmed</meetingstatus>
+  <isdisplayallowed>True</isdisplayallowed>
+  <meetingtime>1.30 pm</meetingtime>
+  <meetingactualstarttime>
+  </meetingactualstarttime>
+  <meetingplannedfinishtime>5.30 pm</meetingplannedfinishtime>
+  <meetingactualfinishtime>
+  </meetingactualfinishtime>
+  <meetinglocation>Cyfarfod Rhithiol / Virtual Meeting</meetinglocation>
+  <iswebcast>False</iswebcast>
+  <agendaid>5694</agendaid>
+  <agendapublished>True</agendapublished>
+  <decisionpublished>True</decisionpublished>
+  <minutepublished>True</minutepublished>
+  <meetingroom>
+  </meetingroom>
+  <agendaitems>
+    <agendaitem>
+      <agendaitemid>32568</agendaitemid>
+      <agendaitemtitle>APOLOGIES</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>1</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>1.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>1</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32569</agendaitemid>
+      <agendaitemtitle>DECLARATION OF PERSONAL INTEREST</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>2</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>2.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>2</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32570</agendaitemid>
+      <agendaitemtitle>URGENT BUSINESS</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>3</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>3.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>3</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32571</agendaitemid>
+      <agendaitemtitle>MINUTES OF THE PREVIOUS MEETINGS</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>4</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>4.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>4</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48652</attachmentid>
+          <title>2026-01-23 - CJC Minutes</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48652</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>MINUTES OF THE PREVIOUS MEETINGS</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>48653</attachmentid>
+          <title>2026-02-06_CJC Extraordinary Meeting</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48653</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>MINUTES OF THE PREVIOUS MEETINGS</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>48654</attachmentid>
+          <title>2026-02-13 - Extraordinary Meeting</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48654</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>3</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>MINUTES OF THE PREVIOUS MEETINGS</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32689</agendaitemid>
+      <agendaitemtitle>APPOINTMENT OF NORTH WALES CJC PORTFOLIO DIRECTOR</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>5</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>5.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>False</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>5</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32572</agendaitemid>
+      <agendaitemtitle>GOVERNANCE AND AUDIT SUB-COMMITTEE - TERMS OF REFERENCE</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>6</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>6.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>
+&lt;div class=WordSection1&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To approve
+the following changes to the Terms of Reference of the Governance and Audit
+Sub-committee:&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;ul style='margin-top:0cm' type=disc&gt;
+ &lt;li class=MsoNormal style='mso-list:l0 level1 lfo1;tab-stops:list 36.0pt'&gt;&lt;span
+     lang=EN-GB style='mso-ansi-language:EN-GB'&gt;The quorum for the Governance
+     and Audit Committee shall be seven members with at least one Lay Member in
+     attendance.&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>6</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48655</attachmentid>
+          <title>Cover Report - GASC Quorum</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48655</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>GOVERNANCE AND AUDIT SUB-COMMITTEE - TERMS OF REFERENCE</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>48656</attachmentid>
+          <title>Appendix 1 - Governance and Audit sub-committee Terms of Reference</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48656</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>GOVERNANCE AND AUDIT SUB-COMMITTEE - TERMS OF REFERENCE</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32573</agendaitemid>
+      <agendaitemtitle>SOCIAL PARTNERSHIPS DUTY ANNUAL REPORT 2024-25</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>7</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>7.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>
+&lt;div class=WordSection1&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To approve
+the Social Partnership Duty Annual Report 2024-25 for submission to the Social
+Partnership Council.&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>7</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48649</attachmentid>
+          <title>Covering Report - Social Partnership Duty Annual Report 2024-25</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48649</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>SOCIAL PARTNERSHIPS DUTY ANNUAL REPORT 2024-25</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>48650</attachmentid>
+          <title>Appendix 1 - Social Partnership Duty Annual Report 2024-25</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48650</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>SOCIAL PARTNERSHIPS DUTY ANNUAL REPORT 2024-25</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32574</agendaitemid>
+      <agendaitemtitle>TRANSFORMATION AND IMPROVEMENT PROGRAMME UPDATE</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>8</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>8.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>
+&lt;div class=WordSection1&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;Members
+were updated on progress at the end of the existing programme for 2025/26 and
+the ongoing amended programme for 2026/27.&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>8</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48651</attachmentid>
+          <title>Covering Report - CJC Transformation &amp;amp; Improvement Programme Update</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48651</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>TRANSFORMATION AND IMPROVEMENT PROGRAMME UPDATE</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32661</agendaitemid>
+      <agendaitemtitle>LOCAL GROWTH FUND IN WALES - TRANSITION YEAR (2026/27) PLANNING IN NORTH WALES</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>9</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>9.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>
+&lt;div class=WordSection1&gt;
+&lt;p class=MsoNormal style='margin-left:36.0pt;text-indent:-18.0pt;mso-list:l0 level1 lfo1;
+tab-stops:list 0cm'&gt;&lt;![if !supportLists]&gt;&lt;span lang=EN-GB style='font-family:
+Symbol;mso-fareast-font-family:Symbol;mso-bidi-font-family:Symbol;mso-ansi-language:
+EN-GB'&gt;&lt;span style='mso-list:Ignore'&gt;·&lt;span style='font:7.0pt "Times New Roman"'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;![endif]&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To
+authorise the Corporate Joint Committee’s Economic Well-being Sub-Committee to
+monitor delivery of the Local Growth Fund’s transition year (2026/27) and guide
+preparations for the transition of the Fund to the Corporate Joint Committee
+from 2027/28.&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal style='margin-left:36.0pt;text-indent:-18.0pt;mso-list:l0 level1 lfo1;
+tab-stops:list 0cm'&gt;&lt;![if !supportLists]&gt;&lt;span lang=EN-GB style='font-family:
+Symbol;mso-fareast-font-family:Symbol;mso-bidi-font-family:Symbol;mso-ansi-language:
+EN-GB'&gt;&lt;span style='mso-list:Ignore'&gt;·&lt;span style='font:7.0pt "Times New Roman"'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;![endif]&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To
+endorse the intention to maintain the approach and governance arrangements of
+the Shared Prosperity Fund in North Wales - including Cyngor Gwynedd’s role as
+lead local authority for the Local Growth Fund’s transition year in 2026/27 and
+the submission of a plan to this end to Welsh Government.&lt;span
+style='mso-spacerun:yes'&gt;  &lt;/span&gt;&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal style='margin-left:36.0pt;text-indent:-18.0pt;mso-list:l0 level1 lfo1;
+tab-stops:list 0cm'&gt;&lt;![if !supportLists]&gt;&lt;span lang=EN-GB style='font-family:
+Symbol;mso-fareast-font-family:Symbol;mso-bidi-font-family:Symbol;mso-ansi-language:
+EN-GB'&gt;&lt;span style='mso-list:Ignore'&gt;·&lt;span style='font:7.0pt "Times New Roman"'&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;![endif]&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To
+authorise utilisation of funding provided to the Corporate Joint Committee to
+prepare for delivery of the Local Growth Fund beyond 2026/27, working
+collectively with local authorities and partners to co-produce the region’s
+proposals.&lt;span style='mso-spacerun:yes'&gt;  &lt;/span&gt;&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>9</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48657</attachmentid>
+          <title>LGF Report to CJC 20032026</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48657</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>LOCAL GROWTH FUND IN WALES - TRANSITION YEAR (2026/27) PLANNING IN NORTH WALES</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+    <agendaitem>
+      <agendaitemid>32662</agendaitemid>
+      <agendaitemtitle>TREASURY MANAGEMENT STRATEGY STATEMENT 2026/27</agendaitemtitle>
+      <agendatext></agendatext>
+      <actualmeetingdate>20/03/2026</actualmeetingdate>
+      <agendaitemnumber>10</agendaitemnumber>
+      <agendaitemsubnumber>
+      </agendaitemsubnumber>
+      <fulldisplaynumberformat>10.</fulldisplaynumberformat>
+      <authorusername></authorusername>
+      <commentlabel1>Cyflwynwyd gan</commentlabel1>
+      <commenttext1>
+      </commenttext1>
+      <commentlabel2>Awdur</commentlabel2>
+      <commenttext2>
+      </commenttext2>
+      <decisionnonemptyhtmlbody>
+&lt;div class=WordSection1&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;To accept
+and approve the Treasury Management Strategy Statement for 2026 / 27.&amp;nbsp;&lt;o:p&gt;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p class=MsoNormal&gt;&lt;span lang=EN-GB style='mso-ansi-language:EN-GB'&gt;&lt;o:p&gt;&amp;nbsp;&lt;/o:p&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;
+</decisionnonemptyhtmlbody>
+      <minutesnonemptyhtmlbody>&lt;p&gt;RESOLVED to accept the report. (Minutes shortened for this fixture.)&lt;/p&gt;</minutesnonemptyhtmlbody>
+      <declarationcount>0</declarationcount>
+      <iscallin>False</iscallin>
+      <iscomment>False</iscomment>
+      <isdecision>True</isdecision>
+      <isdecisionpublished>True</isdecisionpublished>
+      <isminutepublished>True</isminutepublished>
+      <ispubliccanspeak>False</ispubliccanspeak>
+      <isrestricted>False</isrestricted>
+      <isdisplayallowed>True</isdisplayallowed>
+      <meetingdate>20/03/2026</meetingdate>
+      <meetingtime>1.30 pm</meetingtime>
+      <minutesitemnumber>10</minutesitemnumber>
+      <minutesitemsubnumber>
+      </minutesitemsubnumber>
+      <preferreddate>20/03/2026</preferreddate>
+      <refertocommittee>North Wales Corporate Joint Committee</refertocommittee>
+      <linkeddocuments>
+        <linkeddoc>
+          <attachmentid>48684</attachmentid>
+          <title>Treasury Management Report Coversheet 20-03-26</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48684</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>1</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>TREASURY MANAGEMENT STRATEGY STATEMENT 2026/27</ownertitle>
+        </linkeddoc>
+        <linkeddoc>
+          <attachmentid>48685</attachmentid>
+          <title>Joint Committee - Treasury Management Strategy Statement 2026-27</title>
+          <isurl>False</isurl>
+          <url>https://democracy.gwynedd.llyw.cymru/mgConvert2PDF.aspx?ID=48685</url>
+          <isrestricted>False</isrestricted>
+          <restrictionsRef>
+          </restrictionsRef>
+          <itemnum>2</itemnum>
+          <publicationdate>13/03/2026</publicationdate>
+          <meetingdate>20/03/2026</meetingdate>
+          <decisiondate>20/03/2026</decisiondate>
+          <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+          <isdecisionattachment>False</isdecisionattachment>
+          <ownertitle>TREASURY MANAGEMENT STRATEGY STATEMENT 2026/27</ownertitle>
+        </linkeddoc>
+      </linkeddocuments>
+    </agendaitem>
+  </agendaitems>
+  <attendees>
+    <attendee membertype="U" memberid="2357" name="Edgar W Orton" roledescription="Committee Member" attendance="Present, as expected" representing="Parc Cenedlaethol Eryri">
+    </attendee>
+    <attendee membertype="U" memberid="2356" name="Person 1" roledescription="Public" attendance="Present, as expected" representing="Uchelgais Gogledd Cymru">
+    </attendee>
+    <attendee membertype="U" memberid="2350" name="Person 2" roledescription="Public" attendance="In attendance" representing="Denbighshire County Council" keyposts="Chief Executive">
+    </attendee>
+    <attendee membertype="U" memberid="2179" name="Gary Pritchard" roledescription="Committee Member" attendance="Present, as expected" representing="Isle of Anglesey County Council">
+    </attendee>
+    <attendee membertype="U" memberid="1862" name="Mark Pritchard" roledescription="Committee Member" attendance="Present, as expected" representing="Wrexham County Borough Council">
+    </attendee>
+    <attendee membertype="U" memberid="2054" name="Jason McLellan" roledescription="Committee Member" attendance="Present, as expected" representing="Denbighshire County Council">
+    </attendee>
+    <attendee membertype="U" memberid="2180" name="Dave Hughes" roledescription="Committee Member" attendance="Present, as expected" representing="Flintshire County Council">
+    </attendee>
+    <attendee membertype="U" memberid="500000046" name="Nia Wyn Jeffreys" roledescription="Committee Member" attendance="Apologies, sent representative" representing="Cyngor Gwynedd" politicalparty="PC" ward="Port E" keyposts="Council Leader">
+      <url>https://democracy.gwynedd.llyw.cymru/mgUserInfo.aspx?UID=500000046</url>
+    </attendee>
+    <attendee membertype="U" memberid="198" name="Person 3" roledescription="Officer" attendance="Expected" keyposts="Head of Legal Service">
+    </attendee>
+    <attendee membertype="U" memberid="228" name="Person 4" roledescription="Officer" attendance="In attendance" keyposts="Head of Finance">
+    </attendee>
+    <attendee membertype="U" memberid="376" name="Person 5" roledescription="Officer" attendance="Apologies, sent representative" keyposts="Chief Executive">
+    </attendee>
+    <attendee membertype="U" memberid="2102" name="Person 6" roledescription="Public" attendance="Apologies" representing="Conwy County Borough Council" keyposts="Conwy Council Chief Executive">
+    </attendee>
+    <attendee membertype="U" memberid="500001184" name="Person 7" roledescription="Public" attendance="In attendance" representing="Flintshire County Council" keyposts="Prif Weithredwr Cyngor Sir y Fflint">
+    </attendee>
+    <attendee membertype="U" memberid="500001197" name="Person 8" roledescription="Public" attendance="Apologies" representing="Isle of Anglesey County Council">
+    </attendee>
+    <attendee membertype="U" memberid="1929" name="Person 9" roledescription="Officer" attendance="In attendance" keyposts="Chief Executive BUE">
+    </attendee>
+    <attendee membertype="U" memberid="2254" name="Person 10" roledescription="Public" attendance="In attendance" representing="Wrexham County Borough Council" keyposts="Wrexham Council Interim Chief Executive">
+    </attendee>
+    <attendee membertype="U" memberid="1913" name="Councillor Julie Fallon" roledescription="Committee Member" attendance="Apologies" representing="Conwy County Borough Council">
+    </attendee>
+  </attendees>
+</meeting>

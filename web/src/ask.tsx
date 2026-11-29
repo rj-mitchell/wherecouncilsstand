@@ -462,7 +462,7 @@ function App() {
         <h1>Council decisions, from the minutes</h1>
         <p className="lede">
           Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
-          England’s strategic authorities at their boards and scrutiny committees.
+          England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
         </p>
         <form className="ask-form" onSubmit={submit}>
           <label htmlFor="question" className="visually-hidden">

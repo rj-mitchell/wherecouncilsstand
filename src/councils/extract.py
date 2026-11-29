@@ -2,6 +2,10 @@
 
 Names are matched first to the members recorded at the meeting, then, because some councils' older attendance lists
 are incomplete, to anyone recorded at the council's meetings within a year either side.
+
+Minutes read by OCR from a scanned document (an item whose ``minutes_source`` is "scan") are held to a stricter rule
+(decision 40): a named vote is kept only where every name on it is a member's and any count the minutes print equals
+the names read. Anything else leaves the whole vote out: a misread name must not put a councillor on the wrong side.
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ from councils import store
 from councils.config import Settings
 from councils.parse import declarations, redact, votes
 from councils.parse.votes import Member
+from councils.sources.documents import SCAN
 
 # Roles in Modern.gov attendance lists that aren't elected councillors: staff, members of the public, guests, and
 # co-opted or independent members.
@@ -29,7 +34,9 @@ def _pool(attendance: list[dict]) -> tuple[dict[str, list[Member]], list[tuple]]
     present: dict[str, list[Member]] = defaultdict(list)
     everyone = []
     for a in attendance:
-        # no member id: an authority's appointed member who isn't a councillor, whose name isn't kept (decision 20)
+        # no member id: an authority's appointed member who isn't a councillor, whose name isn't kept (decision 20).
+        # A member type other than Modern.gov's for members: its types for other people, and "scan", a name read by
+        # OCR and found in no other record, which no vote is matched to (decision 40).
         if a["member_type"] not in ("", "U") or not is_councillor(a["role"]) or not a["member_id"]:
             continue
         m = Member(a["member_id"], a["name"], a["role"])
@@ -63,14 +70,23 @@ def run(settings: Settings, gss: str) -> dict:
             continue
         here = present.get(it["meeting_id"], [])
         members = None
+        scan = it.get("minutes_source") == SCAN     # read by OCR: read strictly, and kept under the stricter rule
         # A vote set out as a table is read from the table; the same names in the text have lost their columns.
         found = votes.parse_tables(json.loads(it["vote_tables"]), here) if it.get("vote_tables") else []
-        found = found or votes.parse(text, here)
+        found = found or votes.parse(text, here, strict=scan)
         if any(not v.member_id for v in found):
             members = members or _around(everyone, it["date"], here)
             matcher = votes.Matcher(members)
             found = [v if v.member_id else votes.Vote(v.block, v.side, v.name, matcher.match(v.name), v.outcome,
                                                        v.question, v.excerpt) for v in found]
+        if scan:
+            # Every name must be a member's, the whole of it ("Agalnst Dyer" is not Councillor Dyer): one that isn't
+            # leaves the whole vote out (decision 40). The counts the minutes print are checked as the vote is read.
+            known = {m.member_id: m for m in members or here}
+            unsure = {v.block for v in found
+                      if v.member_id not in known or not votes.written_as(v.name, known[v.member_id])}
+            dropped += len(unsure)
+            found = [v for v in found if v.block not in unsure]
         # The same member (or the same name) on two sides of one vote: a list was read from the wrong place, as when
         # the previous vote's abstentions start the passage, so leave the whole vote out (docs/PILOT.md).
         sides_by: dict[tuple[int, str], set[str]] = defaultdict(set)

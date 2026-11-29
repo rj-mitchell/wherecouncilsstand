@@ -288,3 +288,103 @@ Anything is possible
     assert docsite.representing_council(found["Mayor Chris Cooke"]) == "Middlesbrough Council"
     assert docsite.representing_council(found["Councillor Paul Rowling"]) == "Stockton-on-Tees Borough Council"
     assert docsite.representing_council("Mayor of Middlesbrough") == "Middlesbrough"
+
+
+# Councils that publish on their own websites (decision 41): who was there, from the council's list of members
+
+def _held(names: list[str], year: int = 2025, gss: str = "E07000210"):
+    from councils.reference import lists
+
+    key = lists.council_key(councils()[gss].name)
+    return lists.Lists({year: {key: [lists.Listed(n, "IND", "Independent / Other") for n in names]}})
+
+
+MEMBERS = ["Ann North", "Bill South", "Mary East", "Mark East", "Jane West", "Carl Hall"]
+MOLE_VALLEY = "E07000210"
+
+
+def test_a_councils_members_are_read_from_a_list_in_a_sentence_and_officers_are_never_stored():
+    text = ("MINUTES of the meeting of the COUNCIL held at the Town Hall on 14 October 2025\n\n"
+            "Present: Councillors A North (Chair), B South, Mary East, J West and C Hall\n\n"
+            "Officers: Pat Clerk (Chief Executive), Sam Hall (Monitoring Officer)\n\n"
+            "Apologies for absence: Councillor Mark East\n\n1. Declarations of interest\nNone.\n")
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS))
+    by = {name: (role, att) for name, role, att in got}
+    assert {n for n, (_, att) in by.items() if att == "Present"} == {
+        "Councillor Ann North", "Councillor Bill South", "Councillor Mary East", "Councillor Jane West",
+        "Councillor Carl Hall"}
+    assert by["Councillor Mark East"][1] == "Apologies"
+    assert not any("Clerk" in n or "Sam" in n for n in by)       # not the officers, though one shares a surname
+
+
+def test_a_councils_members_are_read_from_a_name_to_a_line_too():
+    text = ("Minutes of Full Council\n10 March 2026\n\nPRESENT\nCouncillor Ann North (Mayor)\nCouncillor Bill South\n"
+            "Cllr Jane West\nCouncillor Carl Hall\n\nIN ATTENDANCE\nJo Bloggs, Democratic Services Officer\n\n"
+            "APOLOGIES\nCouncillor Mary East\n\n1 MINUTES\nThe minutes were approved.\n")
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2026, 3, 10), _held(MEMBERS))
+    assert sorted(n for n, _, att in got if att == "Present") == [
+        "Councillor Ann North", "Councillor Bill South", "Councillor Carl Hall", "Councillor Jane West"]
+    assert [n for n, _, att in got if att == "Apologies"] == ["Councillor Mary East"]
+
+
+def test_two_members_one_name_could_be_are_left_out_and_without_a_list_no_one_is_stored():
+    text = "Present: Councillors M East, A North and B South\n\n1. Minutes\n"
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS))
+    assert sorted(n for n, _, _ in got) == ["Councillor Ann North", "Councillor Bill South"]   # which East isn't known
+    assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), None) == []
+    assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS, gss="E07000209")) == []
+
+
+def test_headings_printed_before_their_lists_still_give_the_members_present():
+    """Rossendale's council minutes, as they come out of the PDF: both headings, then the members, then the
+    officers. (The names here are made up.)"""
+    text = ("MINUTES OF:\n\nTHE COUNCIL OF THE BOROUGH\n\nDATE OF MEETING:\n\n8th July 2026\n\nPRESENT:\n\n"
+            "IN ATTENDANCE:\n\nThe Mayor Councillor North (in the Chair)\nCouncillors South (in part), M.East, "
+            "West and Hall.\n\nPat Clerk, Chief Executive / Head of Paid Service\nSam Hall, Director\n\n"
+            "1.\n\nAPOLOGIES FOR ABSENCE\nCouncillor Mark East.\n\n2.\n\nMINUTES\n")
+    got = {n: att for n, _, att in docsite.members_attending([text], MOLE_VALLEY, date(2026, 7, 8),
+                                                             _held(MEMBERS, year=2026))}
+    assert got == {"Councillor Ann North": "Present", "Councillor Bill South": "Present",
+                   "Councillor Jane West": "Present", "Councillor Carl Hall": "Present",
+                   "Councillor Mark East": "Apologies"}          # "M.East" could be either East: left out as present
+
+
+def test_a_mayor_named_in_brackets_and_initials_before_surnames_are_read():
+    """Nuneaton and Bedworth's layout: "Present", no colon, the mayor's name in brackets, then initials."""
+    text = ("COUNCIL\n\n1st July 2026\n\nThe ordinary meeting of the Council was held on Wednesday, 1st July 2026.\n\n"
+            "Present\n\nThe Mayor (Councillor C. Hall)\n\nCouncillors, A. North, B. South,\nJ. West and Mary East.\n\n"
+            "Apologies were received from Councillor Mark East.\n\n15 Minutes\n")
+    got = {n: att for n, _, att in docsite.members_attending([text], MOLE_VALLEY, date(2026, 7, 1),
+                                                             _held(MEMBERS, year=2026))}
+    assert [n for n, att in got.items() if att == "Present"] == [
+        "Councillor Carl Hall", "Councillor Ann North", "Councillor Bill South", "Councillor Jane West",
+        "Councillor Mary East"]
+
+
+def test_the_minutes_beside_papers_for_items_of_business_are_the_meetings_own():
+    """Jadu's meetings pages (Highland): "Download the Minutes" with no date, beside papers that are other
+    committees' minutes."""
+    d = date(2026, 9, 17)
+    own = Document("Download the Minutes", "https://x/download/meetings/id/87853/Download%2520the%2520Minutes")
+    papers = [Document("Item 18. Volume of Minutes", "https://x/download/meetings/id/87548/Item%252018"),
+              Document("Item 19. Minutes of Meetings not included in the Volume", "https://x/download/meetings/id/9")]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", [own] + papers), []) == [own]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", papers), []) == []      # not one of two papers
+    two = [own, Document("Download the Minutes of the special meeting", "https://x/download/meetings/id/2/Minutes")]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", two + papers), []) == []  # nor one of two undated
+
+
+def test_councils_read_from_their_own_meetings_pages_are_set_up():
+    """Decision 41: Highland, Hartlepool, Nuneaton and Bedworth, and Rossendale (Jadu's meetings pages), and East
+    Cambridgeshire (LocalGov Drupal's list of meetings, which writes its dates day first)."""
+    assert docsite.text_date("Full Council 15/10/2026") == date(2026, 10, 15)
+    assert docsite.text_date("Finance and Assets Committee 26/11/2026 26 November 2026 4:30 pm") == date(2026, 11, 26)
+    assert docsite.text_date("2025.09.26 - Executive Board") == date(2025, 9, 26)      # year first, as before
+    for gss, kinds in (("S12000017", ["council", "policy"]), ("E06000001", ["council", "policy", "policy"]),
+                       ("E07000219", ["council", "cabinet"]), ("E07000125", ["council", "cabinet"]),
+                       ("E07000009", ["council", "policy"])):
+        c = councils()[gss]
+        assert (c.system, c.modgov_status, c.is_authority) == ("docsite", "ok", False), gss
+        own = docsite.sites()[gss]
+        assert [committees.kind(x.title, gss) for x in own] == kinds
+        assert all(x.layout == "listing" and ("/meetings?" in x.pages[0] or "committees=" in x.pages[0]) for x in own)

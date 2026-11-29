@@ -14,6 +14,34 @@ import { KIND_LABEL, longDate, markNav, monthYear, number, partyColour, setTitle
 const LATEST = 25;
 const AUTHORITY = "strategic_authority";
 
+/** A council that is being replaced, and a new one that takes over from others (decision 39). */
+function Succession({ c }: { c: CouncilPage }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const list = (rows: { gss: string; name: string }[], join: string) =>
+    rows.map((s, i) => (
+      <span key={s.gss}>
+        {i > 0 && join}
+        <a href={`/councils/${encodeURIComponent(s.gss)}`}>{s.name}</a>
+      </span>
+    ));
+  return (
+    <>
+      {c.ends && c.ends.successors.length > 0 && (
+        <p>
+          This council {c.ends.on <= today ? "was replaced" : "is to be replaced"} on {longDate(c.ends.on)} by{" "}
+          {list(c.ends.successors, " and ")}. Its record stays here.
+        </p>
+      )}
+      {c.takes_over && c.takes_over.from.length > 0 && (
+        <p>
+          It {c.takes_over.on <= today ? "took over" : "takes over"} on {longDate(c.takes_over.on)} from{" "}
+          {list(c.takes_over.from, ", ")}.
+        </p>
+      )}
+    </>
+  );
+}
+
 /** "Part of: West Yorkshire Combined Authority" on a council's page. */
 function PartOf({ c }: { c: CouncilPage }) {
   const links = c.authorities || [];
@@ -193,6 +221,7 @@ const SOURCE: Record<string, string> = {
   "home council": "home council’s record",
   authority: "the authority’s record",
   "as elected": "as elected",
+  "Open Council Data": "as Open Council Data lists it",
 };
 
 /** A strategic authority's page (decisions 17 to 20). */
@@ -212,7 +241,13 @@ function Authority({ c }: { c: CouncilPage }) {
         {m.to ? ` (until ${longDate(m.to)})` : ""}
       </span>
     ));
-  const mayorSection = (
+  const noun = c.noun || "strategic authority";
+  const mayorSection = c.planned ? null : c.joint ? (
+    <>
+      <h2>Control</h2>
+      <p className="small">No single party controls it: its members are its councils’ leaders.</p>
+    </>
+  ) : (
     <>
       <h2>{mayors.length ? "Mayors" : "Mayor"}</h2>
       {mayors.length ? (
@@ -250,7 +285,10 @@ function Authority({ c }: { c: CouncilPage }) {
         <a href="/councils">All councils</a>
       </p>
       <h1>{c.name}</h1>
-      <p className="meta">Strategic authority, {regions}</p>
+      <p className="meta">
+        {noun.charAt(0).toUpperCase()}
+        {noun.slice(1)}, {regions}
+      </p>
       <p>
         {c.kind_name}
         {category}
@@ -261,8 +299,9 @@ function Authority({ c }: { c: CouncilPage }) {
       {!c.loaded ? (
         <>
           <p className="notice">
-            This strategic authority isn’t covered yet. {c.reasons.join(" ")} Strategic authorities are covered when
-            their minutes are published through a system the site can read and their site can be read.
+            This {noun} isn’t covered yet. {c.reasons.join(" ")}{" "}
+            {c.joint ? "Corporate joint committees" : "Strategic authorities"} are covered when their minutes are
+            published through a system the site can read and their site can be read.
           </p>
           {mayorSection}
           <Seats c={c} />
@@ -273,8 +312,11 @@ function Authority({ c }: { c: CouncilPage }) {
           <div className="split">
             <div>
               <p className="lede">
-                Board, and overview and scrutiny committee meetings from {monthYear(c.from)} to {monthYear(c.to)}, read
-                from the authority’s {c.site ? <a href={c.site}>own record</a> : "own record"}.
+                {c.joint
+                  ? "The committee’s own meetings, and its overview and scrutiny committee’s, from "
+                  : "Board, and overview and scrutiny committee meetings from "}
+                {monthYear(c.from)} to {monthYear(c.to)}, read from {c.joint ? "its" : "the authority’s"}{" "}
+                {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
               <p>
                 <a className="button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
@@ -283,15 +325,20 @@ function Authority({ c }: { c: CouncilPage }) {
               </p>
             </div>
             <dl className="facts panel">
-              <dt>Mayor</dt>
-              <dd>
-                {c.control?.mayor
-                  ? `${c.control.mayor} (${c.control.name.replace(/^Mayor: /, "")}), since ${longDate(c.control.since)}`
-                  : "No mayor, so no single party"}
-              </dd>
+              {!c.joint && (
+                <>
+                  <dt>Mayor</dt>
+                  <dd>
+                    {c.control?.mayor
+                      ? `${c.control.mayor} (${c.control.name.replace(/^Mayor: /, "")}), since ${longDate(c.control.since)}`
+                      : "No mayor, so no single party"}
+                  </dd>
+                </>
+              )}
               <dt>Meetings</dt>
               <dd>
-                {number(c.meetings)}: {number(c.board_meetings)} board, {number(c.scrutiny_meetings)} overview and
+                {number(c.meetings)}: {number(c.board_meetings)} {c.joint ? "of the committee" : "board"},{" "}
+                {number(c.scrutiny_meetings)} overview and
                 scrutiny{c.mayor_meetings ? `, ${number(c.mayor_meetings)} of the mayor’s decisions` : ""}
               </dd>
               <dt>Named votes</dt>
@@ -402,11 +449,13 @@ function Council({ c }: { c: CouncilPage }) {
         {c.type_name}, {c.region_name}
       </p>
       <PartOf c={c} />
+      <Succession c={c} />
       {!c.loaded ? (
         <>
           <p className="notice">
             This council isn’t covered yet. {c.reasons.join(" ")} Councils are covered when their minutes are published
-            through a system the site can read (Modern.gov, CMIS or CoINS) and their site can be read.
+            through a system the site can read (Modern.gov, CMIS or CoINS), or on pages of their own website it can
+            follow, and their site can be read.
           </p>
           {landlords}
           <Seats c={c} />
@@ -450,7 +499,8 @@ function Council({ c }: { c: CouncilPage }) {
                   <h2>Members by party</h2>
                   <p className="small">
                     The {number(c.seats.total)} councillors listed at the full council meeting of {longDate(c.seats.date)}, with
-                    their party as the council recorded it.
+                    their party as the council recorded it
+                    {c.party_from_lists ? " or, where its record gives none, as Open Council Data lists it for the year" : ""}.
                   </p>
                   <div className="seats-bar" role="img"
                     aria-label={c.seats.parties.map((p) => `${p.name} ${p.members}`).join(", ")}>

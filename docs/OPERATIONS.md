@@ -14,7 +14,10 @@ container: `docker compose run --rm -T app councils <command>`.
 
 ### The steps of a run
 
-For every loaded council, 20 at a time and one request at a time to each council's server:
+First, Open Council Data's yearly lists of councillors are fetched if a year isn't held, or the newest is over 30
+days old (decision 37, [`DATA.md`](DATA.md)): at most ten small files, from one site.
+
+Then, for every loaded council, 20 at a time and one request at a time to each council's server:
 
 1. The committee list is fetched again if the cached one is more than a week old. A new or renamed full council
    or cabinet is picked up by the rules in `committees.py`.
@@ -22,24 +25,31 @@ For every loaded council, 20 at a time and one request at a time to each council
 3. New meetings are fetched, and so are meetings from the last 120 days (`[modgov] refetch_days`), because minutes
    can change or be published late until they are approved at the next meeting. Older meetings come from the cache.
 4. Minutes published only as a document are read for meetings older than three weeks, where the council serves
-   documents.
-5. Named votes and declarations are read again for each council whose stored meetings changed.
-6. The search index is updated for each council that changed. Passages whose text is unchanged keep their vectors.
+   documents. A document that is a scan is read by OCR, once ("Scanned minutes", below).
+5. Attendance records with no party of their own are given the party Open Council Data lists for the year, where
+   its rule allows (decision 37).
+6. Named votes and declarations are read again for each council whose stored meetings changed.
+7. The search index is updated for each council that changed. Passages whose text is unchanged keep their vectors.
    New and changed passages are embedded for meaning search for up to `--embed-minutes` (60 on the server), and
    the rest on the next run. The new rows are merged into the indices, and index files superseded more than an
    hour ago are deleted. If nothing changed, the index isn't touched.
-7. Where MPs Stand's list of current MPs (`https://wherempsstand.com/api/people`) is fetched again, for the MPs
+8. Where MPs Stand's list of current MPs (`https://wherempsstand.com/api/people`) is fetched again, for the MPs
    whose seats overlap each council's page (decision 31), into `data/mps.json`. If that site can't be reached, or
    answers with something that isn't a list of MPs, or with fewer than half as many as the last copy, the last good
    copy is kept (or, before the first good fetch, the one kept with the code, `data_static/mps.json`). The pages
    read the new copy at once; nothing is asked of Where MPs Stand while a page is served.
-8. A summary is printed and appended to `data/updates.jsonl`. A run takes about 50 minutes:
+9. A summary is printed and appended to `data/updates.jsonl`. A run takes about 50 minutes:
 
    ```json
    {"finished": "2026-10-25T21:05:01", "minutes": 51.7, "councils": 214, "changed": 17, "new_meetings": 23,
     "failed": ["E07000072", "E07000076"], "robots": [], "passages_embedded": 9927, "still_to_embed": 0,
-    "index": "merged", "mps": {"mps": 650, "unmatched": []}, "needs_attention": false}
+    "index": "merged", "mps": {"mps": 650, "unmatched": []}, "lists": {"years": [2017, 2018, 2019, 2020, 2021,
+    2022, 2023, 2024, 2025, 2026]}, "needs_attention": false}
    ```
+
+   `"lists"` gives the years of Open Council Data's lists held (decision 37), and under `"failed"` any year that
+   couldn't be fetched, with the reason. A failed year doesn't make the run need attention: parties already filled
+   from the lists are worked out again from the copies held.
 
    `"mps"` gives how many MPs the list had and the seats overlapping a council that no MP on it sits for (a vacant
    seat, or a seat the two records name differently), or, if the list couldn't be had, `"error"` and the date of the
@@ -59,6 +69,7 @@ For every loaded council, 20 at a time and one request at a time to each council
 | A council relabels a party | Mapped by the rules in `parse/parties.py`, or listed by `scripts/party_labels.py` for a decision. Run `councils parties` after changing either. |
 | The vote parser improves | `councils parse` reads every council's stored minutes again (about two minutes), with no downloads. |
 | The site is busy while the run rewrites the store, one council at a time | The site keeps what it has made of each council (its page, its named votes and each vote's page) until that council's own files change, or the suppression list does, so a change to one council never makes the others' pages again. The list of councils is built again when any council changes, and while that happens requests are given the list as it was. The sitemaps are kept until the record or what is hidden changes, and so are the home page's latest named votes (or until the suppression list changes), which are made from each council's kept votes. Until 21 November 2026 every change threw away every council's pages, and on 20 November, with a slow rule in `parse/redact.py`, the site stopped answering during the run. |
+| Open Council Data can't be reached, or answers wrongly | Its yearly lists are kept as last fetched, so parties taken from them stay as they were; the summary's `"lists"` names the year that failed. |
 | Where MPs Stand can't be reached, or answers wrongly | Its list of MPs is kept as last fetched, so the MPs on councils' pages stay as they were; the summary's `"mps"` says why. |
 
 Nothing is ever deleted because a server didn't answer.
@@ -105,6 +116,8 @@ copy is over two days old or the last off-site copy failed.
   `scripts/mp_links.py` ([`DATA.md`](DATA.md)).
 - A council's meetings suddenly drop to zero. Its committees have probably been renamed. Look at its committee
   list (`zcat /data/raw/modgov/<GSS>/committees.xml.gz`) and add the new titles to `data_static/committees.csv`.
+- "OCR is not available" in the log. The image has lost Tesseract, or its language data: scanned minutes are not
+  read, and nothing else is affected ("Scanned minutes", below).
 
 ### Adding councils
 
@@ -120,7 +133,108 @@ systemctl start councils-update.service
 Each line of `/tmp/load.jsonl` should have `"error": ""`; run a council that failed again with `councils ingest
 <GSS>`. A site that refuses (403, a bot check) is left for a letter ([`outreach/`](../outreach/)), never worked
 around. Load strategic authorities after their constituent councils, because their members' parties come from
-those councils' records; `--type strategic_authority` loads them all.
+those councils' records; `--type strategic_authority` loads them all, Wales's corporate joint committees among them
+(decision 38). Run `councils lists` first if the data folder has none of Open Council Data's lists yet: a joint
+committee's member is named only where a list, or their council's record, shows they are a councillor.
+
+### Why meetings have no minutes
+
+A council is rated "Partial" on the councils page when under 70% of its meetings have minutes text. `councils gaps`
+says why, council by council, so that the maintainer can see where work would gain the most. It reads only the store
+and the cache in the data folder, and asks nothing of any council's site:
+
+```bash
+docker compose run --rm -T app councils gaps > /tmp/gaps.jsonl      # every loaded council
+docker compose run --rm -T app councils gaps E08000025 "Essex County Council"
+```
+
+It prints one JSON line for each council and a last line of totals, the councils with the most meetings to gain
+first (the figures here are made up):
+
+```json
+{"gss": "E08000025", "name": "Birmingham City Council", "meetings": 412, "without_minutes": 131, "not_yet": 6,
+ "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122, "recorded": true}
+```
+
+Each stored meeting with no minutes text is counted under one cause:
+
+| Cause | What it means |
+|---|---|
+| `not_yet` | The meeting is newer than 120 days (`[modgov] refetch_days`), so its minutes may not be approved yet. The update reads them when they come |
+| `cancelled` | Its stored status says it was cancelled or postponed, so there are no minutes to find |
+| `refused` | A minutes document was found for it, but the site refused to serve documents to the crawler. A letter is the remedy ([`outreach/`](../outreach/)), never a way round |
+| `scanned` | Its minutes document was fetched and held under 200 characters of text: a scanned image, which is not read (there is no OCR) |
+| `no_document` | No minutes document was found for it, on its own page or on a later agenda. The minutes may be published elsewhere on the site, or under a title the reader doesn't know |
+| `unknown` | The store and the cache can't tell: a request for the document failed, or it wasn't a PDF |
+
+`to_gain` adds up the last four: `not_yet` comes by itself and `cancelled` never will.
+
+The last four causes are recorded with each meeting when its council is loaded or updated (`minutes_gap` in the
+meetings table), from 29 November 2026. A council stored before then has `"recorded": false`. For those, a
+Modern.gov council's `no_document` and `scanned` are worked out again from the stored agendas and the cached
+documents. A document that was found and isn't in the cache counts as `unknown`, because nothing kept says whether
+it was refused, and so does every such meeting of a council on CMIS, CoINS or its own website. The totals line then
+lists those councils (`not_recorded`) with a note. The next update records the cause for every council. That one
+night every council's stored meetings change, so every council is indexed again, as `councils index` does.
+
+### Surveying councils with no meetings system
+
+Thirty-four councils in `data_static/councils.csv` have the status `none` (29 November 2026): no meetings system the
+site can read was found for them, and most publish their minutes as documents on their own websites.
+`scripts/survey_sites.py` looks at each one's website to learn what a reader for it would need: the page that lists
+its meetings, the site's software, the page's layout as `sources/docsite.py` reads layouts (`sections`, `listing` or
+`other`), how many links on it look like minutes, and whether one minutes document has text or is a scan. A link to
+a meetings system the registry missed (Modern.gov, CMIS, CoINS or Public Minutes) is the most useful thing it can
+find, and is in the `meetings_system` columns.
+
+It is run once, from the server, because many councils' sites answer the server and refuse other networks. The
+image doesn't hold the scripts, so their folder is given to the container. It takes a few minutes:
+
+```bash
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/survey_sites.py --out - > /tmp/own-websites-survey.csv
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/survey_sites.py E07000032 S12000041 --out -      # only the councils named, by GSS code
+```
+
+A line for each council is printed as it finishes, and the CSV has one row per council, with a `notes` column and
+the date of the run (`surveyed`). Copy the file into the repository as `docs/research/own-websites-survey.csv` and
+commit it.
+
+The survey asks at most six things of a council (its home page, up to four pages further in, and one minutes
+document) and reads its robots.txt once. It makes its requests as the readers do: with the crawler's own user agent,
+one at a time to a site, at least a second apart, and longer where robots.txt asks. A site that answers 401, 403 or
+429, or with a bot check's page, is not asked again: its row's `status` is `refused`, with what was found before.
+Such a council is a matter for a letter ([`outreach/`](../outreach/)). The other statuses are `ok`, `unreachable`,
+`robots` (only with `[robots] obey` on), `no website` and `error`. Nothing written carries an IP address: anything
+shaped like one is taken out of every row and every line printed, because a refusal's page can quote the address it
+refused.
+
+### Scanned minutes
+
+Minutes published only as scanned images are read by OCR (decision 40; [`DATA.md`](DATA.md), "Scanned minutes").
+What the maintainer needs to know:
+
+- **The image.** The Docker image has the Tesseract program with English and Welsh language data (`Dockerfile`).
+  To check it: `docker compose run --rm -T app tesseract --list-langs` lists `eng` and `cym`. Outside the image
+  (a developer's machine) OCR is used if `tesseract` is installed and skipped if it isn't.
+- **The first runs.** The scanned documents skipped until now are already in the cache of councils' responses, so
+  they are read by the nightly updates that follow the change, with no new requests to councils. OCR takes a few
+  seconds a page and one document is read at a time, so an update reads at most 1,500 pages
+  (`[documents] ocr_max_pages_a_run`) and leaves the rest for the next night. Expect the first updates to run
+  longer, perhaps by an hour or two (it has not been timed on the server yet), and to say in the log "left for the
+  next run". Each council whose minutes gain text is indexed and embedded again, as after any change.
+- **The cache.** Each document's text is kept in `/data/raw/ocr`, a few kilobytes a document, so it is read once.
+  Deleting that folder (`rm -rf /data/raw/ocr`) makes every scanned document be read again, over the next runs.
+- **The settings.** `[documents]` in `config/settings.toml`, or `/data/settings.local.toml` on the server.
+  `ocr = false` switches OCR off: scanned documents are no longer read, and the text already read from them leaves
+  the record as each council is next updated (the cache is kept, so switching it on again costs no reading).
+  `ocr_max_pages` is the longest document read (80 pages). `ocr_max_pages_a_run` is the most pages a run reads (0
+  for no limit). `ocr_languages` is the language data to read with (`"eng"`; `"eng+cym"` reads Welsh as well, more
+  slowly, and each document is then read again).
+- **A vote from a scan that is wrong.** Report it as any other ("Reports and the corrections log"), and hide the
+  vote meanwhile ("Hiding a page"). The rule keeps a vote only where every name matches a member and the printed
+  counts agree, so a mistake means a layout the rule doesn't yet cover: it belongs in `tests/test_ocr.py`.
 
 ### Disk space
 
@@ -145,8 +259,10 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 |---|---|
 | `councils update [councils]` | The nightly update, for every loaded council or the ones named |
 | `councils load` | Load councils not yet in the store (`--resume` carries on a first load) |
+| `councils gaps [councils]` | Why stored meetings have no minutes text, council by council, from the store and the cache alone ("Why meetings have no minutes", above) |
 | `councils parse` | Read votes and declarations again from stored minutes (after parser changes) |
-| `councils parties` | Map stored party labels again (after `parse/parties.py` or `data_static/parties.csv` change) |
+| `councils parties` | Map stored party labels again (after `parse/parties.py` or `data_static/parties.csv` change), and fill parties from Open Council Data's lists again |
+| `councils lists` | Fetch Open Council Data's yearly lists not yet held (the nightly update does this itself) |
 | `councils index` | Rebuild the search index for all councils, keeping the vectors of unchanged passages. Waits for the server's update lock |
 | `councils embed` | Embed passages not yet embedded (`--again` after a change of embedding model). Waits for the server's update lock, as `councils index` does |
 | `councils optimize` | Compact the search index and delete superseded files |
@@ -428,6 +544,21 @@ page (`2026-W46.md`) and as JSON:
 docker compose run --rm -T app cat /data/reports/2026-W46.md
 docker compose run --rm -T app councils weekly-report --week 2026-W45      # write an earlier week's again
 ```
+
+The report ends with the site's coverage, as the councils page rates it on the day the report is written: how many
+bodies' records are read fully, partly and not yet (councils and strategic authorities together, and each alone),
+and the bodies whose rating has changed since the report before, each with its old and new rating and its reasons
+now. The command's last line gives the totals (the figures here are made up):
+
+```
+Coverage: 251 bodies read fully, 38 partly, 113 not yet; 2 ratings changed since 2026-W47.
+```
+
+Each report's JSON keeps every body's rating under `coverage`, which is what the next report compares with, and it is
+deleted with the report after 13 months. The ratings are the day's, not the week's. So an earlier week written again
+with `--week` keeps the coverage it had, and a report first written before 29 November 2026 says that none was
+recorded. A change of rating never makes the report fail. To see why a body is rated "Partial" for its minutes, run
+`councils gaps` ("Why meetings have no minutes", above).
 
 Alert thresholds are in `[alerts]` in `config/settings.toml` and start empty, so nothing alerts on a guessed
 number. The first weekly reports propose thresholds from their figures. Once there are a few weeks of figures, set

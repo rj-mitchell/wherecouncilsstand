@@ -71,6 +71,12 @@ LETTERS: dict[str, tuple[str, str, bool]] = {
     "E07000106": ("democracy@canterbury.gov.uk", "Democratic Services team", False),
     # behind the "email the democratic services team" link on warrington.gov.uk/committees
     "E06000007": ("democraticservices@warrington.gov.uk", "Democratic Services team", False),
+    # Third batch, 29 November 2026: the two councils still refusing the server that had no letter.
+    # Surrey's is on surreycc.gov.uk's page on asking questions at cabinet and committee meetings. Southampton's is
+    # as a search engine shows its committee pages: the site's bot check refused the pages themselves, so confirm
+    # it before sending.
+    "E10000030": ("democraticservices@surreycc.gov.uk", "Democratic Services team", False),
+    "E06000045": ("democratic.services@southampton.gov.uk", "Democratic Services team", False),
 }
 
 # Councils that publish only named officers' addresses: written to by name (gss: address(es), greeting, why them)
@@ -85,6 +91,14 @@ NAMED: dict[str, tuple[str, str, str]] = {
 # Councils that publish no email address: a letter for post (gss: the address, one line to a line)
 POST: dict[str, str] = {
     "W06000001": "Democratic Services\nIsle of Anglesey County Council\nCouncil Offices\nLlangefni\nLL77 7TW",
+}
+
+# A further paragraph for one council (gss: text), after the request
+ALSO: dict[str, str] = {
+    # East Surrey's shadow council meets on Surrey's site (the Surrey hub's list of its meetings, 29 November 2026)
+    "E10000030": "Your site also publishes the meetings of the East Surrey Shadow Authority. With your agreement we "
+                 "would read its full meetings in the same way, so that the new council's record begins with its "
+                 "first meeting.\n",
 }
 
 SCOTLAND_NI = ("scotland", "northern_ireland")
@@ -157,6 +171,8 @@ def letter(row: dict, address: str, greeting: str, passed_on: bool, why_you: str
             "would still be kept out):\n\n"
             "   User-agent: WhereCouncilsStand\n   Allow: /\n\n"
             "2. or reply to confirm you are content for us to read the public meeting pages and published minutes.\n")
+    if row["gss"] in ALSO:
+        parts.append(ALSO[row["gss"]])
     if modgov:
         reading = ("- Only what is public: Modern.gov's web service for the committees, meetings, attendance and "
                    f"minutes of {main}, and minutes published as documents.\n"

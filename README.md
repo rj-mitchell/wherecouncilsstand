@@ -17,9 +17,10 @@ Association, Civica or Northgate.
 
 ## Features
 
-- Lists every principal council in the UK and England's 20 strategic authorities, and reads the meetings of those
-  whose minutes are published through Modern.gov, CMIS or CoINS, or (for four strategic authorities) on their own
-  websites. Coverage starts in May 2018, and the data is brought up to date every night.
+- Lists every principal council in the UK, England's 20 strategic authorities and Wales's four corporate joint
+  committees, and reads the meetings of those whose minutes are published through Modern.gov, CMIS or CoINS, or
+  (for four strategic authorities and five councils) on their own websites. Coverage starts in May 2018, and the
+  data is brought up to date every night.
 - Reads attendance with each member's party on the date, named votes and declarations of interest from the minutes.
   Names of people who aren't councillors are removed before anything is indexed or shown.
 - Answers questions with streamed briefings written by an AI model from the minutes found, with every citation and
@@ -48,7 +49,9 @@ Where They Stand sites share.
 
 ## Quick start
 
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end.
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end. Reading scanned
+minutes also needs the [Tesseract](https://github.com/tesseract-ocr/tesseract) program; without it everything else
+works, and scanned documents are skipped.
 
 To run the website on a small made-up record of three councils and a strategic authority:
 
@@ -110,7 +113,9 @@ Stand.
 - Meetings, minutes, attendance and votes: each council's own meetings site. Minutes remain each council's
   copyright and are shown only as cited extracts linking to the council's record
   ([decision 10](docs/DECISIONS.md#10-reuse)).
-- Party labels: Open Council Data's lists of councillors (public domain), used to interpret councils' own codes.
+- Party labels: Open Council Data's lists of councillors (public domain), used to interpret councils' own codes
+  and, where a council's record gives no party, as the party for the year
+  ([decision 37](docs/DECISIONS.md#37-party-from-open-council-data-where-the-record-gives-none)).
 - Westminster constituencies overlapping each council: the ONS's "Ward to Westminster Parliamentary Constituency to
   Local Authority District to Upper Tier Local Authority (July 2024) Lookup in the UK". Source: Office for National
   Statistics licensed under the Open Government Licence v.3.0. The ONS asks lookups to carry that statement only (no

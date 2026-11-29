@@ -126,5 +126,6 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         "minutes_document": "",
         "attendees": len(attendance),
         "url": f"{base}/ieListDocuments.aspx?CId={ctx.committee_id}&MId={mid}",
+        "minutes_gap": "",      # set where its minutes are looked for as a document (ingest.py)
     }
     return meeting, items, attendance

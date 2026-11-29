@@ -71,13 +71,57 @@ function Authorities({ rows }: { rows: CouncilRow[] }) {
   );
 }
 
+/** Wales's corporate joint committees (decision 38): listed after the strategic authorities, under their own name. */
+function JointCommittees({ rows }: { rows: CouncilRow[] }) {
+  const covered = rows.filter((r) => r.loaded).length;
+  return (
+    <>
+      <h2 id="joint-committees">
+        Corporate joint committees ({number(covered)} of {number(rows.length)} covered)
+      </h2>
+      <p>
+        Wales’s four corporate joint committees: the committees themselves, and their overview and scrutiny committees.
+        Their members are their councils’ leaders, and no single party controls one.
+      </p>
+      <div className="table-wrap">
+        <table className="stack-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Corporate joint committee</th>
+              <th scope="col" role="columnheader" className="num wide-only">Meetings</th>
+              <th scope="col" role="columnheader" className="num">Named votes</th>
+              <th scope="col" role="columnheader">Coverage</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {rows.map((r) => (
+              <tr key={r.gss} role="row">
+                <th scope="row" role="rowheader">
+                  <a href={`/councils/${encodeURIComponent(r.gss)}`}>{r.name}</a>
+                </th>
+                <td role="cell" className="num wide-only">{r.loaded ? number(r.meetings) : "–"}</td>
+                <td role="cell" className="num" data-label="Named votes">{r.loaded ? number(r.named_votes) : "–"}</td>
+                <td role="cell" data-label="Coverage">
+                  <CoverageCell r={r} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 function App({ all }: { all: CouncilRow[] }) {
   const [q, setQ] = useState("");
   const [nation, setNation] = useState("");
   const [control, setControl] = useState("");
   const [coverage, setCoverage] = useState("");
   const rows = useMemo(() => all.filter((r) => r.type !== AUTHORITY), [all]);
-  const authorities = useMemo(() => all.filter((r) => r.type === AUTHORITY), [all]);
+  const authorities = useMemo(() => all.filter((r) => r.type === AUTHORITY && !r.joint && !r.planned), [all]);
+  const planned = useMemo(() => all.filter((r) => r.planned), [all]);
+  const joint = useMemo(() => all.filter((r) => r.joint), [all]);
   const controls = useMemo(
     () => [...new Set(rows.filter((r) => r.control).map((r) => r.control!.name))].sort(),
     [rows],
@@ -94,8 +138,8 @@ function App({ all }: { all: CouncilRow[] }) {
       <h1>Councils</h1>
       <p className="lede">
         {number(rows.filter((r) => r.loaded).length)} of the {number(rows.length)} principal councils in the UK are
-        covered: those whose minutes are published through a system we can read (Modern.gov, CMIS or CoINS). Coverage
-        starts in May 2018.
+        covered: those whose minutes are published through a system we can read (Modern.gov, CMIS or CoINS), or on
+        pages of their own website we can follow. Coverage starts in May 2018.
       </p>
       <p>
         Coverage: {(["full", "partial", "not_yet"] as const).map((k, i) => (
@@ -109,7 +153,14 @@ function App({ all }: { all: CouncilRow[] }) {
         {authorities.length > 0 && (
           <>
             {" "}
-            England’s <a href="#strategic-authorities">strategic authorities</a> are listed after the councils.
+            England’s <a href="#strategic-authorities">strategic authorities</a>
+            {joint.length > 0 ? (
+              <>
+                {" "}
+                and Wales’s <a href="#joint-committees">corporate joint committees</a>
+              </>
+            ) : null}{" "}
+            are listed after the councils.
           </>
         )}
       </p>
@@ -213,6 +264,19 @@ function App({ all }: { all: CouncilRow[] }) {
         </>
       )}
       {authorities.length > 0 && <Authorities rows={authorities} />}
+      {planned.length > 0 && (
+        <>
+          <h3>Agreed, not yet created</h3>
+          <ul>
+            {planned.map((r) => (
+              <li key={r.gss}>
+                <a href={`/councils/${encodeURIComponent(r.gss)}`}>{r.name}</a>: {r.reasons.join(" ")}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {joint.length > 0 && <JointCommittees rows={joint} />}
     </>
   );
 }

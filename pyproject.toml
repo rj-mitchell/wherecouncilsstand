@@ -14,6 +14,8 @@ dependencies = [
     "pdfminer-six>=20240706",
     "pyarrow>=17",
     "pydantic>=2.8",
+    "pypdfium2>=4.30",
+    "pytesseract>=0.3.13",
     "typer>=0.12",
     "uvicorn[standard]>=0.30",
     # The Where They Stand sites' shared package, as the wheel of its release, by its address (its docs/adr/0006):

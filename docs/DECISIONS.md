@@ -557,3 +557,138 @@ now and off, as on Where Landlords Stand (its decision 20), so the site is what 
   `family/front-door-measurement.patch` (and Where MPs Stand's own measurement work), used for each domain in
   `MEASURED_SITES`; `wherecouncilsstand.com` joins that list only when the owner turns this site on
   (`docs/DEPLOY.md`, "Measurement").
+
+## 37. Party from Open Council Data, where the record gives none
+
+Decided 29 November 2026 (the charity's plan of that day, `plans/2026-11-29-councils-coverage-plan.md`, draft A).
+Where a body's own record gives no party for a councillor at a meeting, the party is taken from Open Council Data's
+yearly lists of councillors. The body's own record is always used where it gives one.
+
+- **The rule.** Each list is made after its year's May elections, so it stands for the council year that begins
+  then. A party from the lists is used only where the list for the meeting's council year and the list for the next
+  agree. A councillor on only one of the two (elected at a by-election during the year, or gone by the next May)
+  takes that list's party. A meeting in the newest year takes the newest list's. Where the two lists differ, the
+  party is left blank, never guessed.
+- **What counts as no party.** An attendance record with no party label at all. A label the rules can't read is
+  still the council's own record, and is left for `scripts/party_labels.py`.
+- **How it is shown.** `party_source` is "Open Council Data", and the label is the party's name as the list gives
+  it. The council's page, each of its named votes and its line on the councils page say that parties are as Open
+  Council Data lists them for the year. A council whose parties come mostly from the lists can be rated as fully
+  read.
+- **Independents.** The lists give "Independent / Other" for independents and for groups that aren't registered
+  parties, so both are recorded as Independent. Named local parties keep their names (decision 8).
+- **Party in control** is read as for every other council, from full council's attendance (decision 12).
+- **A strategic authority's member** whose home council isn't loaded, and whose party the authority doesn't record,
+  takes the party the lists give at their home council (decision 20's order: the home council's record, the
+  authority's, then the lists).
+
+Reason: these councils' minutes name who was present and how they voted, and without a party the site can't group
+that evidence as it does everywhere else. A yearly list is right for nearly every councillor, and the rule of
+agreement leaves out those who changed party in the year. The limit is that a list is the party for the year, not
+the day: a councillor who changed party between the May elections and the day the list was made is shown with the
+new party for the weeks before the change. The methodology page says so.
+
+## 38. Wales's corporate joint committees
+
+Decided 29 November 2026 (the charity's plan of that day, draft B). Wales's four corporate joint committees (North
+Wales, Mid Wales, South West Wales and South East Wales), set up from 1 April 2021 under the Local Government and
+Elections (Wales) Act 2021, are covered. They are the nearest Welsh equivalent to a strategic authority, so they are
+listed after the strategic authorities and read as one on a council's site is, and the site calls each a corporate
+joint committee, never a strategic authority.
+
+- **Meetings**: the committee itself and its overview and scrutiny committee, from its first meeting, each named
+  in `data_static/committees.csv`. Not its sub-committees for planning, transport, economic well-being, governance
+  and audit or standards, nor the growth deal boards that sit beside it.
+- **Where they are read**: on a host council's Modern.gov site (Gwynedd's, Powys's and Neath Port Talbot's). South
+  East Wales's own meetings aren't on a council's site, so only its joint overview and scrutiny committee is read,
+  from Rhondda Cynon Taf's, and its page says so.
+- **Control** is "no single party" (`CJC:NONE`): its members are its councils' leaders. In briefings its evidence
+  is grouped as "Wales's corporate joint committees", apart from councils and from strategic authorities.
+- **Members** are named and given a party as decision 20 says, with one stricter rule. The host sites list chief
+  executives among the members, with the council they work for. So a member is named only with a councillor's
+  title, or a party on the site, or where their home council's stored record or Open Council Data's list for the
+  year (decision 37) has them as a councillor. Anyone else, a national park authority's member among them, is
+  counted and not named, and their name is removed from the minutes.
+- **Keys**: no ONS code was found for them, so each has a provisional key (`SA-CJC-NORTH-WALES` and so on), shown
+  as provisional on its page.
+- Where minutes are published in Welsh and English, the English text is read.
+
+Reason: a user organisation asked for the strategic authorities because decisions are moving to them from councils;
+in Wales those decisions (strategic planning, regional transport, economic well-being) sit with these committees.
+
+## 39. Coming and abolished bodies
+
+Decided 29 November 2026 (the charity's plan of that day, draft C). A strategic authority or council that has been
+agreed but not yet created is listed with its expected date and the reason it isn't read, and is read from its first
+meeting. An area still in talks isn't listed. A council that is abolished keeps its pages and its record, marked
+with the date, and links to its successors, which link back. A council designated a single foundation strategic
+authority shows the designation on its own page.
+
+Built so far (29 November 2026):
+
+- The two strategic authorities agreed but not created, Greater Essex, and Norfolk and Suffolk, are in
+  `strategic_authorities.csv` with the category "agreed" and the reason. Each has a page; neither is counted among
+  England's 20, and no council's page says it is part of one until it is created.
+- East Surrey Council and West Surrey Council, shadow councils since May 2026 that take over on 1 April 2027, are
+  listed (`councils_extra.csv`). West Surrey's full meetings are read now, from Guildford's meetings site; East
+  Surrey's are on Surrey County Council's, which refuses the server, so it waits for Surrey's answer.
+- Surrey County Council and its eleven districts each say on their page that they are to be replaced, on what day
+  and by which council, and the new councils say what they take over from (`successions.csv`). After the day, the
+  wording changes and the record stays.
+
+Still to build: the single foundation designation, and reading a body's meetings from more than one site (the
+shadow executives are on other councils' sites).
+
+## 40. Scanned minutes
+
+Decided 29 November 2026: minutes published only as scanned images are read by OCR. Text read this way is marked on
+the page as read from a scanned document. A named vote is kept from it only where every name matches a member and any
+count the minutes print matches the names read. Reason: a misread name must not put a councillor on the wrong side of
+a vote.
+
+How it is done:
+
+- **Reading.** A minutes document that gives under 200 characters of text of its own is drawn page by page and read
+  by Tesseract (`sources/documents.py`), by every reader: Modern.gov, CMIS, CoINS and the authorities' own websites.
+  A document with text of its own is never sent to OCR. `[documents] ocr` in `config/settings.toml` switches it off,
+  `ocr_max_pages` (80) is the longest document read, and `ocr_max_pages_a_run` (1,500) the most pages one run reads.
+  Each document's text is kept in `data/raw/ocr` under the hash of its content, so a document is read once. Without
+  Tesseract a scanned document is not read, as before, and nothing else changes.
+- **The mark.** Items read this way have `minutes_source` "scan" in the store. A named vote's page, and a passage
+  among a briefing's sources, then say "Read from a scanned document", in the page the server writes as in the app.
+  The mark is given only where it is true, so every other page is as it was.
+- **Named votes.** From an item marked "scan", a vote is read strictly (`parse/votes.py`, `strict`) and kept only
+  whole (`extract.py`). It is left out if any name matches no member, or is not wholly a member's ("Agalnst Dyer" is
+  not Councillor Dyer); if a count the minutes print for a side differs from the names read for it, wherever the
+  count is printed; if words in a list of names were not read as a name; or if unread words lie between one side's
+  list and the next, as when a letter misread in "Against" loses that side. Text from the web service or from a
+  document with text of its own is read as it always was (decision 15).
+- **Members.** A name read by OCR never makes a member for a vote's names to match. Where a reader takes the
+  attendance from the minutes themselves, a name from a scan that is in no other record is left out (CMIS, CoINS) or
+  kept and marked (`member_type` "scan": an authority's own website, where decision 20 needs the names).
+- **What it cannot do.** OCR misreads letters. A passage read from a scan may have a wrong word in it, which is why
+  the page says how it was read. A name misread as another member's own name cannot be told from the right one,
+  unless that member is also on another side of the vote (the vote is then left out, as always). And where the
+  minutes print no counts, the site cannot tell when a scan has lost a side's heading altogether, not merely misread
+  it: that side's names are then read with the list before it. Both are rare, and the rule does not remove them.
+
+## 41. Councils that publish minutes on their own websites
+
+Decided 29 November 2026 (the charity's plan of that day, draft E). It amends decision 2: coverage gains councils
+whose minutes are published as documents on their own websites, read by `sources/docsite.py`, as four strategic
+authorities already are, and councils on Public Minutes when there is a reader for it.
+
+- **Order.** Councils due to be abolished come first, because their records are at risk; then councils that share
+  a layout, the largest group first; then by name. The methodology page states it.
+- **Who was there.** These minutes give no list of members the site can trust to be only councillors, so each name
+  in the list at the top of the minutes is kept only where Open Council Data's list of the council's members for
+  the year has it (decision 37), under the name that list gives. Officers and others named in the list are never
+  stored, and with no list held for a council nothing is stored for it: who is a councillor is never guessed
+  (decision 9).
+- **Party** comes from the same lists, by decision 37's rule, and the council's page says so.
+- **The first five** (29 November 2026) are the councils on Jadu's meetings pages, Highland, Hartlepool, Nuneaton
+  and Bedworth, and Rossendale, and East Cambridgeshire, whose list of meetings is laid out as Cumbria's is.
+
+Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
+for each committee brings them in without a reader for each council.
+

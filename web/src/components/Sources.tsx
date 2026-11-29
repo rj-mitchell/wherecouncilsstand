@@ -2,7 +2,7 @@
  * A group's heading names the councils' control; each source gives the people its passage is about with their own
  * party, so that no one's point reads as the controlling party's (decision 27). */
 import type { SourceCard } from "../api";
-import { KIND_LABEL, longDate } from "../format";
+import { KIND_LABEL, SCANNED_PASSAGE, longDate } from "../format";
 
 export function Sources({ sources }: { sources: SourceCard[] }) {
   if (!sources.length) return null;
@@ -40,6 +40,7 @@ export function Sources({ sources }: { sources: SourceCard[] }) {
                   {s.named && s.named.length > 0 && (
                     <p className="small named">People in this passage, with their party on the date: {s.named.join("; ")}.</p>
                   )}
+                  {s.scanned && <p className="small scanned">{SCANNED_PASSAGE}</p>}
                   <details>
                     <summary>The passage</summary>
                     <blockquote>{s.text}</blockquote>

@@ -230,12 +230,14 @@ class Client:
                 out.append(MeetingRef(int(mid), committee_id, d, _t(m, "meetingstatus")))
         return out
 
+    def has_document(self, url: str) -> bool:
+        """Whether the document is already held, so reading it asks nothing of the site."""
+        return document_path(self.cache, url).exists()
+
     def document(self, url: str) -> bytes | None:
         """A document (usually a PDF) linked from a meeting, cached by its Modern.gov id; None if the site refuses
         to serve documents to automated requests (many do, behind a browser check)."""
-        doc_id = re.search(r"ID=(\d+)", url) or re.search(r"/s(\d+)/", url)
-        name = doc_id.group(1) if doc_id else re.sub(r"\W+", "_", url)[-80:]
-        path = self.cache / "documents" / f"{name}.pdf"
+        path = document_path(self.cache, url)
         if path.exists():
             return path.read_bytes()
         if robots.check(url, self.user_agent) != "allowed":
@@ -297,6 +299,13 @@ def probe(settings: Settings, council: str, base_url: str) -> tuple[str, int]:
     if r.status_code in (502, 504, 520, 521, 522, 523, 524):
         return "unreachable", r.status_code           # a proxy (Cloudflare) couldn't reach the site
     return "none", r.status_code
+
+
+def document_path(cache: Path, url: str) -> Path:
+    """Where a document is cached in a council's cache folder (``raw/modgov/<council>``): by its Modern.gov id."""
+    doc_id = re.search(r"ID=(\d+)", url) or re.search(r"/s(\d+)/", url)
+    name = doc_id.group(1) if doc_id else re.sub(r"\W+", "_", url)[-80:]
+    return cache / "documents" / f"{name}.pdf"
 
 
 def cached_path(plain: Path) -> Path | None:

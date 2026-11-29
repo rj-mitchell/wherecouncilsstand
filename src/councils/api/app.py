@@ -416,6 +416,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         return {
             "councils": totals.get("councils", 0), "loaded": totals.get("loaded", 0),
             "authorities": totals.get("authorities", 0), "authorities_loaded": totals.get("authorities_loaded", 0),
+            **({"joint_committees": totals["joint_committees"],
+                "joint_committees_loaded": totals.get("joint_committees_loaded", 0)}
+               if totals.get("joint_committees") else {}),
             "meetings": totals.get("meetings", 0), "named_votes": totals.get("named_votes", 0),
             "start": settings.start_date.isoformat(), "latest_meeting": totals.get("to"),
             "last_update": {"finished": last.get("finished"), "councils": last.get("councils"),

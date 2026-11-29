@@ -271,7 +271,7 @@ export function planChips(plan: Plan, regions: Record<string, string> = {}, type
   else if (f.date_to) out.push(`May 2018 to ${longDate(f.date_to)}`);
   else out.push("since May 2018");
   const control = (f.control || []).map((c) => c === "NOC" ? "no overall control" : c.startsWith("MAYOR:")
-    ? `a ${PARTY[c.slice(6)] || c.slice(6)} mayor` : c === "SA:NONE" ? "no mayor" : `${PARTY[c] || c.replace(/^LOCAL:/, "")} control`);
+    ? `a ${PARTY[c.slice(6)] || c.slice(6)} mayor` : c === "SA:NONE" ? "no mayor" : c === "CJC:NONE" ? "no single party" : `${PARTY[c] || c.replace(/^LOCAL:/, "")} control`);
   if (control.length) out.push(`Under ${listed(control)}`);
   for (const p of f.parties || []) out.push(`Naming ${PARTY[p] || p} councillors`);
   if (!control.length && !(f.parties || []).length) out.push("all parties");

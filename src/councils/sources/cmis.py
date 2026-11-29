@@ -882,22 +882,27 @@ def meeting_rows(gss: str, council: str, committee: CommitteeRef, kind: str, ref
         "minutes_document": "",
         "attendees": len(attendance),
         "url": ref.url,
+        "minutes_gap": "",      # set where its minutes are looked for as a document (_read_minutes)
         "_documents": all_documents(page),
     }
     return meeting, items, attendance
 
 
-def _whole(meeting: dict, text: str, url: str) -> dict:
+def _whole(meeting: dict, text: str, url: str, source: str = documents.DOCUMENT) -> dict:
     return {"item_id": f"{meeting['meeting_id']}:minutes", "meeting_id": meeting["meeting_id"], "gss": meeting["gss"],
             "date": meeting["date"], "year": meeting["year"], "position": -1, "number": "", "title": "Minutes",
-            "agenda_text": "", "minutes_text": text.strip(), "minutes_source": "document", "vote_tables": "",
+            "agenda_text": "", "minutes_text": text.strip(), "minutes_source": source, "vote_tables": "",
             "is_decision": False, "is_restricted": False, "is_call_in": False, "declaration_count": 0,
             "documents": 0, "url": url}
 
 
-def apply_minutes(meeting: dict, items: list[dict], attendance: list[dict], text: str, url: str) -> list[dict]:
+def apply_minutes(meeting: dict, items: list[dict], attendance: list[dict], text: str, url: str,
+                  source: str = documents.DOCUMENT) -> list[dict]:
     """Put a minutes document's text into the meeting's items (or one "Minutes" item), take roles from its "Present:"
-    list, and, if the site recorded no attendance, take the attendance from that list. Returns items to add."""
+    list, and, if the site recorded no attendance, take the attendance from that list. Returns items to add.
+    ``source`` is how the text was read. From a scanned document (``documents.SCAN``) the attendance is never taken
+    from the list: a name read by OCR must not make a member that a vote's names are then matched to (decision
+    40)."""
     meeting["minutes_document"] = url
     meeting["minutes_published"] = True
     own = sorted(items, key=lambda i: i["position"])
@@ -907,9 +912,9 @@ def apply_minutes(meeting: dict, items: list[dict], attendance: list[dict], text
     if parts:
         for it in own:
             if it["item_id"] in parts and not it["minutes_text"]:
-                it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], "document"
+                it["minutes_text"], it["minutes_source"] = parts[it["item_id"]], source
     else:
-        extra.append(_whole(meeting, listed, url))
+        extra.append(_whole(meeting, listed, url, source))
     meeting["items_with_minutes"] = sum(1 for i in own if len(i["minutes_text"]) > 40) or (1 if extra else 0)
     present = present_list(text)
     by_surname: dict[str, list[dict]] = {}
@@ -919,7 +924,7 @@ def apply_minutes(meeting: dict, items: list[dict], attendance: list[dict], text
         hits = by_surname.get(_surname(name), [])
         if role and len(hits) == 1:
             hits[0]["role"] = role
-    if not attendance:
+    if not attendance and source != documents.SCAN:
         seen = set()
         for name, role in present:
             member_id = slug(name)
@@ -1005,7 +1010,7 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
                     items += its
                     attendance += att
             if settings.modgov.get("read_documents", True):
-                items += _read_minutes(client, meetings, items, attendance, res)
+                items += _read_minutes(settings, client, meetings, items, attendance, res)
             _parties(client, attendance, update)
         except Refused as e:
             res.error = ROBOTS_ERROR if ROBOTS_ERROR in str(e) else str(e)
@@ -1021,9 +1026,12 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
     return res, meetings, items, attendance
 
 
-def _read_minutes(client: Client, meetings: list[dict], items: list[dict], attendance: list[dict], res) -> list[dict]:
+def _read_minutes(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
+                  attendance: list[dict], res) -> list[dict]:
     """Minutes from documents, for meetings whose items have none: the document on the meeting's own page, else the
-    one at the next meetings of the committee that approve them (documents.choose)."""
+    one at the next meetings of the committee that approve them (documents.choose). A scanned document is read by
+    OCR (documents.minutes_text). Why a meeting was left without minutes is recorded on it (``minutes_gap``, for
+    ``councils gaps``), as the Modern.gov path does (ingest.py)."""
     by_meeting: dict[str, list[dict]] = {}
     for it in items:
         by_meeting.setdefault(it["meeting_id"], []).append(it)
@@ -1039,7 +1047,7 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
     for ms in by_committee.values():
         ms.sort(key=lambda m: (m["date"], int(m["meeting_id"].rsplit(":", 1)[1])))
         for n, m in enumerate(ms):
-            if m["items_with_minutes"] or forbidden:
+            if m["items_with_minutes"]:
                 continue
             # the next meetings' minutes documents, not yet taken; beyond the very next meeting only dated ones,
             # looking past meetings with none (extraordinary meetings approve no minutes)
@@ -1052,10 +1060,15 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
             doc = own_minutes([d for d in m.get("_documents", []) if d["url"] not in used], m["date"]) or \
                 choose(m["date"], later)
             if not doc:
+                m["minutes_gap"] = "no_document"
+                continue
+            if forbidden:                     # refused earlier in this load: not asked for
+                m["minutes_gap"] = "refused"
                 continue
             if not client.allowed(doc["url"]):
                 forbidden = True              # robots.txt forbids the site's documents
                 res.documents_refused = True
+                m["minutes_gap"] = "refused"
                 log.info("%s: robots.txt forbids documents", client.council)
                 continue
             try:
@@ -1063,19 +1076,21 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
             except Refused:
                 res.documents_refused = True
                 forbidden = True
+                m["minutes_gap"] = "refused"
                 continue
             except CmisError as e:
                 log.warning("%s document: %s", m["meeting_id"], e)
                 continue
             if not data:
                 continue
-            text = pdf_text(data)
-            if len(text.strip()) < 200:
+            text, source = documents.minutes_text(settings, data, pdf_text)
+            if not text:
+                m["minutes_gap"] = "scanned"
                 continue
             res.documents_read += 1
             used.add(doc["url"])
             got = apply_minutes(m, by_meeting.get(m["meeting_id"], []), att_by_meeting.setdefault(m["meeting_id"], []),
-                                text, doc["url"])
+                                text, doc["url"], source)
             extra += got
             if not any(a["meeting_id"] == m["meeting_id"] for a in attendance):
                 attendance += att_by_meeting[m["meeting_id"]]    # read from the minutes' "Present:" list

@@ -35,6 +35,17 @@ the UK) on 4 November, and the councils with no site found were researched on 5 
 | Scotland (32) | 7 | 0 | 0 | 25 |
 | Northern Ireland (11) | 1 | 0 | 1 | 9 |
 
+On 29 November 2026 the 16 councils marked blocked or unreachable that the live server had nonetheless loaded,
+and was keeping up to date, were marked as answering (Boston, Derry City and Strabane, East Lindsey, Elmbridge,
+Ipswich, Knowsley, Newham, North Kesteven, North Yorkshire, Plymouth, South Hams, South Holland, Tonbridge and
+Malling, Torridge, West Devon and West Lindsey): the marks were from another network. That left 10 blocked and 7
+unreachable, none of them loaded. The same day Moray's meetings were found on a CMIS site
+(`moray.cmis.uk.com/moray`, linked from its website) and read by `sources/cmis.py` as it is; South Tyneside's CMIS
+address in the registry (`portal.southtyneside.info/cmis5`) answered "not found", so it stays unread until its
+meetings are found again; and Southwark's full council, which its site retitled on 18 November 2026 ("Council
+Assembly (till 18 November 2026; meetings after that known as "Full Council")"), was named again in
+`committees.csv`, having dropped out of the record at the next weekly look at its committees.
+
 "Blocked" and "unreachable" sites may work from another network or later: many refuse connections from cloud
 networks, and some from outside the UK ("Connection denied by Geolocation"), but answer the server. A firewall's or
 bot check's page, or a Cloudflare timeout, counts as blocked or unreachable, not as no site. Sites that refuse the
@@ -79,7 +90,8 @@ What was found:
 - A meeting's minutes are attached to the next meeting's agenda, at the item that approves them. Where a council
   publishes minutes only as a document, that's where they're found (`sources/documents.py`). Documents come from
   `mgConvert2PDF.aspx?ID=…`, which many sites, especially Civica-hosted `*.moderngov.co.uk` ones, put behind a
-  browser check that refuses automated requests, although the web service itself answers.
+  browser check that refuses automated requests, although the web service itself answers. A document that is a
+  scan is read by OCR ("Scanned minutes", below).
 - A committee whose meetings can't be listed (East Hampshire's council meetings, once, November 2026) is tried
   again; if it fails twice, nothing is stored for the council, so the next load or update tries again, rather than
   storing it with a committee missing.
@@ -138,6 +150,71 @@ quarter against legislation.gov.uk.
   on the next agenda, and its attendance wasn't updated after the meeting (everyone "Expected"). Expect few named votes:
   the one the law requires is on a mayor's budget when it is challenged.
 
+## Authorities agreed but not yet created (decision 39)
+
+A strategic authority that has been agreed but has no order creating it is listed in `strategic_authorities.csv`
+with the category `agreed`, the status `none`, no creation date, and a reason giving what is known and when it is
+expected, each with its date: Greater Essex, and Norfolk and Suffolk (from the research note of 6 November 2026).
+Its councils are in `authority_councils.csv`, as agreed, and its seats are theirs. It is counted with none of
+England's strategic authorities, and its councils' pages don't say they are part of it. When the order is made:
+give it its creation date and its statutory category, its meetings site and status, and its committees in
+`committees.csv`.
+
+## New councils and councils being replaced (decision 39)
+
+`data_static/councils_extra.csv` holds councils created since the registers behind `councils.csv` were last built,
+kept by hand so that `scripts/build_councils.py` doesn't drop them: East Surrey Council and West Surrey Council,
+each with a provisional key (`NEW-EAST-SURREY`, `NEW-WEST-SURREY`) until ONS gives it a code, the council whose
+meetings site publishes its meetings (`host`), and a dated note. `data_static/successions.csv` gives each council
+being replaced, the day, and its successors.
+
+Found on 29 November 2026, from the Surrey hub's lists of the shadow councils' meetings
+(`surreylgrhub.gov.uk`): each shadow council's committees are spread over its districts' Modern.gov sites. West
+Surrey's full meetings are on Guildford's ("West Surrey Shadow Authority", five from 21 May 2026), its executive's
+on Woking's, and its other committees on Waverley's, Surrey Heath's, Runnymede's and Spelthorne's. East Surrey's
+full meetings are on Surrey County Council's, its executive's on Elmbridge's, and others on Epsom and Ewell's,
+Reigate and Banstead's and Mole Valley's pages.
+
+A shadow council on another council's site is a guest there: it takes only the committees `committees.csv` names
+for it, and its host's own committees are untouched (`registry.site_sharers`, `committees.kind`). A body has one
+meetings site, so only the full meetings are read. In a trial, West Surrey's five meetings loaded with 90 members
+at each, their parties as Guildford's site records them, and two named votes with all 168 names matched.
+
+## Wales's corporate joint committees (decision 38)
+
+The four are listed in `strategic_authorities.csv` with the kind `corporate_joint_committee`, the region `wales`
+(which makes their nation Wales) and a provisional key, and their councils in `authority_councils.csv`: every one of
+Wales's 22 councils is a constituent of exactly one. Their seats in `council_constituencies.csv` are their councils'
+seats, with the wards added up. They were found on 29 November 2026 by asking each Welsh council's web service for
+its committees (`tests/fixtures/modgov/gwynedd_committees.xml` and the other three hosts', trimmed):
+
+| Committee | Read from | Its own meetings | Overview and scrutiny |
+|---|---|---|---|
+| North Wales | Gwynedd's site | "North Wales Corporate Joint Committee": 36 meetings from 14 January 2022 | "North Wales CJC Joint Overview and Scrutiny Committee": none listed yet |
+| Mid Wales | Powys's site | "CJC - Mid Wales Corporate Joint Committee": 21 from 25 January 2022 | "CJC - Overview and Scrutiny Sub-Committee": 4 from 5 December 2023 |
+| South West Wales | Neath Port Talbot's site | "South West Wales Corporate Joint Committee": 43 from 13 January 2022 | its "Overview and Scrutiny Sub-Committee": 31 from 23 September 2022 |
+| South East Wales | Rhondda Cynon Taf's site | Not on a council's site (Blaenau Gwent's lists one meeting, of 31 January 2022); not read yet | "CJC Joint Overview and Scrutiny Committee": 12 from 22 July 2024 |
+
+What was found:
+
+- The minutes are in the web service, item by item, as for an English authority, and the attendance names the body
+  each member represents, which `authority.home_council` matches to the council: under its Welsh name ("Cyngor
+  Gwynedd"), abbreviated ("Bridgend CBC", "Ceredigion CC"), bare ("Newport") or with a note ("Caerphilly (Deputy
+  Member)").
+- The sites give a party only to the host council's own members, so the others' come from their home council's
+  record, or from Open Council Data's lists (decision 37).
+- Powys's site writes names surname first, sometimes with the council after ("Davies, Bryan - (Ceredigion County
+  Council)"), and gives its own leader no body: a member with a party and no body is the host council's.
+- Rhondda Cynon Taf's site misspells the title ("Coucillor", "Counciilor"); these are read as "Councillor".
+  "Reserve" members are substitutes.
+- Officers are listed in three ways: under "Officer" or "Secretary", under "Public" (the councils' chief executives,
+  on Gwynedd's site), and as a "Committee Member" with a post (Powys's chief executive) or with nothing to mark them
+  (Ceredigion's). The first two are never stored; the third is why a member is named only when known to be a
+  councillor (decision 38). In a trial of Mid Wales's five meetings of 2026, four members were named and no officer
+  was stored.
+- South East Wales's own meetings are said to be on the Cardiff Capital Region's website (a search result, not
+  checked); reading them would need `sources/docsite.py` and a second source for one body.
+
 ## Robots.txt (decision 21)
 
 Robots.txt isn't treated as a blanket barrier to councils' public records (decision 21). `[robots] obey` in
@@ -194,8 +271,9 @@ What was found:
   site has an agenda (`documents.split_into_items`), and otherwise kept whole as one "Minutes" item.
 - Some CMIS PDFs have cross-reference offsets a few bytes out, from an update CMIS appends (Sunderland). pdfminer
   reads none of their text; the offsets are corrected (`cmis.repair_pdf`) and the document read again.
-- Some minutes are scanned images (Warwick's 2018–19 minutes), with no text to read; they aren't read (there is
-  no OCR).
+- Some minutes are scanned images (Warwick's 2018–19 minutes), with no text of their own. They are read by OCR
+  ("Scanned minutes", below). The attendance is never taken from a scanned "Present:" list: where the site's grids
+  are empty, such a meeting has its minutes and no attendance.
 - Attendance comes from the meeting's grids, with CMIS's own id for each councillor as `member_id`. Roles aren't
   in the grids: "the Mayor" or "the Chair" is taken from the minutes' "Present:" list ("The Mayor (Councillor L
   Scanlan) in the Chair", "Kendrick (Lord Mayor)"). Where a meeting's grids are empty, the attendance is read from that
@@ -308,7 +386,8 @@ What was found:
   another meeting's date isn't taken (Tees Valley's 15 October 2025 scrutiny meeting links the 19 November minutes).
   An annual meeting held the same day as an ordinary one (Tees Valley's AGM) is read with it. The minutes are kept
   whole as one "Minutes" item: there is no agenda to split them by, and their numbering ("TVCA 32/25") doesn't survive
-  the PDFs' columns.
+  the PDFs' columns. If any of a meeting's minutes documents is a scan, the whole item is marked as read from a scan
+  ("Scanned minutes", below).
 - Not every meeting has minutes on the site. Hull and East Yorkshire publishes most of its scrutiny committee's
   minutes, and three of its board's, only inside the next meeting's agenda pack, and Tees Valley its scrutiny
   committee's since 2026 and a few of its cabinet's; these meetings are kept without minutes or attendance. Tees
@@ -338,6 +417,94 @@ What was found:
   member to a line ("Cllr Branson (Middlesbrough) - For"), and Hampshire and the Solent's board's budget vote on 13
   July 2026 is a table whose columns come apart in the PDF. Declarations of interest are read (71 at Tees Valley).
 
+## Scanned minutes (decision 40)
+
+Some councils publish minutes as a scan: a PDF of pictures of the pages, with no text in it. Every reader
+(Modern.gov's documents, CMIS, CoINS and the authorities' own websites) reads a minutes document the same way
+(`documents.minutes_text`):
+
+1. The document's own text is taken, as before (pdfminer; CMIS repairs some documents first). If it gives 200
+   characters or more, that is the text, and the items it fills have `minutes_source` "document". Such a document is
+   never sent to OCR.
+2. Otherwise the document is a scan, or has no text. Each page is drawn in grey at about 300 dots to the inch
+   (pypdfium2) and read by Tesseract (pytesseract), in the languages of `[documents] ocr_languages` (English). If
+   that gives 200 characters or more, it is the text, and its items have `minutes_source` "scan".
+3. Otherwise the document gives no minutes, as before.
+
+The limits:
+
+- **The cap.** A scanned document of more than `[documents] ocr_max_pages` pages (80) is not read at all. OCR takes
+  a few seconds a page, and a document that long is usually a whole agenda pack. Nothing is kept for it, so raising
+  the cap reads it at the next load. One run (a load, or the nightly update) reads at most `ocr_max_pages_a_run`
+  pages (1,500), one document at a time however many councils are loaded side by side. The scanned documents beyond
+  that are left for the next run, and until then their meetings have no minutes, as before.
+- **The cache.** OCR is slow, so a document's text is kept, gzipped, at `data/raw/ocr/<first two characters>/<SHA-256
+  of the document>.<languages>.txt.gz`, beside the readers' cached documents. A document is read once, however many
+  meetings link to it, and a document whose content changes is read again. Deleting the folder reads everything
+  again.
+- **Without Tesseract.** If the Tesseract program, its language data or a library is missing, a scanned document
+  gives no text, the load says so once in its log ("OCR is not available"), and nothing fails or is kept. A page
+  that can't be drawn, or takes Tesseract more than two minutes, gives up the whole document for that run.
+  `[documents] ocr = false` switches OCR off.
+- **Accuracy.** OCR misreads letters, most often in names and in poor scans. The text is searched and shown as it
+  was read, and a page that shows it says "Read from a scanned document". The rules that remove the names of people
+  who aren't councillors work on the text as read, so a name with a misread title ("Mr" read as "Mi") can be missed,
+  as any name can be (`docs/OPERATIONS.md`, "Removing a name the rules missed").
+- **Named votes.** From an item marked "scan" a vote is kept only where every name on it is wholly a member's, and
+  every count the minutes print equals the names read (`parse/votes.py`, `strict`; `extract.py`). It is also left out
+  where words among a list's names were not read as a name, or unread words lie between two sides: both are what a
+  misread heading leaves behind. A vote left out for a name is counted in the load's `dropped_votes`; one left out
+  as it was read is not counted, like any other vote the reading leaves out. What the rule cannot catch is set out
+  in decision 40.
+- **Members.** A name read by OCR doesn't make a member. CMIS doesn't take the attendance from a scanned list.
+  CoINS keeps only the names its members pages list. An authority's own website keeps every name, because the names
+  of appointed members who aren't councillors are removed from the minutes by them (decision 20), but a name found
+  in no member council's record is marked (`member_type` "scan") and no vote is matched to it.
+
+## Meetings: councils' own websites (decision 41)
+
+Councils whose minutes are documents on their own websites are read by the same reader, `sources/docsite.py`, set
+up the same way: `system` `docsite` in `councils.csv`, with the address of the meetings pages, and a row for each
+committee in `document_sites.csv`. A survey of the 38 councils with no meetings system
+([`research/own-websites-survey.csv`](research/own-websites-survey.csv), written by `scripts/survey_sites.py` on 29
+November 2026 from a development machine, which seven sites refused and three didn't answer) found five on Jadu's
+meetings pages, two on Public Minutes, and the rest on pages of their own design.
+
+Jadu's meetings pages (Highland, Hartlepool, Nuneaton and Bedworth, Rossendale; and, in an older form not yet read,
+Pendle) are the `listing` layout as it stands: `/meetings?status=&committee=<n>&filterList=Apply+filter` lists a
+committee's meetings twenty to a page ("17 September 2026: Highland Council"), each linking to
+`/meetings/meeting/<id>/<name>` with its papers under `/download/meetings/id/<id>/<title>`.
+
+What was found, in trial loads of each council's meetings since May or June 2026:
+
+- Minutes. Highland, Nuneaton and Bedworth and Hartlepool's committees publish "Download the Minutes" on the
+  meeting's own page, with no date in the link, beside papers for items of business that may be other committees'
+  minutes ("Item 18. Volume of Minutes"): the one minutes document that isn't a paper for an item is the meeting's
+  own. Rossendale titles them with the date ("Minutes of the meeting 23rd September 2026"). Hartlepool publishes
+  no minutes of full council on its meetings' pages, only "Agendas and Reports", so its full council meetings are
+  kept without minutes and it is read partly. The newest meetings have none yet.
+- Who was there (`docsite.members_attending`). The lists differ: "Present:" and "In attendance:" printed before
+  both lists, then the members by surname, then the officers (Rossendale's council); "Present", the mayor's name in
+  brackets, then initials and surnames (Nuneaton and Bedworth); a sentence of full names (Hartlepool); a roll of
+  the whole council (Highland). The list is read three ways and each name looked up in Open Council Data's list for
+  the council year or the next; the reading that finds the most members is used. Counts in the trials: Highland's
+  council 64 to 70 members at each of four meetings, Nuneaton and Bedworth's 35, Rossendale's 29, and cabinets and
+  committees 5 to 21.
+- Named votes are read by `parse/votes.py` as for any council: one at Highland (a motion against an amendment, 61
+  of 65 names matched) and three at Nuneaton and Bedworth (92 of 98).
+- The minutes are kept whole as one "Minutes" item, as for the authorities, since these pages give no agenda items
+  to split them by.
+
+East Cambridgeshire's site (LocalGov Drupal) lists every committee's meetings on one paged page, which
+`?committees=<n>` narrows to one committee; its links give the date day first ("Full Council 15/10/2026"), which
+`docsite.text_date` now reads, and each meeting's page has its papers and its minutes as PDFs ("Draft Minutes -
+Council 15 October 2026"). In a trial of its meetings since May 2026: three full council meetings with 23 to 28
+members each and two of its Finance and Assets Committee, and three named votes with all 84 names matched.
+
+Not yet read: Pendle (Jadu's older `meetings_index.php` pages); Mole Valley, whose minutes are in a public
+SharePoint folder; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public Minutes); and the
+councils on pages of their own design, each of which needs its pages found and, for some, a new layout.
+
 ## Party in control
 
 `reference/people.py` reads control from each full council meeting's attendance list, which lists the council's
@@ -345,6 +512,44 @@ members and their parties on the day. A party with more than half of those liste
 there is no overall control. Because some older lists are incomplete, the longest list within three months is used.
 Control is reported as recorded, as a filter and a grouping, never as a judgement. Each local party counts on its own
 ("R4GV"), so two local groups are never added together.
+
+## Party from Open Council Data's yearly lists (decision 37)
+
+Some records give no party for a councillor at a meeting: North Somerset's attendance lists carry none (checked 29
+November 2026: no `politicalparty` on any member at its council meeting of 24 February 2026), CoINS gives only
+today's party, and minutes read from a body's own website give none. For these, `reference/lists.py` takes the party
+from [Open Council Data](https://opencouncildata.co.uk/)'s yearly lists of every UK councillor (name, ward, party
+and the Electoral Commission's code for the party), by decision 37's rule.
+
+- The lists. One CSV a year from 2016, at `https://opencouncildata.co.uk/csv2.php?y=<year>`, about 19,000
+  councillors each, covering England, Wales, Scotland and Northern Ireland in every year from 2018 to 2026 (checked
+  29 November 2026). Each is made after that year's May elections: Camden's councillors in the list for 2022 are
+  next up for election in 2026. The month each is made in isn't published.
+- Where they are kept. `data/reference/open-council-data/<year>.csv.gz`, from 2017 (the list before the record's
+  start). The nightly update fetches any year not held, and the newest again when its copy is over 30 days old,
+  before it reads the councils; `councils lists` does the same by hand. A file that isn't the list (no such columns,
+  or fewer than 10,000 councillors) is refused and the copy held is kept. Nothing is fetched while a council is
+  loaded or a page is served.
+- Councils. The lists name councils without "Council" ("Glasgow City", "Cambridgeshire"), which the registry's
+  names match once the same words are dropped. Eight differ and are set by hand (`ALIASES`): Bradford, the City of
+  London, the Isles of Scilly, Kingston upon Hull, Newcastle upon Tyne, St Albans, Wakefield and Na h-Eileanan Siar.
+  Every council in the registry is in the lists for 2024 and 2026.
+- Names. A record's name is matched to the one member of that council on a list it can be: the same surname and
+  first name; the same surname and initial where the record or the list gives only an initial; a short form ("Bill",
+  "William"; "Dave", "David"); or the surname alone where the record writes no more. Two members who both fit match
+  neither, and "John" is never matched to "Jane".
+- Parties. The Electoral Commission's code gives the party for the eleven largest, the list's own name for the
+  rest, and any other named party is a local party under that name. "Independent / Other" (no code) is recorded as
+  Independent: the lists don't tell independents from groups that aren't registered parties. A vacant seat is no one.
+- A trial. North Somerset's council meeting of 24 February 2026 lists 50 councillors: 48 were given a party, and 2
+  were left blank because the lists for 2025 and 2026 give them different parties.
+- An authority's members. A councillor on a strategic authority's board whose home council is known but not loaded
+  (Hull and East Riding of Yorkshire, for Hull and East Yorkshire) is looked up in their home council's list.
+- `councils parties` works every stored record's party out again, from the labels and then the lists, without
+  reading any council's site.
+
+The repository's earlier use of the lists, to learn what councils' own party codes mean (`scripts/party_labels.py`,
+`data_static/parties.csv`), is unchanged.
 
 ## Links to Where Landlords Stand: `data_static/landlords_links.csv`
 

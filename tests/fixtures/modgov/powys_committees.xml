@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<committees>
+  <committeescount> 225</committeescount>
+  <committee>
+    <committeeid>896</committeeid>
+    <committeetitle>Bwrdd Tyfu Canolbarth Cymru / Growing Mid Wales Board</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Growing Mid Wales Board</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>137</committeeid>
+    <committeetitle>Cabinet</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Cabinet</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>950</committeeid>
+    <committeetitle>CJC - Economic Well-Being Regional Economic Development (Mid Wales Growth Deal) Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>953</committeeid>
+    <committeetitle>CJC - Governance and Audit Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>920</committeeid>
+    <committeetitle>CJC - Mid Wales Corporate Joint Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>954</committeeid>
+    <committeetitle>CJC - Overview and Scrutiny Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>951</committeeid>
+    <committeetitle>CJC - Regional Transport Planning Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>955</committeeid>
+    <committeetitle>CJC - Standards Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>952</committeeid>
+    <committeetitle>CJC - Strategic Development Planning Sub-Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Mid Wales Corporate Joint Committee</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>149</committeeid>
+    <committeetitle>County Council</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Council</committeecategory>
+  </committee>
+  <committee>
+    <committeeid>919</committeeid>
+    <committeetitle>Cyd-Bwyllgor Craffu Tyfu Canolbarth Cymru / Growing Mid Wales Joint Scrutiny Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Scrutiny Committees</committeecategory>
+  </committee>
+</committees>
