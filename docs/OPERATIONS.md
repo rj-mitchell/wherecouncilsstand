@@ -177,7 +177,7 @@ night every council's stored meetings change, so every council is indexed again,
 
 ### Surveying councils with no meetings system
 
-Thirty-nine councils in `data_static/councils.csv` have the status `none` (29 November 2026): no meetings system the
+Thirty-eight councils in `data_static/councils.csv` have the status `none` (29 November 2026): no meetings system the
 site can read was found for them, and most publish their minutes as documents on their own websites.
 `scripts/survey_sites.py` looks at each one's website to learn what a reader for it would need: the page that lists
 its meetings, the site's software, the page's layout as `sources/docsite.py` reads layouts (`sections`, `listing` or
