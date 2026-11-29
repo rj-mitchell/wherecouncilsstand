@@ -282,6 +282,7 @@ _NOT_MINUTES = re.compile(r"\bextract\b|\bappendi|\baction|decision record|\bage
 _FINAL = re.compile(r"\b(?:approved|confirmed|final|signed)\b", re.I)
 _DRAFT = re.compile(r"\bdraft\b", re.I)
 _ANNUAL = re.compile(r"\bagm\b|annual (?:general )?meeting", re.I)
+_ITEM_PAPER = re.compile(r"^\s*(?:agenda\s+)?item\s*\d", re.I)         # "Item 18. Volume of Minutes": a paper for an item
 
 
 def is_minutes(doc: Document) -> bool:
@@ -302,7 +303,9 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
     """The meeting's minutes: documents titled as minutes carrying its date, its own first, then those on the
     committee's next three meetings; approved or final ones before drafts. An annual meeting's minutes held the same
     day are kept with the ordinary meeting's (two documents). An undated minutes document is taken only where it is
-    the meeting's only one and no date is written on it at all."""
+    the meeting's only one and no date is written on it at all; where the others are papers for items of business
+    ("Download the Minutes" beside "Item 18. Volume of Minutes", on Jadu's meetings pages), it is the only one that
+    isn't."""
     found: list[tuple[tuple[int, int], Document]] = []
     for n, m in enumerate([meeting] + later[:3]):
         for doc in m.documents:
@@ -311,7 +314,8 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
             dates = document_dates(doc.label, doc.url)
             if meeting.date in dates:
                 found.append((_rank(doc, n == 0), doc))
-            elif n == 0 and not dates and sum(1 for d in meeting.documents if is_minutes(d)) == 1:
+            elif n == 0 and not dates and sum(1 for d in meeting.documents if is_minutes(d) and (
+                    not _ITEM_PAPER.match(d.label) or _ITEM_PAPER.match(doc.label))) == 1:
                 found.append(((3, 0), doc))
     if not found:
         return []
@@ -899,12 +903,15 @@ _NAME_TITLES = re.compile(r"\b(?:the|councill?ors?|cllrs?|aldermen|alderman|alde
                           re.I)
 
 
+_ITEM_START = re.compile(r"^\s*(?:\d{1,3}\s*[.)]?\s*(?:$|(?-i:[A-Z]))|minute\s+no|declarations? of interest)", re.I)
+
+
 def _plain_list(text: str) -> list[Attendee]:
     """The simplest reading of a list of who was there: under "Present" and "Apologies", every piece between commas,
     semicolons, "and" and line ends, without its titles. It keeps anything that might be a name, since a council's
     list of its councillors decides which are (``members_attending``)."""
     out: list[Attendee] = []
-    section, lines_in = "", 0
+    section, lines = "", 0
     for raw in text[:9000].replace("\r", "").split("\n"):
         line = raw.strip()
         m = _LIST_HEADER.match(line)
@@ -912,15 +919,17 @@ def _plain_list(text: str) -> list[Attendee]:
             h = m.group("h").lower()
             section = ("Apologies" if h.startswith(("apolog", "absent")) else "" if h.startswith("officer") else
                        "In attendance" if "attendance" in h or h.startswith("also") else "Present")
-            line, lines_in = m.group("rest"), 0
-        elif section and (not line or _END.match(line)):
-            lines_in += 3 if line else 1
-            if lines_in > 4:          # the list is over: the first item of business, or a gap
-                section = ""
-            continue
+            line, lines = m.group("rest"), 0
+        elif section and _ITEM_START.match(line):
+            section = ""              # the list is over: the first item of business
         if not section or not line:
             continue
-        lines_in = 0
+        lines += 1
+        if lines > 30:                # nor does any list run on this long
+            section = ""
+            continue
+        # "The Mayor (Councillor C. Cape)": the name is in the brackets; "(in the Chair)", "(in part)": nothing is
+        line = re.sub(r"\(\s*((?:councill?or|cllr)\b[^)]*)\)", r", \1", line, flags=re.I)
         for piece in re.split(r"[,;]|\band\b|\s{3,}", re.sub(r"\([^)]*\)", " ", line)):
             name = " ".join(_NAME_TITLES.sub(" ", piece).split()).strip(" .:-")
             if 2 < len(name) < 40 and re.search(r"[A-Za-z]{2}", name) and not re.search(r"\d", name):
@@ -946,6 +955,9 @@ def members_attending(texts: list[str], gss: str, d: date, held: lists.Lists | N
     def member(name: str) -> lists.Listed | None:
         return next((m for y in years if (m := held.find(gss, name, y))), None)
 
+    def there(found: dict[str, tuple[str, str, str]]) -> int:
+        return sum(1 for _, _, att in found.values() if att != "Apologies")
+
     best: dict[str, tuple[str, str, str]] = {}
     for text in texts:
         for read in (attendees, coins.sederunt, _plain_list):
@@ -954,11 +966,15 @@ def members_attending(texts: list[str], gss: str, d: date, held: lists.Lists | N
                 m = member(a.name)
                 if m:                   # the first mention wins: listed as present, then again among the apologies
                     found.setdefault(m.name, (f"Councillor {m.name}", a.role or "", a.attendance))
-            present = sum(1 for _, _, att in found.values() if att == "Present")
-            if present > sum(1 for _, _, att in best.values() if att == "Present"):
+            if there(found) > there(best):
                 best = found
         if best:
             break
+    # Headings printed beside their lists come out of a PDF before them ("PRESENT:", "IN ATTENDANCE:", then the
+    # councillors, then the officers: Rossendale), so the members land under the second heading: with no one under
+    # "Present", those "in attendance" are the members present.
+    if not any(att == "Present" for _, _, att in best.values()):
+        best = {k: (n, r, "Present" if att == "In attendance" else att) for k, (n, r, att) in best.items()}
     return list(best.values())
 
 

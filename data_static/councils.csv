@@ -109,7 +109,7 @@ E10000014,HAM,Hampshire County Council,england,county,E12000008,https://www.hant
 E07000131,HAO,Harborough District Council,england,district,E12000004,https://www.harborough.gov.uk,https://cmis.harborough.gov.uk/cmis5,ok,researched,cmis
 E07000073,HAR,Harlow District Council,england,district,E12000006,https://www.harlow.gov.uk,https://harlow.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000089,HAT,Hart District Council,england,district,E12000008,https://www.hart.gov.uk,https://hart.moderngov.co.uk,ok,local-democracy-uk,modgov
-E06000001,HPL,Hartlepool Borough Council,england,unitary,E12000001,https://www.hartlepool.gov.uk,,none,,modgov
+E06000001,HPL,Hartlepool Borough Council,england,unitary,E12000001,https://www.hartlepool.gov.uk,https://www.hartlepool.gov.uk/meetings,ok,council website,docsite
 E07000062,HAS,Hastings Borough Council,england,district,E12000008,https://www.hastings.gov.uk,https://hastings.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000090,HAA,Havant Borough Council,england,district,E12000008,https://www.havant.gov.uk,https://havant.moderngov.co.uk,ok,local-democracy-uk,modgov
 E06000019,HEF,Herefordshire Council,england,unitary,E12000005,https://www.herefordshire.gov.uk,https://councillors.herefordshire.gov.uk,ok,local-democracy-uk,modgov
@@ -199,7 +199,7 @@ E06000057,NBL,Northumberland County Council,england,unitary,E12000001,https://ww
 E07000148,NOW,Norwich City Council,england,district,E12000006,https://www.norwich.gov.uk,https://cmis.norwich.gov.uk/live,ok,researched,cmis
 E06000018,NGM,Nottingham City Council,england,unitary,E12000004,https://www.nottinghamcity.gov.uk,https://committee.nottinghamcity.gov.uk,ok,local-democracy-uk,modgov
 E10000024,NTT,Nottinghamshire County Council,england,county,E12000004,https://www.nottinghamshire.gov.uk/council-and-democracy,https://www.nottinghamshire.gov.uk/dms,ok,researched,cmis
-E07000219,NUN,Nuneaton and Bedworth Borough Council,england,district,E12000005,https://www.nuneatonandbedworth.gov.uk,,none,,modgov
+E07000219,NUN,Nuneaton and Bedworth Borough Council,england,district,E12000005,https://www.nuneatonandbedworth.gov.uk,https://www.nuneatonandbedworth.gov.uk/meetings,ok,council website,docsite
 E07000135,OAD,Oadby and Wigston Borough Council,england,district,E12000004,https://oadby-wigston.gov.uk,https://moderngov.oadby-wigston.gov.uk,ok,local-democracy-uk,modgov
 E08000004,OLD,Oldham Metropolitan Borough Council,england,metropolitan,E12000002,https://www.oldham.gov.uk,https://committees.oldham.gov.uk,ok,local-democracy-uk,modgov
 E07000178,OXO,Oxford City Council,england,district,E12000008,https://www.oxford.gov.uk,https://mycouncil.oxford.gov.uk,ok,local-democracy-uk,modgov
@@ -216,7 +216,7 @@ E07000211,REI,Reigate and Banstead Borough Council,england,district,E12000008,ht
 E07000124,RIB,Ribble Valley Borough Council,england,district,E12000002,https://www.ribblevalley.gov.uk,https://democracy.ribblevalley.gov.uk,ok,local-democracy-uk,modgov
 E08000005,RCH,Rochdale Metropolitan Borough Council,england,metropolitan,E12000002,https://www.rochdale.gov.uk,https://democracy.rochdale.gov.uk,ok,local-democracy-uk,modgov
 E07000075,ROC,Rochford District Council,england,district,E12000006,https://www.rochford.gov.uk,https://rochford.moderngov.co.uk,ok,local-democracy-uk,modgov
-E07000125,ROS,Rossendale Borough Council,england,district,E12000002,https://www.rossendale.gov.uk,,none,,modgov
+E07000125,ROS,Rossendale Borough Council,england,district,E12000002,https://www.rossendale.gov.uk,https://www.rossendale.gov.uk/meetings,ok,council website,docsite
 E07000064,ROH,Rother District Council,england,district,E12000008,https://www.rother.gov.uk,https://rother.moderngov.co.uk,ok,local-democracy-uk,modgov
 E08000018,ROT,Rotherham Metropolitan Borough Council,england,metropolitan,E12000003,https://www.rotherham.gov.uk,https://moderngov.rotherham.gov.uk,ok,local-democracy-uk,modgov
 E09000011,GRE,Royal Borough of Greenwich,england,london_borough,E12000007,https://www.royalgreenwich.gov.uk,https://greenwich.moderngov.co.uk,ok,local-democracy-uk,modgov
@@ -355,7 +355,7 @@ S12000027,S12000027,Shetland Islands Council,scotland,unitary,scotland,https://w
 S12000028,S12000028,South Ayrshire Council,scotland,unitary,scotland,https://www.south-ayrshire.gov.uk,,none,,modgov
 S12000029,S12000029,South Lanarkshire Council,scotland,unitary,scotland,https://www.southlanarkshire.gov.uk,https://southlanarkshire.cmis.uk.com/southlanarkshire,ok,researched,cmis
 S12000030,S12000030,Stirling Council,scotland,unitary,scotland,https://www.stirling.gov.uk,,none,,modgov
-S12000017,S12000017,The Highland Council,scotland,unitary,scotland,https://www.highland.gov.uk,,none,,modgov
+S12000017,S12000017,The Highland Council,scotland,unitary,scotland,https://www.highland.gov.uk,https://www.highland.gov.uk/meetings,ok,council website,docsite
 S12000020,S12000020,The Moray Council,scotland,unitary,scotland,https://www.moray.gov.uk,https://moray.cmis.uk.com/moray,ok,council website,cmis
 S12000039,S12000039,West Dunbartonshire Council,scotland,unitary,scotland,https://www.west-dunbarton.gov.uk,https://wdccmis.west-dunbarton.gov.uk/cmis5,ok,researched,cmis
 S12000040,S12000040,West Lothian Council,scotland,unitary,scotland,https://www.westlothian.gov.uk,https://coins.westlothian.gov.uk/coins,ok,researched,coins

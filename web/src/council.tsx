@@ -425,7 +425,8 @@ function Council({ c }: { c: CouncilPage }) {
         <>
           <p className="notice">
             This council isn’t covered yet. {c.reasons.join(" ")} Councils are covered when their minutes are published
-            through a system the site can read (Modern.gov, CMIS or CoINS) and their site can be read.
+            through a system the site can read (Modern.gov, CMIS or CoINS), or on pages of their own website it can
+            follow, and their site can be read.
           </p>
           {landlords}
           <Seats c={c} />
