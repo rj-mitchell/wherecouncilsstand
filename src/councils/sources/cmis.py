@@ -882,6 +882,7 @@ def meeting_rows(gss: str, council: str, committee: CommitteeRef, kind: str, ref
         "minutes_document": "",
         "attendees": len(attendance),
         "url": ref.url,
+        "minutes_gap": "",      # set where its minutes are looked for as a document (_read_minutes)
         "_documents": all_documents(page),
     }
     return meeting, items, attendance
@@ -1023,7 +1024,8 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
 
 def _read_minutes(client: Client, meetings: list[dict], items: list[dict], attendance: list[dict], res) -> list[dict]:
     """Minutes from documents, for meetings whose items have none: the document on the meeting's own page, else the
-    one at the next meetings of the committee that approve them (documents.choose)."""
+    one at the next meetings of the committee that approve them (documents.choose). Why a meeting was left without
+    minutes is recorded on it (``minutes_gap``, for ``councils gaps``), as the Modern.gov path does (ingest.py)."""
     by_meeting: dict[str, list[dict]] = {}
     for it in items:
         by_meeting.setdefault(it["meeting_id"], []).append(it)
@@ -1039,7 +1041,7 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
     for ms in by_committee.values():
         ms.sort(key=lambda m: (m["date"], int(m["meeting_id"].rsplit(":", 1)[1])))
         for n, m in enumerate(ms):
-            if m["items_with_minutes"] or forbidden:
+            if m["items_with_minutes"]:
                 continue
             # the next meetings' minutes documents, not yet taken; beyond the very next meeting only dated ones,
             # looking past meetings with none (extraordinary meetings approve no minutes)
@@ -1052,10 +1054,15 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
             doc = own_minutes([d for d in m.get("_documents", []) if d["url"] not in used], m["date"]) or \
                 choose(m["date"], later)
             if not doc:
+                m["minutes_gap"] = "no_document"
+                continue
+            if forbidden:                     # refused earlier in this load: not asked for
+                m["minutes_gap"] = "refused"
                 continue
             if not client.allowed(doc["url"]):
                 forbidden = True              # robots.txt forbids the site's documents
                 res.documents_refused = True
+                m["minutes_gap"] = "refused"
                 log.info("%s: robots.txt forbids documents", client.council)
                 continue
             try:
@@ -1063,6 +1070,7 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
             except Refused:
                 res.documents_refused = True
                 forbidden = True
+                m["minutes_gap"] = "refused"
                 continue
             except CmisError as e:
                 log.warning("%s document: %s", m["meeting_id"], e)
@@ -1071,6 +1079,7 @@ def _read_minutes(client: Client, meetings: list[dict], items: list[dict], atten
                 continue
             text = pdf_text(data)
             if len(text.strip()) < 200:
+                m["minutes_gap"] = "scanned"
                 continue
             res.documents_read += 1
             used.add(doc["url"])

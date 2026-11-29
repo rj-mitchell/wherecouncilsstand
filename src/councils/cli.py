@@ -4,6 +4,7 @@
     councils ingest barnsley                  # full council and cabinet meetings since the start date
     councils parse barnsley                   # named votes and declarations of interest, from the minutes
     councils load --workers 20 --resume       # every council whose web service answers
+    councils gaps                             # why meetings have no minutes text, council by council (no downloads)
     councils pilot-sample                     # the pilot's councils, chosen by a fixed, published rule
     councils pilot                            # ingest and parse every pilot council
     councils report                           # the pilot's measurements (docs/PILOT.md)
@@ -235,6 +236,22 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
     typer.echo(json.dumps(summary))
     if summary["needs_attention"]:
         raise typer.Exit(1)
+
+
+@app.command()
+def gaps(council: list[str] = typer.Argument(None, help="GSS codes or names; all loaded councils if none")) -> None:
+    """Why stored meetings have no minutes text: a line per council counting each cause (not_yet, cancelled, refused,
+    scanned, no_document, unknown), the councils with the most meetings to gain first, then the totals. Read from the
+    store and the cache only: nothing is downloaded. Causes are recorded when a council is loaded, so the totals
+    carry a note while any council's stored meetings are older than that (docs/OPERATIONS.md)."""
+    from councils import gaps as gaps_
+    from councils.registry import get
+
+    lines, totals = gaps_.report(load_settings(), [get(k).gss for k in council] if council else None,
+                                 today=CLOCK.now().date())
+    for line in lines:
+        typer.echo(json.dumps(line))
+    typer.echo(json.dumps(totals))
 
 
 @app.command()

@@ -34,6 +34,9 @@ MEETING_SCHEMA = pa.schema([
     ("minutes_document", pa.string()),  # this meeting's own minutes as a document, where its text came from one
     ("attendees", pa.int32()),
     ("url", pa.string()),
+    # why the meeting has no minutes text, where the load could tell (gaps.py): "no_document", "refused" or
+    # "scanned"; "" if it has minutes or the load couldn't tell. Missing in files written before 29 November 2026
+    ("minutes_gap", pa.string()),
 ])
 
 ITEM_SCHEMA = pa.schema([

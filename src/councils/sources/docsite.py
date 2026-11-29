@@ -814,7 +814,9 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
     gss = council.gss
     key = f"{gss}:{committee.id}-{m.date:%Y%m%d}"
     texts, used = [], []
-    for doc in choose_minutes(m, later):
+    chosen = choose_minutes(m, later)
+    gap = "" if chosen else "no_document"      # why there is no minutes text, where known (for `councils gaps`)
+    for doc in chosen:
         try:
             data = client.document(doc.url)
         except Refused:
@@ -825,6 +827,8 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
             continue
         text = cmis.pdf_text(data) if data else ""
         if len(text.strip()) < 200:
+            if data:
+                gap = "scanned"
             continue                           # a scanned document, or no text: not read (there is no OCR)
         res.documents_read += 1
         texts.append(text)
@@ -871,7 +875,7 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         "committee_title": committee.title, "kind": kind, "date": m.date, "year": m.date.year,
         "status": "", "location": "", "webcast": False, "minutes_published": bool(text), "items": len(items),
         "items_with_minutes": len(items), "earlier_minutes": "", "minutes_document": used[0] if used else "",
-        "attendees": len(attendance), "url": m.url,
+        "attendees": len(attendance), "url": m.url, "minutes_gap": "" if text else gap,
     }
     return meeting, items, attendance
 
