@@ -31,14 +31,18 @@ KIND_NAMES = {"mayoral_combined_authority": "Mayoral combined authority",
               "combined_authority": "Combined authority",
               "mayoral_combined_county_authority": "Mayoral combined county authority",
               "combined_county_authority": "Combined county authority",
-              "greater_london_authority": "The Greater London Authority"}
+              "greater_london_authority": "The Greater London Authority",
+              # Wales (decision 38): not a strategic authority, but its nearest Welsh equivalent, read the same way
+              "corporate_joint_committee": "Corporate joint committee"}
+JOINT_COMMITTEE = "corporate_joint_committee"
 # its category under the English Devolution and Community Empowerment Act 2026, s. 1
 CATEGORY_NAMES = {"established_mayoral": "Established mayoral strategic authority",
                   "mayoral_established_announced": "Mayoral strategic authority (established status announced on 31 "
                                                     "July 2026, not confirmed in force)",
                   "mayoral": "Mayoral strategic authority",
                   "mayoral_no_mayor": "Mayoral strategic authority (no mayor elected yet)",
-                  "foundation": "Foundation strategic authority (no mayor)"}
+                  "foundation": "Foundation strategic authority (no mayor)",
+                  JOINT_COMMITTEE: "Set up under the Local Government and Elections (Wales) Act 2021"}
 MEMBER_ROLES = {"constituent": "Constituent council", "non_constituent": "Non-constituent council"}
 
 
@@ -63,6 +67,18 @@ class Council:
     @property
     def is_authority(self) -> bool:
         return self.type == AUTHORITY
+
+    @property
+    def is_joint_committee(self) -> bool:
+        """One of Wales's corporate joint committees (decision 38): listed and read as a strategic authority is, and
+        called a corporate joint committee wherever the site names what it is."""
+        return self.kind == JOINT_COMMITTEE
+
+    @property
+    def noun(self) -> str:
+        """What the site calls this kind of body in a sentence."""
+        return ("corporate joint committee" if self.is_joint_committee else "strategic authority"
+                if self.is_authority else "council")
 
     @property
     def withheld(self) -> bool:
@@ -94,7 +110,8 @@ def councils() -> dict[str, Council]:
         with open(path, encoding="utf-8") as fh:
             for r in csv.DictReader(fh):
                 regions = tuple(x for x in (r.get("regions") or r["region"]).split(";") if x)
-                out[r["gss"]] = Council(r["gss"], r["reference"], r["name"], "england", AUTHORITY, r["region"],
+                nation = "wales" if r["region"] == "wales" else "england"      # Wales's joint committees
+                out[r["gss"]] = Council(r["gss"], r["reference"], r["name"], nation, AUTHORITY, r["region"],
                                         r["modgov_url"], r["modgov_status"], r.get("system") or "modgov",
                                         kind=r["kind"], category=r["category"], created=r["created"],
                                         regions=regions or (r["region"],), reason=r.get("reason") or "")

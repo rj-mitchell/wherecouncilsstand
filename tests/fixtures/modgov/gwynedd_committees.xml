@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<committees>
+  <committeescount> 100</committeescount>
+  <committee>
+    <committeeid>448</committeeid>
+    <committeetitle>North Wales CJC Appointments Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>443</committeeid>
+    <committeetitle>North Wales CJC Economic Well-being Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>447</committeeid>
+    <committeetitle>North Wales CJC Governance &amp; Audit Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>450</committeeid>
+    <committeetitle>North Wales CJC Joint Overview and Scrutiny Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>449</committeeid>
+    <committeetitle>North Wales CJC Standards Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>442</committeeid>
+    <committeetitle>North Wales CJC Strategic Planning Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>439</committeeid>
+    <committeetitle>North Wales CJC Strategic Transport Sub-committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>433</committeeid>
+    <committeetitle>North Wales Corporate Joint Committee</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+  </committee>
+  <committee>
+    <committeeid>130</committeeid>
+    <committeetitle>The Council</committeetitle>
+    <committeedeleted>False</committeedeleted>
+    <committeeexpired>False</committeeexpired>
+    <committeecategory>Council</committeecategory>
+  </committee>
+</committees>

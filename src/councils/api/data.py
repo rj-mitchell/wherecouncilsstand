@@ -117,9 +117,12 @@ SIDE_ORDER = ("for", "against", "abstain")
 def authority_facts(c: Council) -> dict[str, Any]:
     """What only a strategic authority has, for its row and page: its statutory kind and category, when it was
     created, and every region it spans."""
-    return {"kind_name": KIND_NAMES.get(c.kind, c.kind), "category_name": CATEGORY_NAMES.get(c.category, ""),
-            "created": c.created, "regions": [{"code": r, "name": REGION_NAMES.get(r, r)} for r in c.regions],
-            "reason": c.reason or None}
+    facts = {"kind_name": KIND_NAMES.get(c.kind, c.kind), "category_name": CATEGORY_NAMES.get(c.category, ""),
+             "created": c.created, "regions": [{"code": r, "name": REGION_NAMES.get(r, r)} for r in c.regions],
+             "reason": c.reason or None}
+    # one of Wales's corporate joint committees (decision 38): what the pages call it, in place of "strategic
+    # authority"
+    return facts | ({"joint": True, "noun": c.noun} if c.is_joint_committee else {})
 
 
 def authority_control(gss: str, today: date | None = None) -> dict[str, Any]:
@@ -386,7 +389,8 @@ class Data:
         out.sort(key=lambda r: r["name"])
         loaded = [r for r in out if r["loaded"]]
         bodies = [r for r in out if r["type"] != "strategic_authority"]
-        sa = [r for r in out if r["type"] == "strategic_authority"]
+        sa = [r for r in out if r["type"] == "strategic_authority" and not r.get("joint")]
+        joint = [r for r in out if r.get("joint")]
         totals = {"councils": len(bodies), "loaded": sum(1 for r in bodies if r["loaded"]),
                   "authorities": len(sa), "authorities_loaded": sum(1 for r in sa if r["loaded"]),
                   "coverage": dict(Counter(r["coverage"] for r in bodies)),
@@ -394,10 +398,12 @@ class Data:
                   "named_votes": sum(r["named_votes"] for r in loaded),
                   "from": min((r["from"] for r in loaded), default=None),
                   "to": max((r["to"] for r in loaded), default=None)}
+        if joint:           # Wales's corporate joint committees, counted apart from England's strategic authorities
+            totals |= {"joint_committees": len(joint), "joint_committees_loaded": sum(1 for r in joint if r["loaded"])}
         # the party in control now, for the directory: from each council's own timeline; an authority's mayor
         for r in loaded:
             r["control"] = self._control_now(r["gss"])
-        for r in sa:
+        for r in sa + joint:
             r["control"] = authority_control(r["gss"])
         return {"councils": out, "by_gss": {r["gss"]: r for r in out}, "totals": totals}
 
@@ -676,6 +682,7 @@ class Data:
                                      (summary or {}).get("item") or "")
         return {**(summary or {}), "gss": gss, "council": councils()[gss].name,
                 "is_authority": councils()[gss].is_authority,
+                **({"joint": True} if councils()[gss].is_joint_committee else {}),
                 # some parties here are as Open Council Data lists them, not the council's own record (decision 37)
                 **({"party_from_lists": True} if self._dir["by_gss"].get(gss, {}).get("party_from_lists") else {}),
                 "from_table": " | " in excerpt and excerpt.rstrip().endswith("members)"),

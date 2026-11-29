@@ -89,6 +89,8 @@ export type Meta = {
     loaded: number;
     authorities?: number;
     authorities_loaded?: number;
+    joint_committees?: number;
+    joint_committees_loaded?: number;
     meetings: number;
     named_votes: number;
     from: string;
@@ -134,6 +136,9 @@ export type CouncilRow = {
   /** The share of attendance whose party is as Open Council Data lists it, where the record gives none (decision 37). */
   party_from_lists?: number;
   // strategic authorities only (decision 17)
+  /** One of Wales's corporate joint committees (decision 38): listed with the authorities, called what it is. */
+  joint?: boolean;
+  noun?: string;
   kind_name?: string;
   category_name?: string;
   created?: string;
@@ -232,6 +237,8 @@ export type VotePage = VoteSummary & {
   is_authority?: boolean;
   /** Some parties are as Open Council Data lists them, where the council's record gives none (decision 37). */
   party_from_lists?: boolean;
+  /** One of Wales's corporate joint committees (decision 38). */
+  joint?: boolean;
   control: string | null;
   excerpt: string;
   from_table: boolean;

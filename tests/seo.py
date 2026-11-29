@@ -10,7 +10,9 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
    the charity's id.
 4. A council's page lists the MPs whose seats overlap it, on Where MPs Stand (decision 31; the API gives ``mps``),
    and the home page lists the latest named votes (decision 32), both asserted in test_sisters.py and
-   test_pages.py."""
+   test_pages.py.
+5. Wales's four corporate joint committees are listed (decision 38, 29 November 2026): the status gives how many
+   there are and how many are covered, asserted in test_joint_committees.py."""
 
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from typing import Any
 # what the API gives for a named vote that it didn't before
 NEW_VOTE_KEYS = {"label", "n", "of", "derived", "heading", "title", "budget", "description", "siblings",
                  "same_meeting", "earlier", "later"}
+JOINT_KEYS = ("joint_committees", "joint_committees_loaded")
 _HEAD = re.compile(r'\s*<(?:title>[^<]*</title|meta name="(?:description|robots)"[^>]*|'
                    r'meta property="og:(?:title|description)"[^>]*)>|\s*<script type="application/ld\+json">.*?</script>',
                    re.S)
@@ -47,6 +50,15 @@ def comparable(entry: Any) -> Any:
         entry["json"] = {**{k: x for k, x in body.items() if k != "mps"}, "votes": [_vote(v) for v in body["votes"]]}
     elif isinstance(body, dict) and case.startswith("/api/votes/"):
         entry["json"] = _vote(body)
+    elif isinstance(body, dict) and case.split(" ")[0] in ("/api/status", "/api/councils"):
+        # the count of Wales's joint committees, in the status and the directory's totals; and their rows
+        # (the directory's count of rows went from 402 to 406 with them: test_joint_committees.py asserts it)
+        body = {k: x for k, x in body.items() if k not in JOINT_KEYS and (k != "rows" or case != "/api/councils")}
+        if isinstance(body.get("totals"), dict):
+            body["totals"] = {k: x for k, x in body["totals"].items() if k not in JOINT_KEYS}
+        if isinstance(body.get("councils"), list):
+            body["councils"] = [r for r in body["councils"] if not (isinstance(r, dict) and r.get("joint"))]
+        entry["json"] = body
     if isinstance(entry.get("text"), str) and re.match(r"/(?:councils/|votes/|b/|$)", case):
         entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", entry["text"]))
     return entry

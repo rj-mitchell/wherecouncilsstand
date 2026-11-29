@@ -138,7 +138,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             if council.is_authority:
                 # roles, and parties from home councils; appointed members who aren't councillors aren't named, in
                 # the attendance or the minutes (decision 20)
-                att, removed = authority.classify(att, council, settings.parquet_dir)
+                att, removed = authority.classify(att, council, settings.parquet_dir, lists.load(settings))
                 not_named.update(removed)
             else:
                 # Members of the public and council staff in the attendance list aren't stored (decision 9).
@@ -180,7 +180,7 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     if council.is_authority:
         # roles and parties, and appointed members who aren't councillors left unnamed, in the attendance and the
         # minutes (decision 20), as for an authority on Modern.gov
-        attendance, names = authority.classify(attendance, council, settings.parquet_dir)
+        attendance, names = authority.classify(attendance, council, settings.parquet_dir, lists.load(settings))
         counts: dict[str, int] = defaultdict(int)
         for a in attendance:
             counts[a["meeting_id"]] += 1

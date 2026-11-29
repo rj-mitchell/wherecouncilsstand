@@ -163,7 +163,7 @@ def not_in_control(party: str, control: str) -> str:
     """The mark on a named person whose party on the date is not the party in control (decision 27): "; not the party
     in control" at a council under one party's control, "; not the mayor's party" at a strategic authority with a
     mayor. Nothing where the party isn't recorded, or no single party is in control."""
-    if not party or not control or control in (people.NOC, people.NO_SINGLE_PARTY):
+    if not party or not control or control in (people.NOC, people.NO_SINGLE_PARTY, people.JOINT_COMMITTEE):
         return ""
     if control.startswith(people.MAYOR):
         return "; not the mayor's party" if party != control[len(people.MAYOR):] else ""
@@ -181,9 +181,15 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
         # a strategic authority has no party in control; its mayor's party is shown as that (decision 19)
         control_bit = ("strategic authority; its mayor on the date: " + control.removeprefix("Mayor: ")
                        if (r.get("control") or "").startswith(people.MAYOR) else
+                       # one of Wales's corporate joint committees (decision 38): never called a strategic authority
+                       "corporate joint committee of councils in Wales: no single party in control"
+                       if r.get("control") == people.JOINT_COMMITTEE else
                        "strategic authority with no mayor on the date: no single party in control")
     else:
         control_bit = f"party in overall control of the council on the date: {control}"
+    # a joint committee's own meeting is stored as a "board", but isn't a strategic authority's (decision 38)
+    kind_label = ("the joint committee's own meeting" if r.get("control") == people.JOINT_COMMITTEE
+                  and r["kind"] == "board" else KIND_LABEL.get(r["kind"], r["kind"]))
     # the council's directly elected mayor, where it has one and the passage speaks of a mayor or names them
     mayor_id, mayor, mayor_party = ("", "", "") if r.get("council_type") == "strategic_authority" else \
         lookup.elected_mayor(r["gss"], d, r.get("control") or "")
@@ -193,7 +199,7 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
     named = [x for x in (lookup.member(m, d, r.get("control") or "") for m in member_ids
                          if not (mayor and m == f"{r['gss']}:{mayor_id}")) if x]
     title_bits = [
-        f"Minutes of {r['council_name']}, {r['committee']} ({KIND_LABEL.get(r['kind'], r['kind'])}), {fmt_date(d)}",
+        f"Minutes of {r['council_name']}, {r['committee']} ({kind_label}), {fmt_date(d)}",
         f"item {r['item_number']} {r['item_title']}".strip() if r.get("item_number") else r["item_title"],
         control_bit,
     ]

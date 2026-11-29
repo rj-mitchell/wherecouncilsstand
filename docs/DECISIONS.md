@@ -587,3 +587,32 @@ that evidence as it does everywhere else. A yearly list is right for nearly ever
 agreement leaves out those who changed party in the year. The limit is that a list is the party for the year, not
 the day: a councillor who changed party between the May elections and the day the list was made is shown with the
 new party for the weeks before the change. The methodology page says so.
+
+## 38. Wales's corporate joint committees
+
+Decided 29 November 2026 (the charity's plan of that day, draft B). Wales's four corporate joint committees (North
+Wales, Mid Wales, South West Wales and South East Wales), set up from 1 April 2021 under the Local Government and
+Elections (Wales) Act 2021, are covered. They are the nearest Welsh equivalent to a strategic authority, so they are
+listed after the strategic authorities and read as one on a council's site is, and the site calls each a corporate
+joint committee, never a strategic authority.
+
+- **Meetings**: the committee itself and its overview and scrutiny committee, from its first meeting, each named
+  in `data_static/committees.csv`. Not its sub-committees for planning, transport, economic well-being, governance
+  and audit or standards, nor the growth deal boards that sit beside it.
+- **Where they are read**: on a host council's Modern.gov site (Gwynedd's, Powys's and Neath Port Talbot's). South
+  East Wales's own meetings aren't on a council's site, so only its joint overview and scrutiny committee is read,
+  from Rhondda Cynon Taf's, and its page says so.
+- **Control** is "no single party" (`CJC:NONE`): its members are its councils' leaders. In briefings its evidence
+  is grouped as "Wales's corporate joint committees", apart from councils and from strategic authorities.
+- **Members** are named and given a party as decision 20 says, with one stricter rule. The host sites list chief
+  executives among the members, with the council they work for. So a member is named only with a councillor's
+  title, or a party on the site, or where their home council's stored record or Open Council Data's list for the
+  year (decision 37) has them as a councillor. Anyone else, a national park authority's member among them, is
+  counted and not named, and their name is removed from the minutes.
+- **Keys**: no ONS code was found for them, so each has a provisional key (`SA-CJC-NORTH-WALES` and so on), shown
+  as provisional on its page.
+- Where minutes are published in Welsh and English, the English text is read.
+
+Reason: a user organisation asked for the strategic authorities because decisions are moving to them from councils;
+in Wales those decisions (strategic planning, regional transport, economic well-being) sit with these committees.
+

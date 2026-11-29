@@ -212,6 +212,8 @@ def _constituents(c: dict[str, Any]) -> str:
 
 def _mayors(c: dict[str, Any]) -> str:
     rows = c.get("mayors") or []
+    if c.get("joint"):       # one of Wales's corporate joint committees (decision 38): never a mayor
+        return "<h2>Control</h2><p>No single party controls it: its members are its councils’ leaders.</p>"
     if not rows:
         return "<h2>Mayor</h2><p>It has no mayor, so no single party controls it: its members are appointed by its " \
                "councils.</p>"
@@ -223,24 +225,29 @@ def _mayors(c: dict[str, Any]) -> str:
 
 def authority_text(c: dict[str, Any]) -> str:
     parts = ['<p class="meta"><a href="/councils">All councils</a></p>',
-             f"<h1>{e(c['name'])}</h1>", f'<p class="meta">Strategic authority, {e(_region(c))}</p>',
+             f"<h1>{e(c['name'])}</h1>",
+             f'<p class="meta">{e((c.get("noun") or "strategic authority").capitalize())}, {e(_region(c))}</p>',
              f"<p>{e(c.get('kind_name') or '')}"
              + (f"; {e(c['category_name'][0].lower() + c['category_name'][1:])}" if c.get("category_name") else "")
              + (f". Created {e(c['created'])}" if c.get("created") else "") + ".</p>",
              _constituents(c)]
     if not c.get("loaded"):
-        parts.append(f"<p>This strategic authority isn’t covered yet. {e(' '.join(c.get('reasons') or []))}</p>")
+        parts.append(f"<p>This {e(c.get('noun') or 'strategic authority')} isn’t covered yet. "
+                     f"{e(' '.join(c.get('reasons') or []))}</p>")
         return "".join(parts) + _mayors(c) + mps_text(c)
-    parts.append(f"<p>Board, and overview and scrutiny committee meetings from {e(month_year(c.get('from')))} to "
-                 f"{e(month_year(c.get('to')))}, read from the authority’s {_link(c.get('site'), 'own record')}.</p>")
+    joint = bool(c.get("joint"))
+    parts.append(("<p>The committee’s own meetings, and its overview and scrutiny committee’s, from " if joint else
+                  "<p>Board, and overview and scrutiny committee meetings from ")
+                 + f"{e(month_year(c.get('from')))} to {e(month_year(c.get('to')))}, read from "
+                 + ("its " if joint else "the authority’s ") + f"{_link(c.get('site'), 'own record')}.</p>")
     control = c.get("control") or {}
     mayor = (f"{control['mayor']} ({control['name'].removeprefix('Mayor: ')})"
              + (f", since {long_date(control['since'])}" if control.get("since") else "")
              if control.get("mayor") else "No mayor, so no single party")
-    parts.append(_facts([
-        ("Mayor", mayor),
-        ("Meetings", f"{c.get('meetings') or 0:,}: {c.get('board_meetings') or 0:,} board, "
-                     f"{c.get('scrutiny_meetings') or 0:,} overview and scrutiny"
+    parts.append(_facts(([] if joint else [("Mayor", mayor)]) + [
+        ("Meetings", f"{c.get('meetings') or 0:,}: {c.get('board_meetings') or 0:,} "
+                     + ("of the committee, " if joint else "board, ")
+                     + f"{c.get('scrutiny_meetings') or 0:,} overview and scrutiny"
                      + (f", {c['mayor_meetings']:,} of the mayor’s decisions" if c.get("mayor_meetings") else "")),
         ("Named votes", f"{c.get('named_votes') or 0:,} recorded in the minutes")]))
     parts.append(_mayors(c))
@@ -257,7 +264,7 @@ def authority_text(c: dict[str, Any]) -> str:
             parts.append(f"<li>{e(who)}: {e(', '.join(bits))}</li>")
         parts.append("</ul>")
     parts.append(mps_text(c))
-    parts.append(_votes_and_meetings(c, "this authority’s minutes"))
+    parts.append(_votes_and_meetings(c, "this committee’s minutes" if joint else "this authority’s minutes"))
     return "".join(parts)
 
 
@@ -524,7 +531,9 @@ def vote_text(v: dict[str, Any]) -> str:
              f"<p>{e(what)}, {e(long_date(v.get('date')))}: a named vote{e(vote_on(v.get('question')))}"
              f"{', ' + e(v['outcome']) if v.get('outcome') else ''}.</p>",
              f"<p>{e(_tally(v.get('counts') or {}, v.get('question')))}.</p>",
-             (f"<p>The authority’s mayor on the date: {e((v.get('control') or 'not recorded').removeprefix('Mayor: '))}"
+             ("<p>No single party controls a corporate joint committee. Each member’s party is the one their home "
+              "council recorded for them at the time, where the site has it.</p>" if v.get("joint") else
+              f"<p>The authority’s mayor on the date: {e((v.get('control') or 'not recorded').removeprefix('Mayor: '))}"
               " (a strategic authority isn’t run by a party). Each member’s party is the one their home council "
               "recorded for them at the time, where the site has it.</p>" if v.get("is_authority") else
               f"<p>Party in overall control of the council on the date: {e(v.get('control') or 'not recorded')}. "
@@ -577,7 +586,8 @@ COVERAGE = {"full": "Full", "partial": "Partial", "not_yet": "Not yet"}
 def councils_text(directory: dict[str, Any]) -> str:
     everything = directory.get("councils") or []
     rows = [r for r in everything if r.get("type") != AUTHORITY]
-    authorities = [r for r in everything if r.get("type") == AUTHORITY]
+    authorities = [r for r in everything if r.get("type") == AUTHORITY and not r.get("joint")]
+    joint = [r for r in everything if r.get("joint")]       # Wales's corporate joint committees (decision 38)
     loaded = [r for r in rows if r.get("loaded")]
     parts = ["<h1>Councils</h1>",
              f"<p>{len(loaded):,} of the {len(rows):,} principal councils in the UK are covered: those whose minutes "
@@ -605,6 +615,19 @@ def councils_text(directory: dict[str, Any]) -> str:
             if r.get("loaded"):
                 parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: {e(r.get('kind_name') or '')}, "
                              f"{e(_region(r))}. {e(_mayor_now(r))}. {e(month_year(r.get('from')))} to "
+                             f"{e(month_year(r.get('to')))}.</li>")
+            else:
+                parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: not covered yet. "
+                             f"{e(' '.join(r.get('reasons') or []))}</li>")
+        parts.append("</ul>")
+    if joint:
+        covered = [r for r in joint if r.get("loaded")]
+        parts.append(f"<h2>Corporate joint committees</h2><p>{len(covered):,} of Wales’s {len(joint):,} corporate "
+                     "joint committees are covered: the committees themselves and their overview and scrutiny "
+                     "committees. Their members are their councils’ leaders, and no single party controls one.</p><ul>")
+        for r in joint:
+            if r.get("loaded"):
+                parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: {e(month_year(r.get('from')))} to "
                              f"{e(month_year(r.get('to')))}.</li>")
             else:
                 parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: not covered yet. "
@@ -672,6 +695,8 @@ def home_text(totals: dict[str, Any], examples: list[str]) -> str:
             f"votes from {totals.get('loaded', 0):,} of the {totals.get('councils', 0):,} councils in the UK"
             + (f" and {totals['authorities_loaded']:,} of England’s {totals['authorities']:,} strategic authorities"
                if totals.get("authorities_loaded") else "")
+            + (f" and {totals['joint_committees_loaded']:,} of Wales’s {totals['joint_committees']:,} corporate "
+               "joint committees" if totals.get("joint_committees_loaded") else "")
             + ", since May 2018. Asking a question needs JavaScript; every council’s page, with its named votes, can "
             "be read without it, from the <a href=\"/councils\">list of councils</a>.</p>"
             "<h2>Questions to try</h2><ul>" + "".join(f"<li>{e(q)}</li>" for q in examples) + "</ul>"
