@@ -175,6 +175,39 @@ it was refused, and so does every such meeting of a council on CMIS, CoINS or it
 lists those councils (`not_recorded`) with a note. The next update records the cause for every council. That one
 night every council's stored meetings change, so every council is indexed again, as `councils index` does.
 
+### Surveying councils with no meetings system
+
+Thirty-nine councils in `data_static/councils.csv` have the status `none` (29 November 2026): no meetings system the
+site can read was found for them, and most publish their minutes as documents on their own websites.
+`scripts/survey_sites.py` looks at each one's website to learn what a reader for it would need: the page that lists
+its meetings, the site's software, the page's layout as `sources/docsite.py` reads layouts (`sections`, `listing` or
+`other`), how many links on it look like minutes, and whether one minutes document has text or is a scan. A link to
+a meetings system the registry missed (Modern.gov, CMIS, CoINS or Public Minutes) is the most useful thing it can
+find, and is in the `meetings_system` columns.
+
+It is run once, from the server, because many councils' sites answer the server and refuse other networks. The
+image doesn't hold the scripts, so their folder is given to the container. It takes a few minutes:
+
+```bash
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/survey_sites.py --out - > /tmp/own-websites-survey.csv
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/survey_sites.py E07000032 S12000041 --out -      # only the councils named, by GSS code
+```
+
+A line for each council is printed as it finishes, and the CSV has one row per council, with a `notes` column and
+the date of the run (`surveyed`). Copy the file into the repository as `docs/research/own-websites-survey.csv` and
+commit it.
+
+The survey asks at most six things of a council (its home page, up to four pages further in, and one minutes
+document) and reads its robots.txt once. It makes its requests as the readers do: with the crawler's own user agent,
+one at a time to a site, at least a second apart, and longer where robots.txt asks. A site that answers 401, 403 or
+429, or with a bot check's page, is not asked again: its row's `status` is `refused`, with what was found before.
+Such a council is a matter for a letter ([`outreach/`](../outreach/)). The other statuses are `ok`, `unreachable`,
+`robots` (only with `[robots] obey` on), `no website` and `error`. Nothing written carries an IP address: anything
+shaped like one is taken out of every row and every line printed, because a refusal's page can quote the address it
+refused.
+
 ### Disk space
 
 The data folder holds the stored meetings (Parquet), the search index, and a cache of every response from councils'
