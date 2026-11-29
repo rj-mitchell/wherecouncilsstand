@@ -71,6 +71,12 @@ LETTERS: dict[str, tuple[str, str, bool]] = {
     "E07000106": ("democracy@canterbury.gov.uk", "Democratic Services team", False),
     # behind the "email the democratic services team" link on warrington.gov.uk/committees
     "E06000007": ("democraticservices@warrington.gov.uk", "Democratic Services team", False),
+    # Third batch, 29 November 2026: the two councils still refusing the server that had no letter.
+    # Surrey's is on surreycc.gov.uk's page on asking questions at cabinet and committee meetings. Southampton's is
+    # as a search engine shows its committee pages: the site's bot check refused the pages themselves, so confirm
+    # it before sending.
+    "E10000030": ("democraticservices@surreycc.gov.uk", "Democratic Services team", False),
+    "E06000045": ("democratic.services@southampton.gov.uk", "Democratic Services team", False),
 }
 
 # Councils that publish only named officers' addresses: written to by name (gss: address(es), greeting, why them)
