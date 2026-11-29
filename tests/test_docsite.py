@@ -288,3 +288,48 @@ Anything is possible
     assert docsite.representing_council(found["Mayor Chris Cooke"]) == "Middlesbrough Council"
     assert docsite.representing_council(found["Councillor Paul Rowling"]) == "Stockton-on-Tees Borough Council"
     assert docsite.representing_council("Mayor of Middlesbrough") == "Middlesbrough"
+
+
+# Councils that publish on their own websites (decision 41): who was there, from the council's list of members
+
+def _held(names: list[str], year: int = 2025, gss: str = "E07000210"):
+    from councils.reference import lists
+
+    key = lists.council_key(councils()[gss].name)
+    return lists.Lists({year: {key: [lists.Listed(n, "IND", "Independent / Other") for n in names]}})
+
+
+MEMBERS = ["Ann North", "Bill South", "Mary East", "Mark East", "Jane West", "Carl Hall"]
+MOLE_VALLEY = "E07000210"
+
+
+def test_a_councils_members_are_read_from_a_list_in_a_sentence_and_officers_are_never_stored():
+    text = ("MINUTES of the meeting of the COUNCIL held at the Town Hall on 14 October 2025\n\n"
+            "Present: Councillors A North (Chair), B South, Mary East, J West and C Hall\n\n"
+            "Officers: Pat Clerk (Chief Executive), Sam Hall (Monitoring Officer)\n\n"
+            "Apologies for absence: Councillor Mark East\n\n1. Declarations of interest\nNone.\n")
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS))
+    by = {name: (role, att) for name, role, att in got}
+    assert {n for n, (_, att) in by.items() if att == "Present"} == {
+        "Councillor Ann North", "Councillor Bill South", "Councillor Mary East", "Councillor Jane West",
+        "Councillor Carl Hall"}
+    assert by["Councillor Mark East"][1] == "Apologies"
+    assert not any("Clerk" in n or "Sam" in n for n in by)       # not the officers, though one shares a surname
+
+
+def test_a_councils_members_are_read_from_a_name_to_a_line_too():
+    text = ("Minutes of Full Council\n10 March 2026\n\nPRESENT\nCouncillor Ann North (Mayor)\nCouncillor Bill South\n"
+            "Cllr Jane West\nCouncillor Carl Hall\n\nIN ATTENDANCE\nJo Bloggs, Democratic Services Officer\n\n"
+            "APOLOGIES\nCouncillor Mary East\n\n1 MINUTES\nThe minutes were approved.\n")
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2026, 3, 10), _held(MEMBERS))
+    assert sorted(n for n, _, att in got if att == "Present") == [
+        "Councillor Ann North", "Councillor Bill South", "Councillor Carl Hall", "Councillor Jane West"]
+    assert [n for n, _, att in got if att == "Apologies"] == ["Councillor Mary East"]
+
+
+def test_two_members_one_name_could_be_are_left_out_and_without_a_list_no_one_is_stored():
+    text = "Present: Councillors M East, A North and B South\n\n1. Minutes\n"
+    got = docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS))
+    assert sorted(n for n, _, _ in got) == ["Councillor Ann North", "Councillor Bill South"]   # which East isn't known
+    assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), None) == []
+    assert docsite.members_attending([text], MOLE_VALLEY, date(2025, 10, 14), _held(MEMBERS, gss="E07000209")) == []

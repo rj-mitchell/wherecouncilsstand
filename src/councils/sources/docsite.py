@@ -1,6 +1,7 @@
-"""Reader for strategic authorities that publish their meetings as documents on their own websites, not through a
-meetings system (docs/DATA.md, "Meetings: authorities' own websites"): Tees Valley, Hull and East Yorkshire,
-Cumbria, and Hampshire and the Solent (November 2026).
+"""Reader for bodies that publish their meetings as documents on their own websites, not through a meetings system
+(docs/DATA.md, "Meetings: authorities' own websites"): the strategic authorities Tees Valley, Hull and East
+Yorkshire, Cumbria, and Hampshire and the Solent (November 2026), and councils that publish the same way (decision
+41). A council's attendance is read differently from an authority's: see ``members_attending``.
 
 Each authority's committees in scope, and the pages that list their meetings, are in
 ``data_static/document_sites.csv``. Two layouts are read:
@@ -56,8 +57,9 @@ from lxml import html as lhtml
 from councils import authority
 from councils import committees as committee_kinds
 from councils.config import STATIC_DIR, Settings
+from councils.reference import lists
 from councils.registry import Council, councils, mayor_on
-from councils.sources import cmis, documents, robots
+from councils.sources import cmis, coins, documents, robots
 
 log = logging.getLogger(__name__)
 
@@ -628,6 +630,7 @@ class Client:
         self.authority = gss
         self.cache = settings.raw_dir / "docsite" / gss
         self.store = settings.parquet_dir      # the member councils' records (authority.find_member)
+        self.lists = lists.load(settings)      # Open Council Data's yearly lists: a council's members by year
         self.user_agent = cfg.get("user_agent", "WhereCouncilsStand")
         self.interval = float(cfg.get("min_interval_seconds", 1.0))
         self.retries = int(cfg.get("retries", 3))
@@ -836,7 +839,14 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
                       "url": used[0]})
     attendance = []
     mayor = mayor_on(gss, m.date)
-    for a in _attending(texts):
+    if not council.is_authority:
+        # a council's own meeting: its councillors, told from everyone else by the year's list of them
+        for name, role, attended in members_attending(texts, gss, m.date, client.lists):
+            attendance.append({
+                "meeting_id": key, "gss": gss, "date": m.date, "year": m.date.year,
+                "member_id": cmis.slug(name), "member_type": "", "name": name, "role": role, "attendance": attended,
+                "party_label": "", "ward": "", "representing": ""})
+    for a in _attending(texts) if council.is_authority else []:
         name, representing, member_id = a.name, a.representing, ""
         is_mayor = mayor is not None and _surname(name) == _surname(mayor.name)
         if representing and not is_mayor:
@@ -864,6 +874,78 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         "attendees": len(attendance), "url": m.url,
     }
     return meeting, items, attendance
+
+
+_LIST_HEADER = re.compile(
+    r"^\s*(?P<h>present|members\s+present|councill?ors\s+present|in\s+attendance|also\s+(?:present|in\s+attendance)|"
+    r"apolog(?:y|ies)(?:\s+for\s+absence)?(?:\s+(?:were\s+)?(?:received|submitted)(?:\s+(?:from|by))?)?|absent|"
+    r"officers?(?:\s+(?:in\s+attendance|present))?)\b\s*(?::-|:|–|—|-)?\s*(?P<rest>.*)$", re.I)
+_NAME_TITLES = re.compile(r"\b(?:the|councill?ors?|cllrs?|aldermen|alderman|alderwoman|ald|provost|depute|bailie|"
+                          r"baillie|convener|mayor|deputy|lord|chair(?:man|woman|person)?|vice|mr|mrs|ms|miss|dr)\b\.?",
+                          re.I)
+
+
+def _plain_list(text: str) -> list[Attendee]:
+    """The simplest reading of a list of who was there: under "Present" and "Apologies", every piece between commas,
+    semicolons, "and" and line ends, without its titles. It keeps anything that might be a name, since a council's
+    list of its councillors decides which are (``members_attending``)."""
+    out: list[Attendee] = []
+    section, lines_in = "", 0
+    for raw in text[:9000].replace("\r", "").split("\n"):
+        line = raw.strip()
+        m = _LIST_HEADER.match(line)
+        if m:
+            h = m.group("h").lower()
+            section = ("Apologies" if h.startswith(("apolog", "absent")) else "" if h.startswith("officer") else
+                       "In attendance" if "attendance" in h or h.startswith("also") else "Present")
+            line, lines_in = m.group("rest"), 0
+        elif section and (not line or _END.match(line)):
+            lines_in += 3 if line else 1
+            if lines_in > 4:          # the list is over: the first item of business, or a gap
+                section = ""
+            continue
+        if not section or not line:
+            continue
+        lines_in = 0
+        for piece in re.split(r"[,;]|\band\b|\s{3,}", re.sub(r"\([^)]*\)", " ", line)):
+            name = " ".join(_NAME_TITLES.sub(" ", piece).split()).strip(" .:-")
+            if 2 < len(name) < 40 and re.search(r"[A-Za-z]{2}", name) and not re.search(r"\d", name):
+                out.append(Attendee(name, "", section, ""))
+    return out
+
+
+def members_attending(texts: list[str], gss: str, d: date, held: lists.Lists | None) -> list[tuple[str, str, str]]:
+    """A council's own councillors at its meeting, as (name, role, attendance), from the list at the top of the
+    minutes. Councils lay these lists out in many ways, so the list is read three ways (this reader's, the CoINS
+    reader's sederunt, and the plain reading above) and each name is looked up in Open Council Data's list of the
+    council's members for the council year, or the next (reference/lists.py, decision 37). Only a name the list has
+    is kept, under the name the list gives, so officers, guests and members of the public named in the list are never
+    stored (decision 9). The reading that finds the most members present is used. With no list held for the council,
+    nothing is stored: who is a councillor is never guessed."""
+    if not held:
+        return []
+    year = lists.council_year(d)
+    years = [y for y in (year, year + 1) if held.members(gss, y)] or [y for y in (year - 1,) if held.members(gss, y)]
+    if not years:
+        return []
+
+    def member(name: str) -> lists.Listed | None:
+        return next((m for y in years if (m := held.find(gss, name, y))), None)
+
+    best: dict[str, tuple[str, str, str]] = {}
+    for text in texts:
+        for read in (attendees, coins.sederunt, _plain_list):
+            found: dict[str, tuple[str, str, str]] = {}
+            for a in read(text):
+                m = member(a.name)
+                if m:                   # the first mention wins: listed as present, then again among the apologies
+                    found.setdefault(m.name, (f"Councillor {m.name}", a.role or "", a.attendance))
+            present = sum(1 for _, _, att in found.values() if att == "Present")
+            if present > sum(1 for _, _, att in best.values() if att == "Present"):
+                best = found
+        if best:
+            break
+    return list(best.values())
 
 
 def _attending(texts: list[str]) -> list[Attendee]:
