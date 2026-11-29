@@ -1,7 +1,7 @@
 """The letters in outreach/ and scripts/outreach.py, which writes them.
 
 The repository is public and Cloudflare keeps the server's address hidden, so no letter carries it: a letter that
-needs it says SERVER_ADDRESS instead, and the address goes in only in the copy sent (outreach/README.md).
+needs it says SERVER_ADDRESS instead, and the address goes in only in the email sent (outreach/README.md).
 """
 
 import importlib.util
