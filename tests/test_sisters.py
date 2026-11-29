@@ -147,6 +147,7 @@ def test_the_nightly_update_records_the_refresh_in_its_summary(settings, monkeyp
     monkeypatch.setattr("councils.index.build.update_index", lambda s, changed, embedder, max_seconds: {})
     monkeypatch.setattr("councils.index.lance.get_embedder", lambda s: None)
     monkeypatch.setattr(sisters, "_get", lambda url: (_ for _ in ()).throw(OSError("Network is unreachable")))
+    monkeypatch.setattr("councils.reference.lists._get", sisters._get)      # the yearly lists: no network either
     CliRunner().invoke(cli.app, ["update", BARNSLEY])
     summary = json.loads((settings.data_dir / "updates.jsonl").read_text().splitlines()[-1])
     assert summary["mps"]["error"] == "Network is unreachable" and summary["mps"]["kept"]

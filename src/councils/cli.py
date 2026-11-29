@@ -136,21 +136,36 @@ def parse(council: list[str] = typer.Argument(None, help="GSS codes or names; al
 
 @app.command()
 def parties(council: list[str] = typer.Argument(None, help="GSS codes or names; all loaded councils if none")) -> None:
-    """Map stored attendance's party labels to codes again, after parse/parties.py or data_static/parties.csv change."""
+    """Map stored attendance's party labels to codes again, after parse/parties.py or data_static/parties.csv change,
+    and fill parties from Open Council Data's lists again where the record gives none (decision 37)."""
     from councils import store
     from councils.parse.parties import normalise
+    from councils.reference import lists
     from councils.registry import get
 
     s = load_settings()
+    held = lists.load(s)
     stored = sorted(p.stem for p in (s.parquet_dir / "attendance").glob("*.parquet"))
     codes = [get(k).gss for k in council] if council else stored
     for gss in codes:
         rows = store.parquet.read(s.parquet_dir, "attendance", gss)
         for r in rows:
-            r["party"] = normalise(r["party_label"], gss)
+            # a party an authority took from a member's home council, or a mayor's as elected, isn't the label's
+            if r.get("party_source") not in ("home council", "as elected", lists.SOURCE):
+                r["party"] = normalise(r["party_label"], gss)
+        filled = lists.fill(rows, gss, held)
         store.parquet.write(s.parquet_dir, "attendance", gss, rows)
-        typer.echo(json.dumps({"gss": gss, "records": len(rows),
+        typer.echo(json.dumps({"gss": gss, "records": len(rows), "from_lists": filled,
                                "unrecognised": sum(1 for r in rows if not r["party"] and r["party_label"])}))
+
+
+@app.command("lists")
+def lists_() -> None:
+    """Fetch Open Council Data's yearly lists of councillors not yet held, and the newest again if its copy is over a
+    month old (decision 37). The nightly update does the same."""
+    from councils.reference import lists
+
+    typer.echo(json.dumps(lists.refresh(load_settings())))
 
 
 @app.command()
@@ -184,12 +199,16 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
     from councils import sisters
     from councils.index.build import update_index
     from councils.index.lance import get_embedder
+    from councils.reference import lists
     from councils.registry import councils, get
     from councils.sources.modgov import ROBOTS_ERROR
 
     s = load_settings()
     started = time.time()
     chosen = [get(k) for k in council] if council else list(councils().values())
+    # Open Council Data's yearly lists, for parties the records don't give (decision 37): fetched before the councils
+    # are read, kept as they are if they can't be
+    held = lists.refresh(s)
     lines = []
     for line in load_.update(s, chosen, workers=workers):
         lines.append(line)
@@ -206,7 +225,7 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
                # only with [robots] obey on (decision 21): sites whose robots.txt has started to forbid reading
                # (docs/OPERATIONS.md, "Problems a run reports")
                "robots": sorted(ln["gss"] for ln in lines if ln.get("error") == ROBOTS_ERROR), **indexed,
-               "mps": mps}
+               "mps": mps, "lists": held}
     # needs attention: many councils failing at once means something on our side, not one council's server
     summary["needs_attention"] = not lines or len(summary["failed"]) > max(5, len(lines) // 10)
     # the site's own retention: confirming addresses of statements that ended three months ago (decision 22)

@@ -193,6 +193,7 @@ const SOURCE: Record<string, string> = {
   "home council": "home council’s record",
   authority: "the authority’s record",
   "as elected": "as elected",
+  "Open Council Data": "as Open Council Data lists it",
 };
 
 /** A strategic authority's page (decisions 17 to 20). */
@@ -450,7 +451,8 @@ function Council({ c }: { c: CouncilPage }) {
                   <h2>Members by party</h2>
                   <p className="small">
                     The {number(c.seats.total)} councillors listed at the full council meeting of {longDate(c.seats.date)}, with
-                    their party as the council recorded it.
+                    their party as the council recorded it
+                    {c.party_from_lists ? " or, where its record gives none, as Open Council Data lists it for the year" : ""}.
                   </p>
                   <div className="seats-bar" role="img"
                     aria-label={c.seats.parties.map((p) => `${p.name} ${p.members}`).join(", ")}>

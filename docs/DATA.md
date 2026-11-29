@@ -346,6 +346,44 @@ there is no overall control. Because some older lists are incomplete, the longes
 Control is reported as recorded, as a filter and a grouping, never as a judgement. Each local party counts on its own
 ("R4GV"), so two local groups are never added together.
 
+## Party from Open Council Data's yearly lists (decision 37)
+
+Some records give no party for a councillor at a meeting: North Somerset's attendance lists carry none (checked 29
+November 2026: no `politicalparty` on any member at its council meeting of 24 February 2026), CoINS gives only
+today's party, and minutes read from a body's own website give none. For these, `reference/lists.py` takes the party
+from [Open Council Data](https://opencouncildata.co.uk/)'s yearly lists of every UK councillor (name, ward, party
+and the Electoral Commission's code for the party), by decision 37's rule.
+
+- The lists. One CSV a year from 2016, at `https://opencouncildata.co.uk/csv2.php?y=<year>`, about 19,000
+  councillors each, covering England, Wales, Scotland and Northern Ireland in every year from 2018 to 2026 (checked
+  29 November 2026). Each is made after that year's May elections: Camden's councillors in the list for 2022 are
+  next up for election in 2026. The month each is made in isn't published.
+- Where they are kept. `data/reference/open-council-data/<year>.csv.gz`, from 2017 (the list before the record's
+  start). The nightly update fetches any year not held, and the newest again when its copy is over 30 days old,
+  before it reads the councils; `councils lists` does the same by hand. A file that isn't the list (no such columns,
+  or fewer than 10,000 councillors) is refused and the copy held is kept. Nothing is fetched while a council is
+  loaded or a page is served.
+- Councils. The lists name councils without "Council" ("Glasgow City", "Cambridgeshire"), which the registry's
+  names match once the same words are dropped. Eight differ and are set by hand (`ALIASES`): Bradford, the City of
+  London, the Isles of Scilly, Kingston upon Hull, Newcastle upon Tyne, St Albans, Wakefield and Na h-Eileanan Siar.
+  Every council in the registry is in the lists for 2024 and 2026.
+- Names. A record's name is matched to the one member of that council on a list it can be: the same surname and
+  first name; the same surname and initial where the record or the list gives only an initial; a short form ("Bill",
+  "William"; "Dave", "David"); or the surname alone where the record writes no more. Two members who both fit match
+  neither, and "John" is never matched to "Jane".
+- Parties. The Electoral Commission's code gives the party for the eleven largest, the list's own name for the
+  rest, and any other named party is a local party under that name. "Independent / Other" (no code) is recorded as
+  Independent: the lists don't tell independents from groups that aren't registered parties. A vacant seat is no one.
+- A trial. North Somerset's council meeting of 24 February 2026 lists 50 councillors: 48 were given a party, and 2
+  were left blank because the lists for 2025 and 2026 give them different parties.
+- An authority's members. A councillor on a strategic authority's board whose home council is known but not loaded
+  (Hull and East Riding of Yorkshire, for Hull and East Yorkshire) is looked up in their home council's list.
+- `councils parties` works every stored record's party out again, from the labels and then the lists, without
+  reading any council's site.
+
+The repository's earlier use of the lists, to learn what councils' own party codes mean (`scripts/party_labels.py`,
+`data_static/parties.csv`), is unchanged.
+
 ## Links to Where Landlords Stand: `data_static/landlords_links.csv`
 
 Each council's page links to its pages on Where Landlords Stand, the charity's site on social landlords in England:

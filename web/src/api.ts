@@ -131,6 +131,8 @@ export type CouncilRow = {
   /** How much of the council's record the site reads: full, partial (a gap) or not yet. */
   coverage: Coverage;
   reasons: string[];
+  /** The share of attendance whose party is as Open Council Data lists it, where the record gives none (decision 37). */
+  party_from_lists?: number;
   // strategic authorities only (decision 17)
   kind_name?: string;
   category_name?: string;
@@ -150,7 +152,7 @@ export type AuthorityMember = {
   role_name: string;
   party: string | null;
   party_code: string;
-  party_source: "home council" | "authority" | "as elected" | null;
+  party_source: "home council" | "authority" | "as elected" | "Open Council Data" | null;
   home: { gss: string; name: string } | null;
   representing: string | null;
   attendance: string;
@@ -228,6 +230,8 @@ export type VotePage = VoteSummary & {
   gss: string;
   council: string;
   is_authority?: boolean;
+  /** Some parties are as Open Council Data lists them, where the council's record gives none (decision 37). */
+  party_from_lists?: boolean;
   control: string | null;
   excerpt: string;
   from_table: boolean;

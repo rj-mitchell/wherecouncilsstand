@@ -14,7 +14,10 @@ container: `docker compose run --rm -T app councils <command>`.
 
 ### The steps of a run
 
-For every loaded council, 20 at a time and one request at a time to each council's server:
+First, Open Council Data's yearly lists of councillors are fetched if a year isn't held, or the newest is over 30
+days old (decision 37, [`DATA.md`](DATA.md)): at most ten small files, from one site.
+
+Then, for every loaded council, 20 at a time and one request at a time to each council's server:
 
 1. The committee list is fetched again if the cached one is more than a week old. A new or renamed full council
    or cabinet is picked up by the rules in `committees.py`.
@@ -23,23 +26,30 @@ For every loaded council, 20 at a time and one request at a time to each council
    can change or be published late until they are approved at the next meeting. Older meetings come from the cache.
 4. Minutes published only as a document are read for meetings older than three weeks, where the council serves
    documents.
-5. Named votes and declarations are read again for each council whose stored meetings changed.
-6. The search index is updated for each council that changed. Passages whose text is unchanged keep their vectors.
+5. Attendance records with no party of their own are given the party Open Council Data lists for the year, where
+   its rule allows (decision 37).
+6. Named votes and declarations are read again for each council whose stored meetings changed.
+7. The search index is updated for each council that changed. Passages whose text is unchanged keep their vectors.
    New and changed passages are embedded for meaning search for up to `--embed-minutes` (60 on the server), and
    the rest on the next run. The new rows are merged into the indices, and index files superseded more than an
    hour ago are deleted. If nothing changed, the index isn't touched.
-7. Where MPs Stand's list of current MPs (`https://wherempsstand.com/api/people`) is fetched again, for the MPs
+8. Where MPs Stand's list of current MPs (`https://wherempsstand.com/api/people`) is fetched again, for the MPs
    whose seats overlap each council's page (decision 31), into `data/mps.json`. If that site can't be reached, or
    answers with something that isn't a list of MPs, or with fewer than half as many as the last copy, the last good
    copy is kept (or, before the first good fetch, the one kept with the code, `data_static/mps.json`). The pages
    read the new copy at once; nothing is asked of Where MPs Stand while a page is served.
-8. A summary is printed and appended to `data/updates.jsonl`. A run takes about 50 minutes:
+9. A summary is printed and appended to `data/updates.jsonl`. A run takes about 50 minutes:
 
    ```json
    {"finished": "2026-10-25T21:05:01", "minutes": 51.7, "councils": 214, "changed": 17, "new_meetings": 23,
     "failed": ["E07000072", "E07000076"], "robots": [], "passages_embedded": 9927, "still_to_embed": 0,
-    "index": "merged", "mps": {"mps": 650, "unmatched": []}, "needs_attention": false}
+    "index": "merged", "mps": {"mps": 650, "unmatched": []}, "lists": {"years": [2017, 2018, 2019, 2020, 2021,
+    2022, 2023, 2024, 2025, 2026]}, "needs_attention": false}
    ```
+
+   `"lists"` gives the years of Open Council Data's lists held (decision 37), and under `"failed"` any year that
+   couldn't be fetched, with the reason. A failed year doesn't make the run need attention: parties already filled
+   from the lists are worked out again from the copies held.
 
    `"mps"` gives how many MPs the list had and the seats overlapping a council that no MP on it sits for (a vacant
    seat, or a seat the two records name differently), or, if the list couldn't be had, `"error"` and the date of the
@@ -59,6 +69,7 @@ For every loaded council, 20 at a time and one request at a time to each council
 | A council relabels a party | Mapped by the rules in `parse/parties.py`, or listed by `scripts/party_labels.py` for a decision. Run `councils parties` after changing either. |
 | The vote parser improves | `councils parse` reads every council's stored minutes again (about two minutes), with no downloads. |
 | The site is busy while the run rewrites the store, one council at a time | The site keeps what it has made of each council (its page, its named votes and each vote's page) until that council's own files change, or the suppression list does, so a change to one council never makes the others' pages again. The list of councils is built again when any council changes, and while that happens requests are given the list as it was. The sitemaps are kept until the record or what is hidden changes, and so are the home page's latest named votes (or until the suppression list changes), which are made from each council's kept votes. Until 21 November 2026 every change threw away every council's pages, and on 20 November, with a slow rule in `parse/redact.py`, the site stopped answering during the run. |
+| Open Council Data can't be reached, or answers wrongly | Its yearly lists are kept as last fetched, so parties taken from them stay as they were; the summary's `"lists"` names the year that failed. |
 | Where MPs Stand can't be reached, or answers wrongly | Its list of MPs is kept as last fetched, so the MPs on councils' pages stay as they were; the summary's `"mps"` says why. |
 
 Nothing is ever deleted because a server didn't answer.
@@ -146,7 +157,8 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 | `councils update [councils]` | The nightly update, for every loaded council or the ones named |
 | `councils load` | Load councils not yet in the store (`--resume` carries on a first load) |
 | `councils parse` | Read votes and declarations again from stored minutes (after parser changes) |
-| `councils parties` | Map stored party labels again (after `parse/parties.py` or `data_static/parties.csv` change) |
+| `councils parties` | Map stored party labels again (after `parse/parties.py` or `data_static/parties.csv` change), and fill parties from Open Council Data's lists again |
+| `councils lists` | Fetch Open Council Data's yearly lists not yet held (the nightly update does this itself) |
 | `councils index` | Rebuild the search index for all councils, keeping the vectors of unchanged passages. Waits for the server's update lock |
 | `councils embed` | Embed passages not yet embedded (`--again` after a change of embedding model). Waits for the server's update lock, as `councils index` does |
 | `councils optimize` | Compact the search index and delete superseded files |
