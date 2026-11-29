@@ -212,6 +212,8 @@ def _constituents(c: dict[str, Any]) -> str:
 
 def _mayors(c: dict[str, Any]) -> str:
     rows = c.get("mayors") or []
+    if c.get("planned"):     # agreed, not yet created (decision 39): nothing to say of a mayor yet
+        return ""
     if c.get("joint"):       # one of Wales's corporate joint committees (decision 38): never a mayor
         return "<h2>Control</h2><p>No single party controls it: its members are its councils’ leaders.</p>"
     if not rows:
@@ -586,7 +588,9 @@ COVERAGE = {"full": "Full", "partial": "Partial", "not_yet": "Not yet"}
 def councils_text(directory: dict[str, Any]) -> str:
     everything = directory.get("councils") or []
     rows = [r for r in everything if r.get("type") != AUTHORITY]
-    authorities = [r for r in everything if r.get("type") == AUTHORITY and not r.get("joint")]
+    authorities = [r for r in everything if r.get("type") == AUTHORITY and not r.get("joint")
+                   and not r.get("planned")]
+    planned = [r for r in everything if r.get("planned")]      # agreed, not yet created (decision 39)
     joint = [r for r in everything if r.get("joint")]       # Wales's corporate joint committees (decision 38)
     loaded = [r for r in rows if r.get("loaded")]
     parts = ["<h1>Councils</h1>",
@@ -620,6 +624,10 @@ def councils_text(directory: dict[str, Any]) -> str:
                 parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: not covered yet. "
                              f"{e(' '.join(r.get('reasons') or []))}</li>")
         parts.append("</ul>")
+    if planned:
+        parts.append("<h2>Strategic authorities agreed, not yet created</h2><ul>"
+                     + "".join(f"<li>{_link(council_path(r['gss']), r['name'])}: {e(' '.join(r.get('reasons') or []))}"
+                               "</li>" for r in planned) + "</ul>")
     if joint:
         covered = [r for r in joint if r.get("loaded")]
         parts.append(f"<h2>Corporate joint committees</h2><p>{len(covered):,} of Wales’s {len(joint):,} corporate "

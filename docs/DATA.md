@@ -149,6 +149,16 @@ quarter against legislation.gov.uk.
   on the next agenda, and its attendance wasn't updated after the meeting (everyone "Expected"). Expect few named votes:
   the one the law requires is on a mayor's budget when it is challenged.
 
+## Authorities agreed but not yet created (decision 39)
+
+A strategic authority that has been agreed but has no order creating it is listed in `strategic_authorities.csv`
+with the category `agreed`, the status `none`, no creation date, and a reason giving what is known and when it is
+expected, each with its date: Greater Essex, and Norfolk and Suffolk (from the research note of 6 November 2026).
+Its councils are in `authority_councils.csv`, as agreed, and its seats are theirs. It is counted with none of
+England's strategic authorities, and its councils' pages don't say they are part of it. When the order is made:
+give it its creation date and its statutory category, its meetings site and status, and its committees in
+`committees.csv`.
+
 ## Wales's corporate joint committees (decision 38)
 
 The four are listed in `strategic_authorities.csv` with the kind `corporate_joint_committee`, the region `wales`

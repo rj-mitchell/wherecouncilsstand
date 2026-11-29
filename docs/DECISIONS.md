@@ -616,3 +616,17 @@ joint committee, never a strategic authority.
 Reason: a user organisation asked for the strategic authorities because decisions are moving to them from councils;
 in Wales those decisions (strategic planning, regional transport, economic well-being) sit with these committees.
 
+## 39. Coming and abolished bodies
+
+Decided 29 November 2026 (the charity's plan of that day, draft C). A strategic authority or council that has been
+agreed but not yet created is listed with its expected date and the reason it isn't read, and is read from its first
+meeting. An area still in talks isn't listed. A council that is abolished keeps its pages and its record, marked
+with the date, and links to its successors, which link back. A council designated a single foundation strategic
+authority shows the designation on its own page.
+
+Built so far (29 November 2026): the two strategic authorities agreed but not created, Greater Essex, and Norfolk
+and Suffolk, are in `strategic_authorities.csv` with the category "agreed" and the reason. Each has a page; neither
+is counted among England's 20, and no council's page says it is part of one until it is created. Still to build:
+the new unitary councils (East Surrey and West Surrey, whose shadow councils were elected in May 2026), the date a
+council was abolished and its successors, and the single foundation designation.
+

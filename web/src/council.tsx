@@ -214,7 +214,7 @@ function Authority({ c }: { c: CouncilPage }) {
       </span>
     ));
   const noun = c.noun || "strategic authority";
-  const mayorSection = c.joint ? (
+  const mayorSection = c.planned ? null : c.joint ? (
     <>
       <h2>Control</h2>
       <p className="small">No single party controls it: its members are its councils’ leaders.</p>

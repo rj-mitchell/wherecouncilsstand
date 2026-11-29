@@ -185,4 +185,23 @@ def test_they_are_counted_apart_from_englands_strategic_authorities(tmp_path):
     assert row["control"]["name"] == "No single party" and row["control"]["mayor"] is None
     assert row["coverage"] == "not_yet" and "Rhondda Cynon Taf" in row["reasons"][0]
     assert "joint" not in directory["by_gss"]["E47000003"]
-    assert len(directory["by_gss"]) == 382 + 20 + 4
+    assert len(directory["by_gss"]) == 382 + 20 + 4 + 2       # and the two authorities agreed, not yet created
+
+
+def test_an_authority_agreed_but_not_created_is_listed_with_the_reason_and_counted_with_none(tmp_path):
+    """Decision 39: Greater Essex, and Norfolk and Suffolk. Listed, each saying why it isn't read and when it is
+    expected; not one of England's 20; and no council's page says it is part of one."""
+    from councils.api.data import Data
+
+    planned = [a for a in authorities() if a.is_planned]
+    assert {a.gss for a in planned} == {"SA-GREATER-ESSEX", "SA-NORFOLK-SUFFOLK"}
+    assert all(a.modgov_status == "none" and "agreed but not created" in a.reason for a in planned)
+    data = Data(replace(load_settings(), data_dir=tmp_path))
+    assert data.totals()["authorities"] == 20
+    page = data.council("SA-GREATER-ESSEX")
+    assert page["planned"] and page["coverage"] == "not_yet" and "4 May 2028" in page["reasons"][0]
+    assert [m["gss"] for m in page["constituents"]] == ["E10000012", "E06000033", "E06000034"]
+    assert data.council("E10000012")["authorities"] == []        # Essex County Council isn't part of it yet
+    html = authority_text({**page, "region_name": "East of England"})
+    assert "Mayoral combined county authority; agreed, not yet created." in html
+    assert "<h2>Mayor" not in html and "isn’t covered yet" in html        # nothing said of a mayor yet
