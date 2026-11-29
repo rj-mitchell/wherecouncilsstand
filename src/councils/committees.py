@@ -140,6 +140,8 @@ def kind(title: str, gss: str = "") -> str | None:
         return o or None
     if _authority(gss):
         return authority_kind(t, gss)
+    if _hosted(gss):
+        return None              # a shadow council on another council's site: only the committees named for it
     if _guest_authority(t, gss):
         return None              # a strategic authority's committee on this council's site: read as the authority's
     if COUNCIL.match(t) or _own_name(t, gss):
@@ -149,6 +151,13 @@ def kind(title: str, gss: str = "") -> str | None:
     if POLICY.match(t):
         return "policy"
     return None
+
+
+def _hosted(gss: str) -> bool:
+    from councils.registry import councils
+
+    c = councils().get(gss) if gss else None
+    return bool(c and c.host)
 
 
 def _authority(gss: str):

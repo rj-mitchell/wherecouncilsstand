@@ -217,6 +217,9 @@ export type CouncilPage = CouncilRow & {
   }[];
   /** the strategic authorities a council is part of */
   authorities?: Membership[];
+  /** A council being replaced, and a new one taking over from others (decision 39). */
+  ends?: { on: string; successors: { gss: string; name: string }[] };
+  takes_over?: { on: string; from: { gss: string; name: string }[] };
   /** a strategic authority's councils, mayors and members */
   constituents?: (Membership & { loaded: boolean })[];
   mayors?: { name: string; party: string; party_name: string; from: string; to: string | null }[];

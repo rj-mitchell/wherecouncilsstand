@@ -178,7 +178,7 @@ def council_description(c: dict[str, Any]) -> str:
 
 def council_data(c: dict[str, Any], url: str, base: str) -> list[dict[str, Any]]:
     """schema.org: the page, about the council."""
-    key = "GSS code" if not c["gss"].startswith("SA-") else "Provisional key (no ONS code yet)"
+    key = "GSS code" if not c["gss"].startswith(("SA-", "NEW-")) else "Provisional key (no ONS code yet)"
     org: dict[str, Any] = {"@type": "GovernmentOrganization", "name": c["name"],
                            "identifier": {"@type": "PropertyValue", "propertyID": key, "value": c["gss"]},
                            "areaServed": _region(c) or c.get("nation")}
@@ -193,6 +193,23 @@ def council_data(c: dict[str, Any], url: str, base: str) -> list[dict[str, Any]]
              "description": council_description(c), "inLanguage": "en-GB",
              "isPartOf": {"@type": "WebSite", "name": SITE, "url": base + "/"}, "about": org},
             breadcrumbs(base, [("Councils", "/councils"), (c["name"], council_path(c["gss"]))])]
+
+
+def succession_text(c: dict[str, Any], today: date | None = None) -> str:
+    """A council that is being replaced, and a new one that takes over from others (decision 39)."""
+    today = today or date.today()
+    parts = []
+    ends, takes = c.get("ends"), c.get("takes_over")
+    if ends and ends.get("successors"):
+        after = [_link(council_path(s["gss"]), s["name"]) for s in ends["successors"]]
+        verb = "was replaced" if date.fromisoformat(ends["on"]) <= today else "is to be replaced"
+        parts.append(f"<p>This council {verb} on {e(long_date(ends['on']))} by {' and '.join(after)}. Its record "
+                     "stays here.</p>")
+    if takes and takes.get("from"):
+        before = [_link(council_path(s["gss"]), s["name"]) for s in takes["from"]]
+        verb = "took over" if date.fromisoformat(takes["on"]) <= today else "takes over"
+        parts.append(f"<p>It {verb} on {e(long_date(takes['on']))} from {', '.join(before)}.</p>")
+    return "".join(parts)
 
 
 def _part_of(c: dict[str, Any]) -> str:
@@ -290,7 +307,7 @@ def council_text(c: dict[str, Any]) -> str:
     if _is_authority(c):
         return authority_text(c)
     parts = ['<p class="meta"><a href="/councils">All councils</a></p>', f"<h1>{e(c['name'])}</h1>",
-             f'<p class="meta">{e(c.get("type_name") or "")}, {e(c.get("region_name") or "")}</p>', _part_of(c)]
+             f'<p class="meta">{e(c.get("type_name") or "")}, {e(c.get("region_name") or "")}</p>', _part_of(c), succession_text(c)]
     if not c.get("loaded"):
         parts.append(f"<p>This council isn’t covered yet. {e(' '.join(c.get('reasons') or []))} Councils are covered "
                      "when their minutes are published through a system the site can read (Modern.gov, CMIS or CoINS), "

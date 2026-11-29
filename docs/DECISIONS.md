@@ -624,11 +624,20 @@ meeting. An area still in talks isn't listed. A council that is abolished keeps 
 with the date, and links to its successors, which link back. A council designated a single foundation strategic
 authority shows the designation on its own page.
 
-Built so far (29 November 2026): the two strategic authorities agreed but not created, Greater Essex, and Norfolk
-and Suffolk, are in `strategic_authorities.csv` with the category "agreed" and the reason. Each has a page; neither
-is counted among England's 20, and no council's page says it is part of one until it is created. Still to build:
-the new unitary councils (East Surrey and West Surrey, whose shadow councils were elected in May 2026), the date a
-council was abolished and its successors, and the single foundation designation.
+Built so far (29 November 2026):
+
+- The two strategic authorities agreed but not created, Greater Essex, and Norfolk and Suffolk, are in
+  `strategic_authorities.csv` with the category "agreed" and the reason. Each has a page; neither is counted among
+  England's 20, and no council's page says it is part of one until it is created.
+- East Surrey Council and West Surrey Council, shadow councils since May 2026 that take over on 1 April 2027, are
+  listed (`councils_extra.csv`). West Surrey's full meetings are read now, from Guildford's meetings site; East
+  Surrey's are on Surrey County Council's, which refuses the server, so it waits for Surrey's answer.
+- Surrey County Council and its eleven districts each say on their page that they are to be replaced, on what day
+  and by which council, and the new councils say what they take over from (`successions.csv`). After the day, the
+  wording changes and the record stays.
+
+Still to build: the single foundation designation, and reading a body's meetings from more than one site (the
+shadow executives are on other councils' sites).
 
 ## 40. Scanned minutes
 

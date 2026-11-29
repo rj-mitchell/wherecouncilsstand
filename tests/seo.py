@@ -12,7 +12,10 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
    and the home page lists the latest named votes (decision 32), both asserted in test_sisters.py and
    test_pages.py.
 5. Wales's four corporate joint committees are listed (decision 38, 29 November 2026): the status gives how many
-   there are and how many are covered, asserted in test_joint_committees.py."""
+   there are and how many are covered, asserted in test_joint_committees.py.
+6. Surrey's two new councils are listed (decision 39, 29 November 2026), so there are 384 councils, not 382, and
+   two more not yet read; and a council to be replaced says so, with its successors (``ends``; Guildford's page in
+   these scenarios), as a new one says what it takes over from. Asserted in test_joint_committees.py."""
 
 from __future__ import annotations
 
@@ -47,7 +50,8 @@ def comparable(entry: Any) -> Any:
     entry = dict(entry)
     case, body = entry["case"], entry.get("json")
     if isinstance(body, dict) and case.startswith("/api/councils/") and "votes" in body:
-        entry["json"] = {**{k: x for k, x in body.items() if k != "mps"}, "votes": [_vote(v) for v in body["votes"]]}
+        entry["json"] = {**{k: x for k, x in body.items() if k not in ("mps", "ends", "takes_over", "note")},
+                         "votes": [_vote(v) for v in body["votes"]]}
     elif isinstance(body, dict) and case.startswith("/api/votes/"):
         entry["json"] = _vote(body)
     elif isinstance(body, dict) and case.split(" ")[0] in ("/api/status", "/api/councils"):
@@ -65,9 +69,41 @@ def comparable(entry: Any) -> Any:
     return entry
 
 
+NEW_COUNCILS = 2        # East Surrey and West Surrey (decision 39), neither loaded in these scenarios
+
+
+def _without_the_new_councils(entry: Any) -> Any:
+    """What the site gives now, with its counts of councils as they were before the two new ones were listed."""
+    if not isinstance(entry, dict) or "case" not in entry:
+        return entry
+    entry = dict(entry)
+    case, body = entry["case"].split(" ")[0], entry.get("json")
+    if isinstance(body, dict) and case in ("/api/status", "/api/councils"):
+        body = dict(body)
+        totals = dict(body["totals"]) if isinstance(body.get("totals"), dict) else body
+        if isinstance(totals.get("councils"), int):
+            totals["councils"] -= NEW_COUNCILS
+        if isinstance(totals.get("coverage"), dict) and "not_yet" in totals["coverage"]:
+            totals["coverage"] = {**totals["coverage"], "not_yet": totals["coverage"]["not_yet"] - NEW_COUNCILS}
+        if totals is not body:
+            body["totals"] = totals
+        entry["json"] = body
+    if isinstance(entry.get("text"), str):
+        entry["text"] = re.sub(r"<p>This council (?:is to be|was) replaced on [^<]*(?:<a [^>]*>[^<]*</a>[^<]*)+</p>",
+                               "", entry["text"])
+        if case == "/":
+            entry["text"] = re.sub(r"of the (\d+) councils in the UK",
+                                   lambda m: f"of the {int(m.group(1)) - NEW_COUNCILS} councils in the UK",
+                                   entry["text"])
+    return entry
+
+
 def set_aside(now: Any, golden: Any) -> tuple[Any, Any]:
     """Both sides, each page or answer without what changed for search engines (a list of reads, or a dict of them
     by case)."""
+    def ours(x: Any) -> Any:
+        return _without_the_new_councils(comparable(x))
+
     if isinstance(now, dict) and "case" not in now:
-        return ({k: comparable(v) for k, v in now.items()}, {k: comparable(v) for k, v in golden.items()})
-    return [comparable(x) for x in now], [comparable(x) for x in golden]
+        return ({k: ours(v) for k, v in now.items()}, {k: comparable(v) for k, v in golden.items()})
+    return [ours(x) for x in now], [comparable(x) for x in golden]

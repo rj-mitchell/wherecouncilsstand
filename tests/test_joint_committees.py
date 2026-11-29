@@ -185,7 +185,8 @@ def test_they_are_counted_apart_from_englands_strategic_authorities(tmp_path):
     assert row["control"]["name"] == "No single party" and row["control"]["mayor"] is None
     assert row["coverage"] == "not_yet" and "Rhondda Cynon Taf" in row["reasons"][0]
     assert "joint" not in directory["by_gss"]["E47000003"]
-    assert len(directory["by_gss"]) == 382 + 20 + 4 + 2       # and the two authorities agreed, not yet created
+    # and the two authorities agreed, not yet created; and Surrey's two new councils
+    assert len(directory["by_gss"]) == 382 + 2 + 20 + 4 + 2 and totals["councils"] == 384
 
 
 def test_an_authority_agreed_but_not_created_is_listed_with_the_reason_and_counted_with_none(tmp_path):
@@ -205,3 +206,37 @@ def test_an_authority_agreed_but_not_created_is_listed_with_the_reason_and_count
     html = authority_text({**page, "region_name": "East of England"})
     assert "Mayoral combined county authority; agreed, not yet created." in html
     assert "<h2>Mayor" not in html and "isn’t covered yet" in html        # nothing said of a mayor yet
+
+
+def test_surreys_new_councils_are_listed_and_the_councils_they_replace_say_so(tmp_path):
+    """Decision 39: East Surrey and West Surrey, shadow councils since May 2026, take over on 1 April 2027 from Surrey
+    County Council and its eleven districts. West Surrey's full meetings are read from Guildford's site, as a guest
+    there: only the committees named for it, and Guildford's own record unchanged."""
+    from councils import committees
+    from councils.api.data import Data
+    from councils.api.plaintext import succession_text
+    from councils.registry import predecessors, site_sharers, succession
+
+    west, east, guildford = get("NEW-WEST-SURREY"), get("NEW-EAST-SURREY"), get("E07000209")
+    assert (west.type, west.host, west.modgov_url, west.modgov_status) == (
+        "unitary", "E07000209", guildford.modgov_url, "ok")
+    assert east.modgov_status == "blocked" and east.host == "E10000030"     # on Surrey's site, which refuses
+    assert site_sharers(guildford) == [] and site_sharers(west) == []
+    assert committees.kind("West Surrey Shadow Authority", west.gss) == "council"
+    assert committees.kind("West Surrey Shadow Authority Standards Committee", west.gss) is None
+    assert committees.kind("Council", west.gss) is None and committees.kind("Executive", west.gss) is None
+    assert committees.kind("Council", guildford.gss) == "council"
+    assert committees.kind("West Surrey Shadow Authority", guildford.gss) is None
+    assert succession("E10000030").successors == ("NEW-EAST-SURREY", "NEW-WEST-SURREY")
+    assert len(predecessors(west.gss)) == 7 and len(predecessors(east.gss)) == 6      # each with the county
+    data = Data(replace(load_settings(), data_dir=tmp_path))
+    page = data.council("E07000210")                                            # Mole Valley
+    assert page["ends"] == {"on": "2027-04-01", "successors": [{"gss": "NEW-EAST-SURREY",
+                                                                "name": "East Surrey Council"}]}
+    assert "is to be replaced on 1 April 2027 by" in succession_text(page, date(2026, 11, 29))
+    assert "was replaced on 1 April 2027 by" in succession_text(page, date(2027, 4, 1))
+    new = data.council(west.gss)
+    assert len(new["takes_over"]["from"]) == 7 and "takes over on 1 April 2027 from" in succession_text(
+        new, date(2026, 11, 29))
+    assert data.council(east.gss)["coverage"] == "not_yet"
+    assert "ends" not in data.council("E08000038") and succession_text(data.council("E08000038")) == ""
