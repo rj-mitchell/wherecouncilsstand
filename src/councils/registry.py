@@ -65,6 +65,9 @@ class Council:
     created: str = ""       # as the instrument or sources give it: "1 April 2014", "February 2025"
     regions: tuple[str, ...] = field(default_factory=tuple)   # every region it spans, its own first
     reason: str = ""        # why it isn't covered, where the status alone doesn't say
+    # a new council not yet in the registers, kept by hand (councils_extra.csv, decision 39)
+    host: str = ""          # the council whose meetings site publishes its meetings, while it is a shadow council
+    note: str = ""          # what it is and where its meetings are, with the date
 
     @property
     def is_authority(self) -> bool:
@@ -113,6 +116,13 @@ def councils() -> dict[str, Council]:
         rows = list(csv.DictReader(fh))
     out = {r["gss"]: Council(r["gss"], r["reference"], r["name"], r["nation"], r["type"], r["region"],
                              r["modgov_url"], r["modgov_status"], r.get("system") or "modgov") for r in rows}
+    extra = STATIC_DIR / "councils_extra.csv"
+    if extra.exists():       # councils created since the registers were last built (decision 39), kept by hand
+        with open(extra, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                out[r["gss"]] = Council(r["gss"], r["reference"], r["name"], r["nation"], r["type"], r["region"],
+                                        r["modgov_url"], r["modgov_status"], r.get("system") or "modgov",
+                                        host=r.get("host") or "", note=r.get("note") or "")
     path = STATIC_DIR / "strategic_authorities.csv"
     if path.exists():
         with open(path, encoding="utf-8") as fh:
@@ -147,15 +157,44 @@ def site_sharers(council: Council) -> list[Council]:
     """Other councils on the same Modern.gov site (councils that share services publish together). A strategic
     authority published on a council's site (Lancashire's on Lancashire County Council's) doesn't count: its
     committees are named in committees.csv instead."""
+    if council.host:          # a shadow council on its host's site: only the committees named for it are its own
+        return []
     return [c for c in councils().values()
             if c.modgov_url and c.modgov_url == council.modgov_url and c.gss != council.gss
-            and c.is_authority == council.is_authority]
+            and c.is_authority == council.is_authority and not c.host]
 
 
 def shares_site_with_council(authority: Council) -> bool:
     """A strategic authority whose meetings are on a council's Modern.gov site."""
     return any(c.modgov_url == authority.modgov_url and not c.is_authority for c in councils().values()
                if c.modgov_url)
+
+
+@dataclass(frozen=True)
+class Succession:
+    council: str
+    ends: date                # the day its successors take over
+    successors: tuple[str, ...]
+
+
+@lru_cache(maxsize=1)
+def successions() -> list[Succession]:
+    """Councils to be abolished (or abolished), with the day and the councils that take over (decision 39), from
+    data_static/successions.csv, kept by hand."""
+    path = STATIC_DIR / "successions.csv"
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [Succession(r["council"], date.fromisoformat(r["ends"]), tuple(r["successor"].split(";")))
+                for r in csv.DictReader(fh)]
+
+
+def succession(gss: str) -> Succession | None:
+    return next((s for s in successions() if s.council == gss), None)
+
+
+def predecessors(gss: str) -> list[Succession]:
+    return [s for s in successions() if gss in s.successors]
 
 
 def withheld_codes() -> list[str]:

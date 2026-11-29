@@ -38,6 +38,8 @@ from councils.registry import (
     mayor_on,
     mayors_of,
     members_of,
+    predecessors,
+    succession,
     withheld_codes,
 )
 from councils.sources.documents import SCAN
@@ -61,7 +63,7 @@ LATE_START = date(2019, 12, 31) # records that begin after this (May 2018 is the
 MIN_PARTY = 0.8                 # share of attendance with a party
 # councils created since May 2018, whose records start later as a matter of course (E06000058 BCP ... E06000066
 # Somerset)
-NEW_COUNCILS = {f"E060000{n}" for n in range(58, 67)}
+NEW_COUNCILS = {f"E060000{n}" for n in range(58, 67)} | {"NEW-EAST-SURREY", "NEW-WEST-SURREY"}
 
 
 def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, today: date | None = None,
@@ -568,11 +570,30 @@ class Data:
                                      for m in members_of(gss) if m.council in councils()],
                     "mayors": [{"name": m.name, "party": m.party, "party_name": people.party_name(m.party),
                                 "from": _iso(m.start), "to": _iso(m.end)} for m in mayors_of(gss)]}
-        return {"authorities": [{"gss": m.authority, "name": councils()[m.authority].name, "role": m.role,
+        return self._succession(gss) | {"authorities": [{"gss": m.authority, "name": councils()[m.authority].name, "role": m.role,
                                  "role_name": MEMBER_ROLES.get(m.role, m.role), "from": _iso(m.start),
                                  "to": _iso(m.end)} for m in authorities_of(gss) if m.authority in councils()
                                 # a council isn't part of an authority that hasn't been created (decision 39)
                                 and not councils()[m.authority].is_planned]}
+
+    @staticmethod
+    def _succession(gss: str) -> dict[str, Any]:
+        """A council's end and its successors, or the councils a new one takes over from (decision 39); nothing for
+        any other council."""
+        def named(codes: Any) -> list[dict[str, str]]:
+            return [{"gss": g, "name": councils()[g].name} for g in codes if g in councils()]
+
+        out: dict[str, Any] = {}
+        ending = succession(gss)
+        if ending:
+            out["ends"] = {"on": ending.ends.isoformat(), "successors": named(ending.successors)}
+        before = predecessors(gss)
+        if before:
+            out["takes_over"] = {"on": before[0].ends.isoformat(), "from": named(s.council for s in before)}
+        c = councils()[gss]
+        if c.note:
+            out["note"] = c.note
+        return out
 
     # Named votes
     def votes(self, gss: str, c: people.Council | None = None) -> list[dict[str, Any]]:

@@ -14,6 +14,34 @@ import { KIND_LABEL, longDate, markNav, monthYear, number, partyColour, setTitle
 const LATEST = 25;
 const AUTHORITY = "strategic_authority";
 
+/** A council that is being replaced, and a new one that takes over from others (decision 39). */
+function Succession({ c }: { c: CouncilPage }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const list = (rows: { gss: string; name: string }[], join: string) =>
+    rows.map((s, i) => (
+      <span key={s.gss}>
+        {i > 0 && join}
+        <a href={`/councils/${encodeURIComponent(s.gss)}`}>{s.name}</a>
+      </span>
+    ));
+  return (
+    <>
+      {c.ends && c.ends.successors.length > 0 && (
+        <p>
+          This council {c.ends.on <= today ? "was replaced" : "is to be replaced"} on {longDate(c.ends.on)} by{" "}
+          {list(c.ends.successors, " and ")}. Its record stays here.
+        </p>
+      )}
+      {c.takes_over && c.takes_over.from.length > 0 && (
+        <p>
+          It {c.takes_over.on <= today ? "took over" : "takes over"} on {longDate(c.takes_over.on)} from{" "}
+          {list(c.takes_over.from, ", ")}.
+        </p>
+      )}
+    </>
+  );
+}
+
 /** "Part of: West Yorkshire Combined Authority" on a council's page. */
 function PartOf({ c }: { c: CouncilPage }) {
   const links = c.authorities || [];
@@ -421,6 +449,7 @@ function Council({ c }: { c: CouncilPage }) {
         {c.type_name}, {c.region_name}
       </p>
       <PartOf c={c} />
+      <Succession c={c} />
       {!c.loaded ? (
         <>
           <p className="notice">

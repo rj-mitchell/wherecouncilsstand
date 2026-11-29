@@ -160,6 +160,26 @@ England's strategic authorities, and its councils' pages don't say they are part
 give it its creation date and its statutory category, its meetings site and status, and its committees in
 `committees.csv`.
 
+## New councils and councils being replaced (decision 39)
+
+`data_static/councils_extra.csv` holds councils created since the registers behind `councils.csv` were last built,
+kept by hand so that `scripts/build_councils.py` doesn't drop them: East Surrey Council and West Surrey Council,
+each with a provisional key (`NEW-EAST-SURREY`, `NEW-WEST-SURREY`) until ONS gives it a code, the council whose
+meetings site publishes its meetings (`host`), and a dated note. `data_static/successions.csv` gives each council
+being replaced, the day, and its successors.
+
+Found on 29 November 2026, from the Surrey hub's lists of the shadow councils' meetings
+(`surreylgrhub.gov.uk`): each shadow council's committees are spread over its districts' Modern.gov sites. West
+Surrey's full meetings are on Guildford's ("West Surrey Shadow Authority", five from 21 May 2026), its executive's
+on Woking's, and its other committees on Waverley's, Surrey Heath's, Runnymede's and Spelthorne's. East Surrey's
+full meetings are on Surrey County Council's, its executive's on Elmbridge's, and others on Epsom and Ewell's,
+Reigate and Banstead's and Mole Valley's pages.
+
+A shadow council on another council's site is a guest there: it takes only the committees `committees.csv` names
+for it, and its host's own committees are untouched (`registry.site_sharers`, `committees.kind`). A body has one
+meetings site, so only the full meetings are read. In a trial, West Surrey's five meetings loaded with 90 members
+at each, their parties as Guildford's site records them, and two named votes with all 168 names matched.
+
 ## Wales's corporate joint committees (decision 38)
 
 The four are listed in `strategic_authorities.csv` with the kind `corporate_joint_committee`, the region `wales`
