@@ -204,7 +204,7 @@ E07000135,OAD,Oadby and Wigston Borough Council,england,district,E12000004,https
 E08000004,OLD,Oldham Metropolitan Borough Council,england,metropolitan,E12000002,https://www.oldham.gov.uk,https://committees.oldham.gov.uk,ok,local-democracy-uk,modgov
 E07000178,OXO,Oxford City Council,england,district,E12000008,https://www.oxford.gov.uk,https://mycouncil.oxford.gov.uk,ok,local-democracy-uk,modgov
 E10000025,OXF,Oxfordshire County Council,england,county,E12000008,https://www.oxfordshire.gov.uk,https://mycouncil.oxfordshire.gov.uk,unreachable,local-democracy-uk,modgov
-E07000122,PEN,Pendle Borough Council,england,district,E12000002,https://www.pendle.gov.uk,,none,,modgov
+E07000122,PEN,Pendle Borough Council,england,district,E12000002,https://www.pendle.gov.uk,https://www.pendle.gov.uk/site/scripts/meetings_index.php,ok,council website,docsite
 E06000031,PTE,Peterborough City Council,england,unitary,E12000006,https://www.peterborough.gov.uk,https://democracy.peterborough.gov.uk,ok,local-democracy-uk,modgov
 E06000026,PLY,Plymouth City Council,england,unitary,E12000009,https://www.plymouth.gov.uk,https://democracy.plymouth.gov.uk,ok,local-democracy-uk,modgov
 E06000044,POR,Portsmouth City Council,england,unitary,E12000008,https://www.portsmouth.gov.uk,https://democracy.portsmouth.gov.uk,ok,local-democracy-uk,modgov
@@ -320,7 +320,7 @@ N09000001,N09000001,Antrim and Newtownabbey Borough Council,northern_ireland,dis
 N09000011,N09000011,Ards and North Down Borough Council,northern_ireland,district,northern_ireland,https://www.ardsandnorthdown.gov.uk,,none,,modgov
 N09000002,N09000002,"Armagh City, Banbridge and Craigavon Borough Council",northern_ireland,district,northern_ireland,https://www.armaghbanbridgecraigavon.gov.uk,,none,,modgov
 N09000003,N09000003,Belfast City Council,northern_ireland,district,northern_ireland,https://www.belfastcity.gov.uk,https://minutes.belfastcity.gov.uk,ok,researched,modgov
-N09000004,N09000004,Causeway Coast and Glens Borough Council,northern_ireland,district,northern_ireland,https://www.causewaycoastandglens.gov.uk,,none,,modgov
+N09000004,N09000004,Causeway Coast and Glens Borough Council,northern_ireland,district,northern_ireland,https://www.causewaycoastandglens.gov.uk,https://causewaycoastandglens.gov.uk/council/minutes,ok,council website,docsite
 N09000005,N09000005,Derry City and Strabane District Council,northern_ireland,district,northern_ireland,https://www.derrystrabane.com,https://meetings.derrycityandstrabanedistrict.com,ok,researched,modgov
 N09000006,N09000006,Fermanagh and Omagh District Council,northern_ireland,district,northern_ireland,https://www.fermanaghomagh.com,,none,,modgov
 N09000007,N09000007,Lisburn and Castlereagh City Council,northern_ireland,district,northern_ireland,https://www.lisburncastlereagh.gov.uk,,none,,modgov
@@ -335,7 +335,7 @@ S12000036,S12000036,City of Edinburgh Council,scotland,unitary,scotland,https://
 S12000005,S12000005,Clackmannanshire Council,scotland,unitary,scotland,https://www.clacks.gov.uk,,none,,modgov
 S12000013,S12000013,Comhairle nan Eilean Siar,scotland,unitary,scotland,https://www.cne-siar.gov.uk,,none,,modgov
 S12000006,S12000006,Dumfries and Galloway Council,scotland,unitary,scotland,https://www.dumgal.gov.uk,https://dumfriesgalloway.moderngov.co.uk,ok,researched,modgov
-S12000042,S12000042,Dundee City Council,scotland,unitary,scotland,https://www.dundeecity.gov.uk,,none,,modgov
+S12000042,S12000042,Dundee City Council,scotland,unitary,scotland,https://www.dundeecity.gov.uk,https://www.dundeecity.gov.uk/minutes,ok,council website,docsite
 S12000008,S12000008,East Ayrshire Council,scotland,unitary,scotland,https://www.east-ayrshire.gov.uk,,none,,modgov
 S12000045,S12000045,East Dunbartonshire Council,scotland,unitary,scotland,https://www.eastdunbarton.gov.uk,https://eastdunbarton.moderngov.co.uk,ok,researched,modgov
 S12000010,S12000010,East Lothian Council,scotland,unitary,scotland,https://www.eastlothian.gov.uk,,none,,modgov

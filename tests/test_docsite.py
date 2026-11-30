@@ -388,3 +388,114 @@ def test_councils_read_from_their_own_meetings_pages_are_set_up():
         own = docsite.sites()[gss]
         assert [committees.kind(x.title, gss) for x in own] == kinds
         assert all(x.layout == "listing" and ("/meetings?" in x.pages[0] or "committees=" in x.pages[0]) for x in own)
+
+
+# More councils' own websites (30 November 2026): Causeway Coast and Glens, Dundee and Pendle
+
+class Pages:
+    """A site that serves the pages it is given, and counts what it is asked for."""
+
+    refetch_days, lists, settings = 120, None, None
+
+    def __init__(self, pages: dict[str, str]):
+        self.pages, self.asked = pages, []
+
+    def page(self, url: str, max_age_days: float | None = None) -> str:
+        self.asked.append(url)
+        return self.pages[url]
+
+
+def test_a_list_already_narrowed_to_one_committee_takes_every_dated_link_and_follows_a_scripted_pager():
+    """Causeway Coast and Glens (Craft CMS): "?category=67106" lists full council alone, under names that don't
+    name the committee, and its pager changes the page by script, linking nowhere."""
+    url = "https://x.gov.uk/council/minutes?category=67106"
+    first = ('<main><a href="/council/minutes/3-november-2026-the-council-meeting">3 November 2026 The Council Meeting '
+             'Agenda Minutes</a><a href="/council/minutes/1-june-2026-the-annual-meeting">1 June 2026 The Annual '
+             'Meeting</a><a href="/council/minutes/legacy-council-minutes">Legacy Council Minutes</a>'
+             '<a href="#" sprig s-val:page="2">2</a><a href="#" sprig s-val:page="3">3</a></main>')
+    meetings, more = docsite.parse_listing(first, url, "Full Council", filtered=True)
+    assert meetings == [(date(2026, 11, 3), "https://x.gov.uk/council/minutes/3-november-2026-the-council-meeting"),
+                        (date(2026, 6, 1), "https://x.gov.uk/council/minutes/1-june-2026-the-annual-meeting")]
+    assert more == [url + "&page=2", url + "&page=3"]
+    # a page of the list replaces its own number, and never adds a second
+    assert docsite.parse_listing(first, url + "&page=2", "Full Council", filtered=True)[1] == more
+    # without the filter in its address, a list names the committee in each link, as before
+    assert docsite.parse_listing(first, url, "Full Council")[0] == []
+
+
+def test_a_paper_on_a_meetings_own_agenda_is_never_its_minutes():
+    """Causeway Coast and Glens puts the last meeting's minutes, and other committees', to each council meeting as
+    papers whose file names carry both dates; the meeting's own are "Download Minutes"."""
+    d, base = date(2026, 11, 3), "https://x.gov.uk/assets/"
+    last = Document("copy attached", base + "261103-CM-Item-5-261006-Council-Meeting-unconfirmed-final.pdf")
+    planning = Document("copy attached", base + "261103-CM-Item-6-260923-Planning-Committee-Minutes-Final-Confirmed.pdf")
+    own = Document("Download Minutes", base + "261103-Council-Meeting-FINAL-Unconfirmed.pdf")
+    november = Meeting(d, "https://x.gov.uk/m/3-november", [last, planning, own])
+    assert docsite.choose_minutes(november, []) == [own]
+    assert docsite.choose_minutes(Meeting(d, "p", [last, planning]), []) == []
+    # the paper is the minutes of the meeting it records, found on the agenda it was put to
+    october = Meeting(date(2026, 10, 6), "https://x.gov.uk/m/6-october", [])
+    late = Document("copy attached", base + "261103-CM-Item-5-261006-Minutes-of-Council-Meeting-unconfirmed.pdf")
+    assert docsite.choose_minutes(october, [Meeting(d, "p", [late, planning, own])]) == [late]
+    # two documents of the same rank don't stop the choice: the first found is taken
+    twice = [Document("Minutes 3 November 2026", base + "a.pdf"), Document("Minutes 3 November 2026", base + "b.pdf")]
+    assert docsite.choose_minutes(Meeting(d, "p", twice), []) == twice[:1]
+
+
+def test_minutes_of_the_last_meeting_are_the_meeting_befores():
+    """Pendle (Jadu's older pages): "Item 3 - Minutes of last meeting" on October's agenda is July's minutes."""
+    july, october = date(2026, 7, 16), date(2026, 10, 1)
+    paper = Document("Item 3 - Minutes of last meeting", "https://x/download/meetings/id/1/item_3_-_minutes_of_last_meeting")
+    later = Meeting(october, "https://x/meetings/meeting/2/council", [paper])
+    assert docsite.choose_minutes(Meeting(july, "https://x/meetings/meeting/1/council", []), [later]) == [paper]
+    assert docsite.choose_minutes(later, []) == []                       # never October's own
+    # nor a paper that names another meeting without its year, though it is the only minutes on the agenda
+    may = Document("Item 03 - Minutes of the 28th May Executive meeting", "https://x/download/meetings/id/3/item_03")
+    assert docsite.choose_minutes(Meeting(date(2026, 6, 25), "p", [may]), []) == []
+    # and not the meeting before the one before
+    april = Meeting(date(2026, 4, 2), "p", [])
+    assert docsite.choose_minutes(april, [Meeting(july, "p", []), later]) == []
+
+
+DUNDEE_LIST = "https://www.dundeecity.gov.uk/minutes/meetings?in_cc=11&in_dat=2"
+DUNDEE_MINUTE = ('<html><body><nav>Home Services</nav><main><nav aria-label="Breadcrumb"><a href="/">Home</a></nav>'
+                 "<h1>Dundee City Council - 08/06/2026</h1><p>At a MEETING of the DUNDEE CITY COUNCIL held at Dundee on "
+                 "8th June, 2026.</p><p>Present:-</p><p>Lord Provost Bill CAMPBELL</p><p>COUNCILLORS</p>"
+                 "<p>Heather ANDERSON</p><p>I DECLARATION OF INTEREST</p><p>There were no declarations of interest.</p>"
+                 + "<p>The Council agreed to note the report.</p>" * 8 + "</main></body></html>")
+
+
+def test_a_meetings_own_page_is_read_as_its_minutes_where_the_council_writes_them_there():
+    """Dundee: a list of dates for the committee, each linking to the minute written out on a page."""
+    from councils.ingest import Result
+
+    link = "https://www.dundeecity.gov.uk/minutes/fulltext?meeting_ref=8493"
+    site = Pages({DUNDEE_LIST: '<main><a href="/minutes/fulltext?meeting_ref=8493">08/06/2026</a></main>',
+                  link: DUNDEE_MINUTE})
+    committee = docsite.Committee("S12000042", 1, "Dundee City Council", "pages", (DUNDEE_LIST,))
+    listed = docsite.list_meetings(site, committee, date(2026, 1, 1), date(2026, 12, 31))
+    assert [(m.date, m.url, m.documents) for m in listed] == [(date(2026, 6, 8), link, [])]
+    assert listed[0].text.startswith("Dundee City Council - 08/06/2026\nAt a MEETING of the DUNDEE CITY COUNCIL")
+    assert "Breadcrumb" not in listed[0].text and "Home" not in listed[0].text
+    meeting, items, attendance = docsite._meeting(site, councils()["S12000042"], committee, "council", listed[0], [],
+                                                  Result("S12000042"))
+    assert (meeting["items_with_minutes"], meeting["minutes_gap"], meeting["minutes_document"]) == (1, "", "")
+    assert [(i["title"], i["minutes_source"], i["url"]) for i in items] == [("Minutes", "html", link)]
+    assert "There were no declarations of interest." in items[0]["minutes_text"]
+    assert attendance == []                 # no list of the council's members is held here: no one is stored
+    # a page with nothing on it yet is a meeting without minutes, as before
+    empty = Meeting(date(2026, 11, 2), link, [], "Dundee City Council - 02/11/2026")
+    meeting, items, _ = docsite._meeting(site, councils()["S12000042"], committee, "council", empty, [],
+                                         Result("S12000042"))
+    assert (meeting["items_with_minutes"], meeting["minutes_gap"], items) == (0, "no_document", [])
+
+
+def test_three_more_councils_are_read_from_their_own_websites():
+    for gss, layout, kinds in (("N09000004", "filtered", ["council", "policy"]),
+                               ("S12000042", "pages", ["council", "policy", "policy"]),
+                               ("E07000122", "filtered", ["council", "cabinet", "policy"])):
+        c = councils()[gss]
+        assert (c.system, c.modgov_status, c.is_authority) == ("docsite", "ok", False), gss
+        own = docsite.sites()[gss]
+        assert [x.layout for x in own] == [layout] * len(kinds)
+        assert [committees.kind(x.title, gss) for x in own] == kinds
