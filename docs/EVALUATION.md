@@ -193,3 +193,27 @@ docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^mode
 
 The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
 change to `config/settings.toml`, made only after the comparison.
+
+## The runs of 30 November 2026: low effort
+
+The whole set twice, back to back, on the record as it stood: as the site stands (`summary_effort` and
+`query_parse_effort` both "medium"; configuration `3c3681983d01`), then with both "low" (configuration
+`31354162820a`), the second made with a copy of the settings as [Trying another model](#trying-another-model) shows.
+The runs are `/data/eval/runs/20261130-204003-eval-3c3681983d01.json` and
+`/data/eval/runs/20261130-204731-eval-31354162820a.json`.
+
+| Figure | Medium | Low |
+|---|---|---|
+| Questions asked | 31 of 31; 28 written, 3 "no records" | 31 of 31; 29 written, 2 "no records" |
+| Grounded ratio (mean) | 0.822 | 0.823 |
+| Citations not found in their source | none | none |
+| Quotations not found word for word | 3 (all in `reform-budgets`) | none |
+| Sentences with no citation | 78 | 84 |
+| Questions read as expected | 96.8% | 96.8% |
+| Time to the first word | median 4.0 s; 95th percentile 20.6 s | median 3.8 s; 95th percentile 15.3 s |
+| Time to the end | median 12.9 s; 95th percentile 30.2 s | median 12.1 s; 95th percentile 23.4 s |
+| Cost | $2.13, or $0.069 a question | $2.06, or $0.066 a question |
+
+As good at low effort, and quicker for the slowest. On Where Countries Stand the same day, low effort for reading
+the question read three questions less well, so the next step is to confirm "low" for writing with "medium" for
+reading, on all three sites, before the settings change.
