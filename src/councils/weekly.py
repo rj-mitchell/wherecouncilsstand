@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
 from pathlib import Path
@@ -130,13 +129,11 @@ def summary(found: Mapping[str, Any] | None) -> str:
 
 # Adding it to the saved report
 
-def _write(path: Path, text: str) -> None:
-    """As the package saves a report: whole, and for the owner only."""
-    partial = path.with_name(path.name + ".partial")
-    partial.write_text(text, encoding="utf-8")
-    partial.chmod(0o600)
-    os.replace(partial, path)
-
+# The report's two files are written again where the package has just saved them, so they stay as it made them: for
+# the owner only. The package's own way of saving a report (to a file beside it, then moved into place) isn't among
+# the names it offers (wts-core 0.4.0), and a site carries no copy of the package's code (the charity's
+# family/ENGINE.md). So a run stopped in the middle of these two short writes can leave a file cut short; the
+# report is then written again (``councils weekly-report --week``), and ``recorded`` passes over a JSON it can't read.
 
 def add(folder: Path, week: str, earlier: Mapping[str, Mapping[str, Any]], rows: Callable[[], Iterable[Mapping[str, Any]]],
         today: date, fresh: bool) -> str:
@@ -152,7 +149,7 @@ def add(folder: Path, week: str, earlier: Mapping[str, Mapping[str, Any]], rows:
     data, page = Path(folder) / f"{week}.json", Path(folder) / f"{week}.md"
     saved = json.loads(data.read_text(encoding="utf-8"))
     saved["coverage"] = found
-    _write(data, json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
+    data.write_text(json.dumps(saved, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     text = page.read_text(encoding="utf-8").split(f"\n{HEADING}\n")[0].rstrip("\n")
-    _write(page, f"{text}\n\n{markdown(found)}")
+    page.write_text(f"{text}\n\n{markdown(found)}", encoding="utf-8")
     return summary(found)
