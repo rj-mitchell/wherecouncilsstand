@@ -461,6 +461,22 @@ The limits:
   of appointed members who aren't councillors are removed from the minutes by them (decision 20), but a name found
   in no member council's record is marked (`member_type` "scan") and no vote is matched to it.
 
+## Decision records (decision 42)
+
+Modern.gov's web service gives, for each agenda item, the council's published decision
+(`decisionnonemptyhtmlbody`) as well as its minutes (`minutesnonemptyhtmlbody`). Councils publish decisions within
+days of a meeting ("Printed decisions"), and some publish only those for their cabinets. On 30 November 2026, 920
+stored meetings had decisions and no minutes.
+
+- Where no item of a meeting has minutes, each item's decision is stored as the item's text, with `minutes_source`
+  "decision" (`sources/meeting.py`). The meeting keeps `items_with_minutes` 0, and `items_with_decisions` counts
+  the items read this way. That column is missing from files written before 30 November 2026.
+- A meeting with minutes for any item is read from the minutes alone. If a minutes document is found for the
+  meeting (`ingest.py`), the decisions are dropped and the document's text stored.
+- `minutes_gap` still says why the meeting has no minutes, so `councils gaps` counts it under its cause, and under
+  `with_decisions` as well.
+- The pages and briefings never call such text minutes (decision 42 gives the words).
+
 ## Meetings: councils' own websites (decision 41)
 
 Councils whose minutes are documents on their own websites are read by the same reader, `sources/docsite.py`, set

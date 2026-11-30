@@ -25,6 +25,14 @@ export const SCANNED_VOTE =
   "count the minutes print matches the names read.";
 export const SCANNED_PASSAGE =
   "Read from a scanned document: the site read the words from images of the pages, and a word may be misread.";
+/** Said wherever a meeting's published decisions are shown in place of minutes it doesn't have (decision 42): on a
+ * named vote's page, beside a passage in a briefing's sources, and beside the meeting on its council's page. The
+ * server writes the same words (src/councils/api/plaintext.py and checked.py). */
+export const DECISION_VOTE =
+  "Read from the decision record published for this meeting, not from its minutes, which the site doesn’t have.";
+export const DECISION_PASSAGE =
+  "From the decision record published for this meeting, not from minutes: the site has no minutes of it to read.";
+export const NO_MINUTES_BUT_DECISIONS = "no minutes; its published decisions are read";
 
 export const KIND_LABEL: Record<string, string> = {
   council: "Full council",

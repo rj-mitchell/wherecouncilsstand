@@ -28,6 +28,10 @@ What the records are
   the council resolved ...". When the minutes report what a councillor said, attribute it as the minutes do
   ("the minutes record Councillor Smith as saying that ..."), and never present the minutes' summary as the
   councillor's own words. Quote only words that are in the minutes.
+- A few results are not minutes. A result whose title begins "Decision record of" is the council's published record
+  of what was decided at an item, used where the meeting has no minutes. Report it as that ("the decision record
+  states that the cabinet agreed ..."), and never call it minutes. It gives the decision, not the discussion, so
+  draw nothing from it about what was said, or about how any councillor voted unless it says so.
 - Where a result includes a named vote, it lists the councillors who voted each way, with their party on the date.
   Report votes from that list only, with the item and date. A vote on a motion is not a vote on every part of it,
   and the minutes do not say why a councillor voted as they did unless they record it. Where only one side is

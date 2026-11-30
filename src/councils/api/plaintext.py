@@ -23,6 +23,22 @@ LATEST = 25          # named votes set out in full on a council's page, as its a
 KIND_LABEL = {"council": "Full council", "cabinet": "Cabinet", "policy": "Policy committee", "board": "Board",
               "mayor": "Mayor’s decisions", "scrutiny": "Overview and scrutiny"}
 AUTHORITY = "strategic_authority"
+# Said on the page of a named vote read from a meeting's published decisions, not minutes (decision 42), and beside
+# such a passage in a briefing's sources (api/checked.py). The app says the same (web/src/format.ts).
+DECISION_VOTE = ("Read from the decision record published for this meeting, not from its minutes, which the site "
+                 "doesn’t have.")
+
+
+
+def _minutes_note(m: dict[str, Any]) -> str:
+    """What is said beside a meeting in a council's latest meetings where it has no minutes text."""
+    if m.get("items_with_minutes"):
+        return ""
+    return " (" + (NO_MINUTES_BUT_DECISIONS if m.get("decisions") else "minutes not published yet") + ")"
+
+
+# Said beside a meeting with no minutes whose published decisions are read (decision 42), as the app says it
+NO_MINUTES_BUT_DECISIONS = "no minutes; its published decisions are read"
 SIDES = ("for", "against", "abstain")
 # a Scottish division is between a motion and an amendment: each side is for something
 MOTION_OR_AMENDMENT = "motion or amendment"
@@ -402,7 +418,7 @@ def _votes_and_meetings(c: dict[str, Any], whose: str) -> str:
     if c.get("recent"):
         parts.append("<h2>Latest meetings</h2><ul>" + "".join(
             f"<li>{e(long_date(m['date']))}: {_link(m.get('url'), m.get('committee') or 'Meeting')}"
-            f"{'' if m.get('items_with_minutes') else ' (minutes not published yet)'}</li>" for m in c["recent"])
+            f"{_minutes_note(m)}</li>" for m in c["recent"])
             + "</ul>")
     return "".join(parts)
 
@@ -574,14 +590,19 @@ def vote_text(v: dict[str, Any]) -> str:
         parts.append(f"<h2>{e(side_label(side, v.get('question')))} ({len(members)})</h2><ul>" + "".join(
             f"<li>{e(m['name'])} ({e(m['party']) if m.get('party') else 'not matched to a member'})</li>"
             for m in members) + "</ul>")
-    parts.append("<h2>From the minutes</h2>")
+    decision = bool(v.get("decision_record"))       # read from the published decisions, not minutes (decision 42)
+    parts.append(f"<h2>From the {'decision record' if decision else 'minutes'}</h2>")
     if v.get("from_table"):
-        parts.append("<p>The minutes set this vote out as a table, with a row or column for each councillor.</p>")
+        parts.append(f"<p>The {'decision record sets' if decision else 'minutes set'} this vote out as a table, "
+                     "with a row or column for each councillor.</p>")
     elif v.get("excerpt"):
         parts.append(f"<blockquote><p>{e(v['excerpt'])}</p></blockquote>")
     if v.get("scanned"):
         parts.append(f'<p class="small scanned">{e(SCANNED_VOTE)}</p>')
-    parts.append(f"<p>{_link(v.get('url'), "The item in the council’s own minutes")}. Names are matched to the "
+    if decision:
+        parts.append(f'<p class="small decision-record">{e(DECISION_VOTE)}</p>')
+    source = "The item on the council’s own site" if decision else "The item in the council’s own minutes"
+    parts.append(f"<p>{_link(v.get('url'), source)}. Names are matched to the "
                  "councillors listed at the meeting. The names of people who aren’t councillors are removed.</p>")
     parts.append(nearby_text(v))
     return "".join(parts)
