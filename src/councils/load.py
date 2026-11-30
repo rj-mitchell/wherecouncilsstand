@@ -53,7 +53,7 @@ def update(settings: Settings, councils: Iterable[Council], workers: int = 20) -
     """Bring loaded councils up to date: list each committee's meetings again, fetch new meetings and recent ones
     whose minutes may have changed (everything else comes from the cache), and parse votes again. Yields one summary
     per council, with ``changed`` set when what the search index is built from changed. A council whose server
-    fails keeps what is stored (ingest.load with ``update``)."""
+    fails keeps what is stored, and so does a meeting it fails on (ingest.load with ``update``)."""
 
     def one(c: Council) -> dict:
         before = _digest(settings, c.gss)
@@ -67,6 +67,9 @@ def update(settings: Settings, councils: Iterable[Council], workers: int = 20) -
             return line | {"error": res.error, "changed": False}
         changed = _digest(settings, c.gss) != before
         line |= {"meetings": res.meetings, "new_meetings": res.meetings - meetings_before, "changed": changed}
+        if res.failed:
+            # meetings the server failed on: what was stored of them is kept, and they are asked for again tomorrow
+            line |= {"not_fetched": len(res.failed), "kept": res.kept}
         if changed:
             line |= extract.run(settings, c.gss)
         return line

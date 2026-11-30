@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from councils import store  # noqa: E402
 from councils.config import STATIC_DIR, load_settings  # noqa: E402
 from councils.parse.parties import NAMES, normalise, overrides  # noqa: E402
+from councils.reference import lists  # noqa: E402
 from councils.registry import councils  # noqa: E402
 
 OCD = "https://opencouncildata.co.uk/csv2.php?y={year}"
@@ -56,17 +57,10 @@ def code_for(party: str, label: str) -> str:
 
 
 def person_key(name: str) -> str:
-    n = re.sub(r"\b(?:councillor|cllr|cynghorydd|mr|mrs|ms|miss|dr|mbe|obe|cbe|bem|jp|dl|msc|bsc)\b\.?", " ",
-               name.lower())
-    words = re.sub(r"[^a-z' -]", " ", n).split()
+    """A councillor as initial and surname, read as the yearly lists are read: "Councillor Dave Leech MBE",
+    "County Councillor D Leech" and "Leech, Dave" are all "d leech"."""
+    words = lists.words(name)
     return f"{words[0][0]} {words[-1]}" if len(words) >= 2 else (words[0] if words else "")
-
-
-def council_key(name: str) -> str:
-    n = name.lower().replace("&", "and")
-    n = re.sub(r"\b(?:london borough of|royal borough of|borough council of|city of|metropolitan borough|county borough|"
-               r"borough|district|county|city|council|the)\b", " ", n)
-    return re.sub(r"[^a-z]", "", n)
 
 
 def main() -> None:
@@ -100,11 +94,13 @@ def main() -> None:
             if r.status_code != 200:
                 continue
             for row in csv.DictReader(io.StringIO(r.text)):
-                parties[(council_key(row["Council"]), person_key(row["Councillor Name"]))][year] = row["Party Name"]
+                key = (lists.council_key(row["Council"]), person_key(row["Councillor Name"]))
+                parties[key][year] = row["Party Name"]
 
     out = []
     for (gss, label), people in sorted(by_label.items()):
-        ck = council_key(councils()[gss].name)
+        # the lists name some councils differently from the registry ("Bradford", "Isles of Scilly")
+        ck = lists.council_key(lists.ALIASES.get(gss, councils()[gss].name))
         votes = Counter()
         for p, last_used in people.items():
             if (ck, p) in parties:
