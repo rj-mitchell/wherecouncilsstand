@@ -574,13 +574,40 @@ The search goes back to 2005 for the council and 2017 for the cabinet. Trial, si
 with 59 to 68 of 75 members, and 8 of the cabinet. No named vote was read; whether its minutes record any in a form
 the reader knows has not been checked.
 
+Four more followed the same day, each read by a layout already there, with small additions to how a list and a
+document's address are read:
+
+- **Chelmsford**. Its list of meetings is narrowed to a committee and a span of dates by its address
+  (`?Type=Full+Council&date=01/05/2018+to+31/12/2035`), so it is `filtered`. A meeting's page links "the minutes of
+  this meeting", with no date, beside the last meeting's ("Minutes of meeting on 2 May 2026"). Trial, since March
+  2026: 3 council meetings and 7 of the cabinet, 41 to 43 members at each council meeting with minutes, and 2 named
+  votes with 84 of 85 names matched.
+- **Lisburn and Castlereagh** (Liferay). A table of every committee's past meetings, sixty to a page (`?delta=60`,
+  then `&start=2`), the committee in the link and the date in the cell beside it: the `listing` layout now reads a
+  date from the same row. Its documents' addresses end with the file's id after its name, which
+  `docsite.file_name` allows for. Trial, since March 2026: 10 council meetings and 7 of its Corporate Services
+  Committee, 27 to 35 members at each council meeting, and 1 named vote.
+- **Clackmannanshire**. An archive page for the council, each meeting an item of a list with its date beside its
+  link (read as a row is), linking to a page with "Download minute". The archive begins in 2024. Trial, since
+  October 2025: 12 council meetings, 12 to 18 of its 18 members at each.
+- **Vale of Glamorgan**. A page for the council and one for the cabinet, a table of meetings for each year since
+  2020; the table gives the day without the year, so the date is read from the meeting's page's address
+  (".../council/2026/26-03-09.aspx", `docsite.address_date`). Each meeting's page links "View Minute" beside the
+  last meetings' minutes. Its cabinet's agenda of 24 September 2026 links "23rd July 2026" to the council's
+  minutes of 13 July, which is why a meeting's own undated minutes link now comes before a dated link on a later
+  agenda. Four special council meetings held on one evening (12 January 2026) are read as one. Trial, since May
+  2026: 3 council meetings with 49 or 50 members, and 8 of the cabinet.
+
+Cannock Chase's list of meetings can be read the same way, but it publishes no minutes as documents of their own:
+each meeting has a pack of full papers, with the last meeting's minutes inside the next pack. It is not set up.
+
 The rule for a meeting's minutes (`docsite.choose_minutes`) gained two parts from these sites. A paper for an item
 on a meeting's own agenda is never that meeting's minutes, whatever dates it carries, because the meeting hadn't
 been held when the paper was written. And a paper titled as the minutes of the last or previous meeting ("Item 3 -
 Minutes of last meeting"), on the next meeting's agenda, is the minutes of the meeting before.
 
-Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Clackmannanshire and Cannock Chase,
-whose lists of meetings are laid out in ways not yet read; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
+Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Cannock Chase, whose minutes are only
+inside its packs of papers; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
 Minutes); Comhairle nan Eilean Siar, East Lothian and East Staffordshire, whose sites answer the server but refuse
 or don't answer a development machine, so their pages have not been seen; and the other councils on pages of their
 own design, each of which needs its pages found and, for some, a new layout.
