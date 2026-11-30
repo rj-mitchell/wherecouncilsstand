@@ -217,3 +217,12 @@ The runs are `/data/eval/runs/20261130-204003-eval-3c3681983d01.json` and
 As good at low effort, and quicker for the slowest. On Where Countries Stand the same day, low effort for reading
 the question read three questions less well, so the next step is to confirm "low" for writing with "medium" for
 reading, on all three sites, before the settings change.
+
+### The confirming run: low effort for writing only
+
+With `summary_effort` "low" and `query_parse_effort` "medium" (configuration `62ce57f69447`;
+`/data/eval/runs/20261130-215134-eval-62ce57f69447.json`): grounded ratio 0.823; 76 sentences with no citation;
+every quotation word for word; 96.8% of questions read as expected; time to the first word median 3.8 s, 95th
+percentile 10.5 s (20.6 s at medium); time to the end median 12.4 s, 95th percentile 19.3 s (30.2 s); $2.07, or
+$0.067 a question. As good as medium or better on every figure, and the slowest twice as quick, so the site writes
+at low effort from 1 December 2026 (`[answer] summary_effort`).
