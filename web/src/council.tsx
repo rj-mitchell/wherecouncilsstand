@@ -8,7 +8,17 @@ import { SISTERS, SisterLinks, Spine } from "./components/Sister";
 import { Statements } from "./components/Statements";
 import { byYear, VoteLinks, voteHref } from "./components/VoteLinks";
 import { Tally } from "./components/VoteMarks";
-import { KIND_LABEL, longDate, markNav, monthYear, number, partyColour, setTitle, voteOn } from "./format";
+import {
+  KIND_LABEL,
+  NO_MINUTES_BUT_DECISIONS,
+  longDate,
+  markNav,
+  monthYear,
+  number,
+  partyColour,
+  setTitle,
+  voteOn,
+} from "./format";
 
 /** named votes set out in full; the rest are listed by year (api/plaintext.py, LATEST) */
 const LATEST = 25;
@@ -164,7 +174,9 @@ function Recent({ c }: { c: CouncilPage }) {
             <span>{longDate(m.date)}</span>
             <span>
               <a href={m.url} data-wts-conversion="source_opened">{m.committee}</a>
-              {m.items_with_minutes ? "" : <span className="muted"> (minutes not published yet)</span>}
+              {m.items_with_minutes ? "" : (
+                <span className="muted"> ({m.decisions ? NO_MINUTES_BUT_DECISIONS : "minutes not published yet"})</span>
+              )}
             </span>
           </li>
         ))}

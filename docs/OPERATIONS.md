@@ -42,10 +42,15 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 
    ```json
    {"finished": "2026-10-25T21:05:01", "minutes": 51.7, "councils": 214, "changed": 17, "new_meetings": 23,
-    "failed": ["E07000072", "E07000076"], "robots": [], "passages_embedded": 9927, "still_to_embed": 0,
+    "failed": ["E07000072", "E07000076"], "not_fetched": {"S12000014": 1}, "robots": [],
+    "passages_embedded": 9927, "still_to_embed": 0,
     "index": "merged", "mps": {"mps": 650, "unmatched": []}, "lists": {"years": [2017, 2018, 2019, 2020, 2021,
     2022, 2023, 2024, 2025, 2026]}, "needs_attention": false}
    ```
+
+   `"not_fetched"` gives, for each council that was updated but for some of its meetings, how many meetings its
+   server failed on. What was stored of them is kept and they are asked for again the next day, so this doesn't
+   make the run need attention.
 
    `"lists"` gives the years of Open Council Data's lists held (decision 37), and under `"failed"` any year that
    couldn't be fetched, with the reason. A failed year doesn't make the run need attention: parties already filled
@@ -62,6 +67,7 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 | Risk | What happens |
 |---|---|
 | A council's server is down, slow or refuses a request | A cached response is used instead. If something needed isn't cached (today's meeting list, a new meeting), that council is left as stored and listed under `failed`, and tried again the next day. |
+| A council's server fails on one meeting, or on a meeting's minutes document | The rest of the council is updated. That meeting keeps what was stored of it (a new one waits), is counted under `not_fetched`, and is asked for again the next day. Until 30 November 2026 one such meeting stopped the council's whole update, as one document did Falkirk's every night. |
 | A council's meetings keep timing out | After two in a row (`timeouts_in_a_row` in `config/settings.toml`), that council is stopped for the night and nothing is stored for it. |
 | Many councils fail at once | More likely a problem on the server (the network, the disk). The run exits 1. |
 | A run is interrupted | Each council is written only when its update is complete. The next run carries on, and embedding resumes where it stopped. |
@@ -105,6 +111,9 @@ copy is over two days old or the last off-site copy failed.
 - The same councils under `failed`, day after day. Their server is down or refusing requests. `councils list
   --status ok` shows each council's meetings site, to check by hand. A council that has moved to a new address needs
   `data_static/councils.csv` rebuilt (`scripts/build_councils.py`).
+- The same council under `not_fetched`, day after day. One of its meetings or documents answers with an error.
+  `journalctl -u councils-update.service | grep <its code>` names the meeting and the address. Nothing stored is
+  lost; if the address is broken on the council's own site, there is nothing to do but tell the council.
 - `needs_attention`. Check the network from the server, then the disk (`df -h`), then the log.
 - `still_to_embed` keeps growing. Raise `--embed-minutes` in `councils-update.service`, or run `councils embed`
   on its own.
@@ -153,7 +162,8 @@ first (the figures here are made up):
 
 ```json
 {"gss": "E08000025", "name": "Birmingham City Council", "meetings": 412, "without_minutes": 131, "not_yet": 6,
- "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122, "recorded": true}
+ "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122,
+ "with_decisions": 31, "recorded": true}
 ```
 
 Each stored meeting with no minutes text is counted under one cause:
@@ -163,11 +173,14 @@ Each stored meeting with no minutes text is counted under one cause:
 | `not_yet` | The meeting is newer than 120 days (`[modgov] refetch_days`), so its minutes may not be approved yet. The update reads them when they come |
 | `cancelled` | Its stored status says it was cancelled or postponed, so there are no minutes to find |
 | `refused` | A minutes document was found for it, but the site refused to serve documents to the crawler. A letter is the remedy ([`outreach/`](../outreach/)), never a way round |
-| `scanned` | Its minutes document was fetched and held under 200 characters of text: a scanned image, which is not read (there is no OCR) |
+| `scanned` | Its minutes document was fetched and held under 200 characters of text, and OCR gave none either (decision 40), or the document was too long to read or OCR isn't installed |
 | `no_document` | No minutes document was found for it, on its own page or on a later agenda. The minutes may be published elsewhere on the site, or under a title the reader doesn't know |
 | `unknown` | The store and the cache can't tell: a request for the document failed, or it wasn't a PDF |
 
 `to_gain` adds up the last four: `not_yet` comes by itself and `cancelled` never will.
+
+`with_decisions` counts the meetings without minutes that are read from the council's published decisions instead
+(decision 42). They are still counted under their cause, because the minutes are still missing.
 
 The last four causes are recorded with each meeting when its council is loaded or updated (`minutes_gap` in the
 meetings table), from 29 November 2026. A council stored before then has `"recorded": false`. For those, a
