@@ -5,7 +5,7 @@ import { getVote, type VotePage } from "./api";
 import { Statements } from "./components/Statements";
 import { VoteLinks, voteHref } from "./components/VoteLinks";
 import { Mark, Tally } from "./components/VoteMarks";
-import { KIND_LABEL, SCANNED_VOTE, longDate, markNav, setTitle, sideLabel, voteOn } from "./format";
+import { DECISION_VOTE, KIND_LABEL, SCANNED_VOTE, longDate, markNav, setTitle, sideLabel, voteOn } from "./format";
 
 function Vote({ v, id }: { v: VotePage; id: string }) {
   return (
@@ -62,15 +62,23 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
           );
         })}
       </div>
-      <h2>From the minutes</h2>
+      {/* read from the meeting's published decisions, not minutes (decision 42): the page says so throughout */}
+      <h2>From the {v.decision_record ? "decision record" : "minutes"}</h2>
       {v.from_table ? (
-        <p className="small">The minutes set this vote out as a table, with a row or column for each councillor.</p>
+        <p className="small">
+          The {v.decision_record ? "decision record sets" : "minutes set"} this vote out as a table, with a row or column for
+          each councillor.
+        </p>
       ) : (
         <blockquote className="excerpt">{v.excerpt}</blockquote>
       )}
       {v.scanned && <p className="small scanned">{SCANNED_VOTE}</p>}
+      {v.decision_record && <p className="small decision-record">{DECISION_VOTE}</p>}
       <p className="small">
-        <a href={v.url} data-wts-conversion="source_opened">The item in the council’s own minutes</a>. Names are matched to the councillors listed at the
+        <a href={v.url} data-wts-conversion="source_opened">
+          {v.decision_record ? "The item on the council’s own site" : "The item in the council’s own minutes"}
+        </a>
+        . Names are matched to the councillors listed at the
         meeting. The names of people who aren’t councillors are removed.
       </p>
       {v.siblings && v.siblings.length > 0 && (

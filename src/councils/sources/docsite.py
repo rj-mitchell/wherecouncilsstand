@@ -894,6 +894,7 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         "status": "", "location": "", "webcast": False, "minutes_published": bool(text), "items": len(items),
         "items_with_minutes": len(items), "earlier_minutes": "", "minutes_document": used[0] if used else "",
         "attendees": len(attendance), "url": m.url, "minutes_gap": "" if text else gap,
+        "items_with_decisions": 0,
     }
     return meeting, items, attendance
 

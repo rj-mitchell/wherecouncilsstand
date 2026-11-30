@@ -1,5 +1,12 @@
 """One Modern.gov meeting (a GetMeeting response) as rows for the store: the meeting, its agenda items with their
-minutes, and who attended."""
+minutes, and who attended.
+
+Where the record holds no minutes for any item, an item's published decision is read in their place (decision 42).
+Modern.gov publishes a meeting's decisions within days ("Printed decisions"), often long before its minutes, and
+some councils publish only those for their cabinets. The text is stored as the item's with ``minutes_source``
+"decision", so that everything shown or said from it calls it the decision record and never minutes, and the
+meeting still counts as having no minutes (``items_with_minutes`` 0, ``items_with_decisions`` the number read).
+Minutes found later, in the record or as a document (ingest.py), take the decisions' place."""
 
 from __future__ import annotations
 
@@ -12,6 +19,7 @@ from datetime import date
 from lxml import etree
 
 from councils.parse.minutes import to_text, vote_tables
+from councils.sources.documents import DECISION
 from councils.sources.modgov import parse_date
 
 # The agenda item at which a meeting approves the minutes of the one before; the earlier minutes are attached to it.
@@ -59,7 +67,9 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
 
     items = []
     earlier_minutes = []
+    decisions = []          # each item's published decision, as HTML: read only if the meeting has no minutes
     for n, it in enumerate(root.iterfind("agendaitems/agendaitem")):
+        decisions.append(_t(it, "decisionnonemptyhtmlbody"))
         iid = _t(it, "agendaitemid")
         minutes_html = _t(it, "minutesnonemptyhtmlbody")
         minutes = to_text(minutes_html)
@@ -87,6 +97,17 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
             "documents": len(docs),
             "url": f"{base}/mgAi.aspx?ID={iid}",
         })
+
+    with_minutes = sum(1 for i in items if len(i["minutes_text"]) > 40)
+    with_decisions = 0
+    if not with_minutes:
+        for i, decision_html in zip(items, decisions, strict=True):
+            text = "" if i["minutes_text"] else to_text(decision_html)
+            if text:
+                tables = vote_tables(decision_html)
+                i["minutes_text"], i["minutes_source"] = text, DECISION
+                i["vote_tables"] = json.dumps(tables) if tables else ""
+                with_decisions += 1
 
     attendance = []
     for a in root.iterfind("attendees/attendee"):
@@ -121,11 +142,12 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         "webcast": _bool(root, "iswebcast"),
         "minutes_published": _bool(root, "minutepublished"),
         "items": len(items),
-        "items_with_minutes": sum(1 for i in items if len(i["minutes_text"]) > 40),
+        "items_with_minutes": with_minutes,
         "earlier_minutes": json.dumps(earlier_minutes) if earlier_minutes else "",
         "minutes_document": "",
         "attendees": len(attendance),
         "url": f"{base}/ieListDocuments.aspx?CId={ctx.committee_id}&MId={mid}",
         "minutes_gap": "",      # set where its minutes are looked for as a document (ingest.py)
+        "items_with_decisions": with_decisions,
     }
     return meeting, items, attendance

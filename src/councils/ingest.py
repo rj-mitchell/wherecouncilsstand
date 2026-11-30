@@ -7,6 +7,7 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 
 from councils import authority, committees, extract, store
 from councils.config import Settings
@@ -26,7 +27,8 @@ class Result:
     gss: str
     committees: dict[int, tuple[str, str]] = field(default_factory=dict)   # id -> (title, kind)
     meetings: int = 0
-    failed: list[int] = field(default_factory=list)
+    failed: list[int] = field(default_factory=list)   # meetings that couldn't be fetched, or their minutes document
+    kept: int = 0                     # of those, the meetings an update kept as they were stored
     documents_read: int = 0
     documents_refused: bool = False   # the site wouldn't serve documents to automated requests
     error: str = ""
@@ -59,7 +61,8 @@ def load(settings: Settings, council: Council, start: date | None = None, end: d
     """Load a council's meetings in scope from its Modern.gov site (or the cache) and replace its stored rows.
 
     With ``update``, the committee list is fetched again if over a week old, and nothing is written unless every
-    committee's meetings could be listed: a server that is down mustn't remove meetings already stored."""
+    committee's meetings could be listed: a server that is down mustn't remove meetings already stored. A meeting
+    that can't be fetched keeps what is stored for it (``_keep_stored``)."""
     start = start or settings.start_date
     end = end or date.today()
     if council.modgov_status == "robots":
@@ -156,8 +159,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             it["minutes_text"] = authority.remove_names(it["minutes_text"], names)
     root = settings.parquet_dir
     if update and res.failed:
-        res.error = f"{len(res.failed)} meetings could not be fetched"
-        return res
+        meetings, items, attendance = _keep_stored(root, council.gss, res, meetings, items, attendance)
     # a party from Open Council Data's yearly lists where the record gives none (decision 37)
     lists.fill(attendance, council.gss, lists.load(settings))
     store.parquet.write(root, "meetings", council.gss, meetings)
@@ -192,16 +194,47 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     else:
         for a in attendance:
             a["party"] = parties.normalise(a.get("party_label", ""), council.gss)
-    if res.error or (update and res.failed):
-        res.error = res.error or f"{len(res.failed)} meetings could not be fetched"
+    if res.error:
         return res
     root = settings.parquet_dir
+    if update and res.failed:
+        meetings, items, attendance = _keep_stored(root, council.gss, res, meetings, items, attendance)
     lists.fill(attendance, council.gss, lists.load(settings))      # decision 37, as on Modern.gov
     store.parquet.write(root, "meetings", council.gss, meetings)
     store.parquet.write(root, "items", council.gss, items)
     store.parquet.write(root, "attendance", council.gss, attendance)
     res.meetings = len(meetings)
     return res
+
+
+def _keep_stored(root: Path, gss: str, res: Result, meetings: list[dict], items: list[dict],
+                 attendance: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """An update's rows, with what is stored kept for each meeting that couldn't be fetched this time (the meeting's
+    own record, or its minutes document). One meeting the server fails on mustn't stop a council's update, as one
+    document did Falkirk's every night (November 2026), nor take away what the record had of that meeting. A meeting
+    never stored is left as fetched, or left out if nothing of it was, and the next update asks again."""
+    wanted = {f if str(f).startswith(f"{gss}:") else f"{gss}:{f}" for f in res.failed}
+    held = {m["meeting_id"] for m in store.parquet.read(root, "meetings", gss)} & wanted
+    res.kept = len(held)
+    if not held:
+        return meetings, items, attendance
+    out = []
+    for table, fresh in (("meetings", meetings), ("items", items), ("attendance", attendance)):
+        stored: dict[str, list[dict]] = defaultdict(list)
+        for r in store.parquet.read(root, table, gss):
+            if r["meeting_id"] in held:
+                stored[r["meeting_id"]].append(r)
+        rows: list[dict] = []
+        for r in fresh:
+            # the stored rows stand where the fetched ones did, so a meeting kept changes nothing in the file
+            if r["meeting_id"] in held:
+                rows += stored.pop(r["meeting_id"], [])
+            else:
+                rows.append(r)
+        for kept in stored.values():        # nothing of the meeting was fetched
+            rows += kept
+        out.append(rows)
+    return out[0], out[1], out[2]
 
 
 def _minutes_from_documents(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
@@ -249,6 +282,12 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
                 continue
             res.documents_read += 1
             own = sorted(by_meeting.get(m["meeting_id"], []), key=lambda i: i["position"])
+            for it in own:
+                # the minutes are found: they take the place of the published decisions read for want of them
+                # (decision 42)
+                if it.get("minutes_source") == documents.DECISION:
+                    it["minutes_text"] = it["minutes_source"] = it["vote_tables"] = ""
+            m["items_with_decisions"] = 0
             parts = documents.split_into_items(text, own)
             if parts:
                 for it in own:

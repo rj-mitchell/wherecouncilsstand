@@ -75,7 +75,7 @@ ALIASES = {"E08000032": "Bradford", "E09000001": "City of London", "E06000053": 
            "E06000010": "Kingston upon Hull", "E08000021": "Newcastle upon Tyne", "E07000240": "St Albans",
            "E08000036": "Wakefield", "S12000013": "Na h-Eileanan Siar"}
 
-_TITLES = re.compile(r"\b(?:the|councill?ors?|cllrs?|cynghorydd|cyng|alderman|alderwoman|ald|provost|bailie|baillie|"
+_TITLES = re.compile(r"\b(?:the|county councill?ors?|councill?ors?|cllrs?|cynghorydd|cyng|alderman|alderwoman|ald|provost|bailie|baillie|"
                      r"depute|deputy|lord|lady|mayor|mr|mrs|ms|miss|mx|dr|prof|professor|sir|dame|rev|revd|"
                      r"mbe|obe|cbe|bem|kbe|dbe|jp|dl|kc|qc|msp|mla|ms|msc|bsc|ba|ma|phd)\b\.?", re.I)
 
@@ -91,7 +91,7 @@ def council_key(name: str) -> str:
 
 def words(name: str) -> list[str]:
     """A person's name as lower-case words, without titles and honours: "Councillor Dave Leech MBE" ->
-    ["dave", "leech"]; "Leech, D." -> ["d", "leech"]."""
+    ["dave", "leech"]; "Leech, D." -> ["d", "leech"]; "County Councillor D Leech" (Powys) the same."""
     name = name.strip()
     if "," in name:                         # "Leech, Dave": surname first
         last, _, first = name.partition(",")
