@@ -556,13 +556,31 @@ minutes aren't published yet is not listed until they are.
   to a line, "Irvine, S"), which the plain reading of the list now follows. Trial, since March 2026: 6 council
   meetings with 32 to 38 members, and 2 of the committee. Each new year's page has to be added to the file.
 
+**Suffolk County Council** has a committee minutes site of its own (`committeeminutes.suffolk.gov.uk`, in front of
+a SharePoint library), which links nowhere: every list and every document is reached by posting a form. The
+`docsets` layout reads it as a browser would, one request at a time under the crawler's own name:
+
+- The search form is asked for, then posted for a committee's minutes. Each row of the answer is one document, with
+  its meeting's title ("(16/07/2026), County Council"), which gives the date; the "Meeting Date" column beside it is
+  a day early and isn't used. The council's annual and extraordinary meetings come with its ordinary ones.
+- The form answers "Please select a Committee" when The Cabinet is chosen, so the cabinet's minutes are found by
+  searching titles for "Cabinet" and keeping The Cabinet's rows (`title:Cabinet=The Cabinet` in the file).
+- A meeting's own page is an ordinary address (`DocSetPage.aspx?MeetingTitle=`). A document is fetched by asking
+  for that page and posting its form for the document; its address in the store is the page's, then
+  `#docset=` and the document's title. The address of the file itself is not served.
+- Where confirmed and unconfirmed minutes are both listed, the confirmed are read.
+
+The search goes back to 2005 for the council and 2017 for the cabinet. Trial, since January 2026: 5 council meetings
+with 59 to 68 of 75 members, and 8 of the cabinet. No named vote was read; whether its minutes record any in a form
+the reader knows has not been checked.
+
 The rule for a meeting's minutes (`docsite.choose_minutes`) gained two parts from these sites. A paper for an item
 on a meeting's own agenda is never that meeting's minutes, whatever dates it carries, because the meeting hadn't
 been held when the paper was written. And a paper titled as the minutes of the last or previous meeting ("Item 3 -
 Minutes of last meeting"), on the next meeting's agenda, is the minutes of the meeting before.
 
-Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Suffolk County Council, whose own
-committee minutes site works only by posting its forms; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
+Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Clackmannanshire and Cannock Chase,
+whose lists of meetings are laid out in ways not yet read; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
 Minutes); Comhairle nan Eilean Siar, East Lothian and East Staffordshire, whose sites answer the server but refuse
 or don't answer a development machine, so their pages have not been seen; and the other councils on pages of their
 own design, each of which needs its pages found and, for some, a new layout.

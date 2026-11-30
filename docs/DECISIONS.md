@@ -692,6 +692,12 @@ authorities already are, and councils on Public Minutes when there is a reader f
 Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
 for each committee brings them in without a reader for each council.
 
+Added 30 November 2026: six more councils (Causeway Coast and Glens, Dundee, Pendle, Newry, Mourne and Down, Ards
+and North Down, and Suffolk County Council). Suffolk's site is worked by forms and links nowhere, so the reader
+posts its search form and each meeting's page as a browser would, sending only the fields the form itself holds
+and the choice of committee and of minutes. It is asked one request at a time under the crawler's own name, as
+every site is, and a refusal stops the load (decision 21).
+
 ## 42. Decision records, where a meeting has no minutes
 
 Decided 30 November 2026. Where a meeting has no minutes the site can read, and the council has published a record

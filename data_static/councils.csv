@@ -262,7 +262,7 @@ E06000004,STT,Stockton-on-Tees Borough Council,england,unitary,E12000001,https:/
 E06000021,STE,Stoke-on-Trent City Council,england,unitary,E12000005,https://www.stoke.gov.uk,https://moderngov.stoke.gov.uk,ok,probed,modgov
 E07000221,STR,Stratford-on-Avon District Council,england,district,E12000005,https://www.stratford.gov.uk,https://democracy.stratford.gov.uk,ok,local-democracy-uk,modgov
 E07000082,STO,Stroud District Council,england,district,E12000009,https://www.stroud.gov.uk,https://stroud.moderngov.co.uk,ok,local-democracy-uk,modgov
-E10000029,SFK,Suffolk County Council,england,county,E12000006,https://www.suffolk.gov.uk,,none,,modgov
+E10000029,SFK,Suffolk County Council,england,county,E12000006,https://www.suffolk.gov.uk,https://committeeminutes.suffolk.gov.uk,ok,council website,docsite
 E08000024,SND,Sunderland City Council,england,metropolitan,E12000001,https://www.sunderland.gov.uk,https://committees.sunderland.gov.uk/committees/cmis5,ok,researched,cmis
 E10000030,SRY,Surrey County Council,england,county,E12000008,https://www.surreycc.gov.uk,https://mycouncil.surreycc.gov.uk,blocked,local-democracy-uk,modgov
 E07000214,SUR,Surrey Heath Borough Council,england,district,E12000008,https://www.surreyheath.gov.uk,https://surreyheath.moderngov.co.uk,ok,local-democracy-uk,modgov
