@@ -17,6 +17,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   "C_2024.01.31_MinutesPM.docx", Ards and North Down). Each dated minutes document is a meeting. Where a page
   lists several committees' minutes, the committee's ``match`` in the file says which are its own, by the
   document's address.
+* **docsets**: Suffolk County Council's own committee minutes site, which is worked by its forms and links nowhere.
+  Its search form is posted for the committee's minutes (the committee's name on the form is its ``match`` in the
+  file, several joined by "|"); each row found is a meeting's minutes, under the meeting's own title ("(16/07/2026),
+  County Council"). A document is fetched as the site serves it: the meeting's page is asked for, and its form
+  posted for the document. Nothing but the form's own fields is sent.
 * **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
   a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
   minutes where the page links no minutes document.
@@ -59,7 +64,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 import httpx
 from lxml import html as lhtml
@@ -93,9 +98,11 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections", "listing", "filtered", "pages" or "documents"
+    layout: str             # "sections", "listing", "filtered", "pages", "documents" or "docsets"
     pages: tuple[str, ...]
-    match: str = ""         # "documents": a pattern its documents' addresses match, where a page lists others' too
+    # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
+    # committee's names on the site's search form, joined by "|"
+    match: str = ""
 
 
 @lru_cache(maxsize=1)
@@ -318,6 +325,97 @@ def parse_documents(text: str, page_url: str, match: str = "") -> list[Meeting]:
             d = next(iter(dates))
             found.setdefault(d, Meeting(d, page_url)).documents.append(doc)
     return sorted(found.values(), key=lambda m: m.date)
+
+
+# Suffolk County Council's committee minutes site ("docsets")
+
+_POSTBACK = re.compile(r"__doPostBack\('([^']+)'")
+_DOCSET = "#docset="          # a document's address here: its meeting's page, then the document's title
+_TITLE_DATE = re.compile(r"\((\d{1,2})[/-](\d{1,2})[/-](\d{4})\)")
+
+
+def form_fields(text: str) -> dict[str, str]:
+    """The fields a page's form would send as it stands: its hidden fields, and its text boxes and lists with
+    nothing chosen."""
+    doc = _doc(text)
+    out = {i.get("name"): i.get("value") or "" for i in doc.iter("input")
+           if i.get("name") and (i.get("type") or "text").lower() in ("hidden", "text")}
+    out |= {s.get("name"): "" for s in doc.iter("select") if s.get("name")}
+    return out
+
+
+def docset_entry(entry: str) -> tuple[str, str, str]:
+    """(the committee to choose on the form, the words to search titles for, the committee whose rows are kept) for
+    one entry of a committee's ``match``: "County Council" chooses that committee; "title:Cabinet=The Cabinet"
+    searches titles for "Cabinet" and keeps The Cabinet's rows. The second form is for a committee the form can't
+    be asked for: the site answers "Please select a Committee" when The Cabinet is chosen (November 2026)."""
+    entry = entry.strip()
+    if entry.lower().startswith("title:"):
+        words, _, keep = entry[6:].partition("=")
+        return "", words.strip(), keep.strip()
+    return entry, "", entry
+
+
+def docset_search(text: str, committee: str = "", title: str = "") -> dict[str, str] | None:
+    """The search form's fields, filled in for minutes: a committee's (None if the form doesn't list it), or those
+    with ``title`` in their titles. The committee is sent as the form writes it."""
+    fields = form_fields(text)
+    doc = _doc(text)
+    chosen = {}
+    box = next((i.get("name") for i in doc.iter("input") if (i.get("name") or "").endswith("txtIDSearch")), None)
+    if title and box:
+        chosen[box] = title
+    for name, wanted in ((("ddlCommittee", committee),) if committee else ()) + (("ddlDocType", "Minutes"),):
+        select = next((s for s in doc.iter("select") if (s.get("name") or "").endswith(name)), None)
+        option = next((o for o in (select.iter("option") if select is not None else [])
+                       if _clean(o.text_content()).lower() == wanted.lower()), None)
+        if option is None:
+            return None
+        chosen[select.get("name")] = option.get("value") if option.get("value") is not None else option.text or ""
+    button = next((i.get("name") for i in doc.iter("input") if (i.get("name") or "").endswith("btnSearch")), None)
+    return fields | chosen | ({button: "Search"} if button else {})
+
+
+def parse_docset_results(text: str, page_url: str, committee: str = "") -> list[Meeting]:
+    """The meetings in the search's table of minutes: a row for each document, with its title, its kind and its
+    meeting's title, which gives the date. The meeting's own page is ``DocSetPage.aspx?MeetingTitle=`` and the
+    folder the document is filed in ("(16-07-2026), County Council"). With ``committee``, only that committee's
+    rows are kept."""
+    doc = _doc(text)
+    found: dict[tuple[date, str], Meeting] = {}
+    for table in doc.iter("table"):
+        rows = [[_clean(c.text_content()) for c in tr if c.tag in ("td", "th")] for tr in table.iter("tr")]
+        head = next((r for r in rows if "Meeting Title" in r and "Document Type" in r and "Title" in r), None)
+        if not head:
+            continue
+        col = {name: head.index(name) for name in ("Title", "Document Type", "Meeting Title", "ServerRelativeUrl",
+                                                    "Committee") if name in head}
+        for r in rows:
+            if len(r) != len(head) or r is head or r[col["Document Type"]].lower() != "minutes":
+                continue
+            if committee and "Committee" in col and r[col["Committee"]].lower() != committee.lower():
+                continue
+            m = _TITLE_DATE.search(r[col["Meeting Title"]])
+            folder = re.search(r"/Documents/([^/]+)/", r[col.get("ServerRelativeUrl", 0)])
+            if not m or not folder or not r[col["Title"]]:
+                continue
+            with contextlib.suppress(ValueError):
+                d = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+                url = urljoin(page_url, "DocSetPage.aspx?MeetingTitle=" + quote(folder.group(1)))
+                meeting = found.setdefault((d, url), Meeting(d, url))
+                document = Document(r[col["Title"]], url + _DOCSET + quote(r[col["Title"]]))
+                if all(x.url != document.url for x in meeting.documents):
+                    meeting.documents.append(document)
+    return sorted(found.values(), key=lambda m: m.date)
+
+
+def docset_target(text: str, title: str) -> str | None:
+    """On a meeting's page, the link that serves the document of that title: what its form is posted with."""
+    for a in _doc(text).iter("a"):
+        m = _POSTBACK.search(a.get("href") or "")
+        if m and _clean(a.text_content()) == title:
+            return m.group(1)
+    return None
 
 
 def page_text(text: str) -> str:
@@ -749,7 +847,9 @@ class Client:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def _get(self, url: str) -> httpx.Response:
+    def _get(self, url: str, form: dict[str, str] | None = None) -> httpx.Response:
+        """The page at ``url``; with ``form``, what the site answers when that page's form is posted with those
+        fields (Suffolk's site is worked by its forms)."""
         if not robots.allowed(url, self.user_agent):
             raise Refused(f"robots.txt forbids crawling: {url}")
         interval = max(self.interval, robots.crawl_delay(url, self.user_agent))
@@ -760,12 +860,13 @@ class Client:
                 if wait > 0:
                     time.sleep(wait)
                 try:
-                    r = self.http.get(url)
+                    r = self.http.get(url) if form is None else self.http.post(url, data=form)
                     self._last = time.monotonic()
                     self.requests += 1
                     if r.status_code in (401, 403, 429) or (
                             r.status_code == 200 and not r.content.startswith(b"%PDF")
-                            and "html" in r.headers.get("content-type", "") and _REFUSAL.search(r.text[:5000])):
+                            and "html" in r.headers.get("content-type", "") and _REFUSAL.search(
+                                re.sub(r'<input type="hidden"[^>]*>', "", r.text[:20000])[:5000])):
                         raise Refused(f"{self.authority}: the site refused the request (HTTP {r.status_code}): {url}")
                     if r.status_code == 200:
                         return r
@@ -799,13 +900,43 @@ class Client:
         _write(path, gzip.compress(r.text.encode("utf-8")))
         return r.text
 
+    def searched(self, url: str, committee: str = "", title: str = "", max_age_days: float | None = None) -> str:
+        """What a "docsets" site's search form answers for a committee's minutes, or for minutes with ``title`` in
+        their titles, kept as a page is (``page``)."""
+        key = f"{url}#search={committee}#title={title}"
+        path = self._path("pages", key, ".html")
+        fresh = path.exists() and (max_age_days is None or time.time() - path.stat().st_mtime <= max_age_days * 86_400)
+        if fresh:
+            return gzip.decompress(path.read_bytes()).decode("utf-8")
+        try:
+            fields = docset_search(self._get(url).text, committee, title)
+            if fields is None:
+                raise SiteError(f"{self.authority}: the search form lists no committee called {committee!r}: {url}")
+            r = self._get(url, fields)
+        except SiteError as e:
+            if path.exists() and not isinstance(e, Refused):
+                log.warning("%s; using the cached copy", e)
+                return gzip.decompress(path.read_bytes()).decode("utf-8")
+            raise
+        _write(path, gzip.compress(r.text.encode("utf-8")))
+        return r.text
+
     def document(self, url: str) -> bytes | None:
         """A document, cached by its address (a new version of a document is published at a new address); None if it
-        is neither a PDF nor a Word document."""
+        is neither a PDF nor a Word document. A "docsets" document's address is its meeting's page and its title:
+        the page is asked for, and its form posted for the document."""
         path = self._path("documents", url, ".pdf")
         if path.exists():
             return gzip.decompress(path.read_bytes())
-        r = self._get(url)
+        if _DOCSET in url:
+            page, _, title = url.partition(_DOCSET)
+            text = self._get(page).text
+            target = docset_target(text, unquote(title))
+            if target is None:
+                raise SiteError(f"{self.authority}: no document called {unquote(title)!r} on {page}")
+            r = self._get(page, form_fields(text) | {"__EVENTTARGET": target, "__EVENTARGUMENT": ""})
+        else:
+            r = self._get(url)
         if not (r.content.startswith(b"%PDF") or documents.is_word(r.content)):
             return None
         _write(path, gzip.compress(r.content))
@@ -836,6 +967,14 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 had = found.setdefault(m.date, m)
                 if had is not m:
                     had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
+    elif committee.layout == "docsets":
+        for url in committee.pages:
+            for entry in committee.match.split("|"):
+                chosen, words, keep = docset_entry(entry)
+                for m in parse_docset_results(client.searched(url, chosen, words, max_age_days=age), url, keep):
+                    had = found.setdefault(m.date, m)
+                    if had is not m:
+                        had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
     elif committee.layout in ("listing", "filtered", "pages"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
@@ -919,7 +1058,15 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
     gss = council.gss
     key = f"{gss}:{committee.id}-{m.date:%Y%m%d}"
     texts, used, scanned = [], [], False
-    chosen = choose_minutes(m, later)
+    if committee.layout == "docsets":
+        # each document listed is this meeting's own minutes, by the site's own filing: the confirmed minutes
+        # where both they and the unconfirmed are listed, and one from each meeting held that day
+        by_meeting: dict[str, list[Document]] = {}
+        for doc in m.documents:
+            by_meeting.setdefault(doc.url.partition(_DOCSET)[0], []).append(doc)
+        chosen = [min(docs, key=lambda d: _rank(d, True)) for docs in by_meeting.values()]
+    else:
+        chosen = choose_minutes(m, later)
     gap = "" if chosen else "no_document"      # why there is no minutes text, where known (for `councils gaps`)
     for doc in chosen:
         try:

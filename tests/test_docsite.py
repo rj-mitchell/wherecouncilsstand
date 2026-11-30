@@ -596,3 +596,139 @@ def test_two_more_councils_are_read_from_pages_of_documents():
         assert [committees.kind(x.title, gss) for x in own] == kinds
     assert [bool(x.match) for x in docsite.sites()["N09000011"]] == [True, True]
     assert all(not x.match for gss in ("N09000010", "S12000017") for x in docsite.sites()[gss])
+
+
+# Suffolk County Council's committee minutes site, worked by its forms ("docsets")
+
+SUFFOLK = "https://committeeminutes.suffolk.gov.uk/Default.aspx"
+SUFFOLK_FORM = (
+    '<html><body><form method="post" action="./Default.aspx">'
+    '<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="abc+/=" />'
+    '<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="xyz" />'
+    '<select name="ctl00$MainContent$ddlCommittee"><option value=""></option>'
+    '<option value="County Council">County Council</option><option value="The Cabinet ">The Cabinet </option></select>'
+    '<select name="ctl00$MainContent$ddlMeetingDate"><option value=""></option><option value="After">After</option>'
+    '</select><input name="ctl00$MainContent$txtDate" type="text" /><input name="ctl00$MainContent$txtIDSearch" '
+    'type="text" /><select name="ctl00$MainContent$ddlDocType"><option value=""></option>'
+    '<option value="Agenda">Agenda</option><option value="Minutes">Minutes</option></select>'
+    '<input type="submit" name="ctl00$MainContent$btnSearch" value="Search" />'
+    '<input type="submit" name="ctl00$MainContent$btnReset" value="Reset" /></form></body></html>')
+
+
+def _suffolk_row(committee: str, title: str, kind: str, meeting: str) -> str:
+    folder = meeting.replace("/", "-")
+    cells = ['<input type="submit" name="g$ctl02$ctl00" value="Download" />', committee, "20260715", title, committee,
+             "15/07/2026", title, title + ".pdf", kind, meeting, "pdf",
+             f"/sites/committeeminutes/Documents/{folder}/{title}.pdf", title + ".pdf"]
+    return "<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
+
+
+SUFFOLK_HEAD = "<tr>" + "".join(f"<th><a href=\"javascript:__doPostBack('h{n}','')\">{h}</a></th>" for n, h in enumerate(
+    ["Download File", "CommitteeHide", "Meeting DateHide", "TitleHide", "Committee", "Meeting Date", "Title", "File Name",
+     "Document Type", "Meeting Title", "FileType", "ServerRelativeUrl", "ActualFileName"])) + "</tr>"
+SUFFOLK_RESULTS = (
+    '<html><body><table id="MainContent_docGrid">' + SUFFOLK_HEAD
+    + _suffolk_row("County Council", "Confirmed Minutes of Council held 16 July 2026", "Minutes",
+                   "(16/07/2026), County Council")
+    + _suffolk_row("County Council", "Unconfirmed Minutes of Council held 16 July 2026", "Minutes",
+                   "(16/07/2026), County Council")
+    + _suffolk_row("County Council", "Confirmed Minutes - Extraordinary County Council - 12 January 2026", "Minutes",
+                   "(12/01/2026), County Council, Extraordinary Meeting")
+    + _suffolk_row("County Council", "Agenda - County Council - 16 July 2026", "Agenda", "(16/07/2026), County Council")
+    + _suffolk_row("The Cabinet", "Confirmed Minutes of the Cabinet - 14 July 2026", "Minutes",
+                   "(14/07/2026), The Cabinet")
+    + "</table></body></html>")
+SUFFOLK_MEETING = (
+    '<html><body><form><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="page" />'
+    "<table><tr><td><a href=\"javascript:__doPostBack('ctl00$MainContent$DataGrid5$ctl02$ctl00','')\">Agenda - County "
+    "Council - 16 July 2026</a></td></tr><tr><td><a href=\"javascript:__doPostBack('ctl00$MainContent$DataGrid3$ctl02"
+    "$ctl00','')\">Confirmed Minutes of Council held 16 July 2026</a></td></tr></table></form></body></html>")
+
+
+def test_the_search_form_is_filled_in_for_a_committees_minutes_as_the_form_writes_it():
+    fields = docsite.docset_search(SUFFOLK_FORM, "County Council")
+    assert fields == {"__VIEWSTATE": "abc+/=", "__EVENTVALIDATION": "xyz", "ctl00$MainContent$ddlCommittee":
+                      "County Council", "ctl00$MainContent$ddlMeetingDate": "", "ctl00$MainContent$txtDate": "",
+                      "ctl00$MainContent$txtIDSearch": "", "ctl00$MainContent$ddlDocType": "Minutes",
+                      "ctl00$MainContent$btnSearch": "Search"}
+    assert docsite.docset_search(SUFFOLK_FORM, "the cabinet")["ctl00$MainContent$ddlCommittee"] == "The Cabinet "
+    assert docsite.docset_search(SUFFOLK_FORM, "Planning Committee") is None       # not a committee on the form
+    by_title = docsite.docset_search(SUFFOLK_FORM, title="Cabinet")
+    assert (by_title["ctl00$MainContent$txtIDSearch"], by_title["ctl00$MainContent$ddlCommittee"]) == ("Cabinet", "")
+    assert docsite.docset_entry("County Council") == ("County Council", "", "County Council")
+    assert docsite.docset_entry("title:Cabinet=The Cabinet") == ("", "Cabinet", "The Cabinet")
+
+
+def test_each_row_of_minutes_the_search_finds_is_a_meetings_own():
+    meetings = docsite.parse_docset_results(SUFFOLK_RESULTS, SUFFOLK, "County Council")
+    assert [m.date for m in meetings] == [date(2026, 1, 12), date(2026, 7, 16)]
+    july = meetings[1]
+    assert july.url == ("https://committeeminutes.suffolk.gov.uk/DocSetPage.aspx?MeetingTitle="
+                        "%2816-07-2026%29%2C%20County%20Council")
+    assert [d.label for d in july.documents] == ["Confirmed Minutes of Council held 16 July 2026",
+                                                 "Unconfirmed Minutes of Council held 16 July 2026"]
+    assert july.documents[0].url == july.url + "#docset=Confirmed%20Minutes%20of%20Council%20held%2016%20July%202026"
+    # The Cabinet's rows are kept only when asked for, and an agenda never
+    assert [m.date for m in docsite.parse_docset_results(SUFFOLK_RESULTS, SUFFOLK, "The Cabinet")] == [date(2026, 7, 14)]
+    assert len(docsite.parse_docset_results(SUFFOLK_RESULTS, SUFFOLK)) == 3
+
+
+class Forms:
+    """Suffolk's site: what it answers to each page asked for and each form posted."""
+
+    def __init__(self):
+        self.asked: list[tuple[str, dict | None]] = []
+
+    def get(self, url: str, form: dict | None = None):
+        from types import SimpleNamespace
+
+        self.asked.append((url, form))
+        if form is None:
+            return SimpleNamespace(text=SUFFOLK_MEETING if "DocSetPage" in url else SUFFOLK_FORM, content=b"")
+        if "DocSetPage" in url:
+            return SimpleNamespace(text="", content=b"%PDF-1.6 the minutes")
+        return SimpleNamespace(text=SUFFOLK_RESULTS, content=b"")
+
+
+def test_the_site_is_read_by_posting_its_own_forms_and_each_answer_is_kept(tmp_path, monkeypatch):
+    from councils.config import load_settings
+    from councils.ingest import Result
+
+    monkeypatch.setenv("COUNCILS_DATA_DIR", str(tmp_path))
+    site = Forms()
+    committee = docsite.Committee("E10000029", 1, "County Council", "docsets", (SUFFOLK,), "County Council")
+    with docsite.Client(load_settings(), "E10000029") as client:
+        monkeypatch.setattr(client, "_get", site.get)
+        listed = docsite.list_meetings(client, committee, date(2018, 5, 1), date(2026, 12, 31))
+        assert [m.date for m in listed] == [date(2026, 1, 12), date(2026, 7, 16)]
+        # the form was asked for, then posted with the committee and the kind of document, and nothing else chosen
+        assert [u for u, _ in site.asked] == [SUFFOLK, SUFFOLK]
+        assert site.asked[1][1]["ctl00$MainContent$ddlCommittee"] == "County Council"
+        docsite.list_meetings(client, committee, date(2018, 5, 1), date(2026, 12, 31))
+        assert len(site.asked) == 2                              # the answer is kept for the day
+        # the confirmed minutes are the meeting's, fetched by posting the meeting's page for that document
+        monkeypatch.setattr(docsite.documents, "minutes_text", lambda s, data, text_of=None: (
+            "MINUTES of the County Council. " * 20, "document"))
+        meeting, items, _ = docsite._meeting(client, councils()["E10000029"], committee, "council", listed[1], [],
+                                             Result("E10000029"))
+        page, form = site.asked[-1]
+        assert page == listed[1].url and form["__EVENTTARGET"] == "ctl00$MainContent$DataGrid3$ctl02$ctl00"
+        assert form["__VIEWSTATE"] == "page" and len(site.asked) == 4
+        assert meeting["items_with_minutes"] == 1 and items[0]["url"].startswith(listed[1].url + "#docset=Confirmed")
+        # a document the meeting's page doesn't have is a failure of that meeting, not a wrong document
+        missing = listed[1].url + "#docset=Something%20else"
+        try:
+            client.document(missing)
+        except docsite.SiteError as e:
+            assert "no document called 'Something else'" in str(e)
+        else:
+            raise AssertionError("a document not on the page was fetched")
+
+
+def test_suffolk_county_council_is_set_up():
+    c = councils()["E10000029"]
+    assert (c.system, c.modgov_status) == ("docsite", "ok")
+    own = docsite.sites()["E10000029"]
+    assert [(x.title, x.layout, committees.kind(x.title, "E10000029")) for x in own] == [
+        ("County Council", "docsets", "council"), ("Cabinet", "docsets", "cabinet")]
+    assert [docsite.docset_entry(e) for e in own[1].match.split("|")] == [("", "Cabinet", "The Cabinet")]
