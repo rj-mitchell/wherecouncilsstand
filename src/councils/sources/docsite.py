@@ -12,6 +12,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   up to the next date, are its own.
 * **filtered**: as **listing**, where the list's address already asks for the one committee, so every dated link on
   it is one of its meetings whatever the meeting is called (Causeway Coast and Glens).
+* **documents**: one or more pages listing the committee's minutes themselves, each a document with its meeting's
+  date in its link or its file's name ("council_minutes_2026-06-01.pdf", Newry, Mourne and Down;
+  "C_2024.01.31_MinutesPM.docx", Ards and North Down). Each dated minutes document is a meeting. Where a page
+  lists several committees' minutes, the committee's ``match`` in the file says which are its own, by the
+  document's address.
 * **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
   a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
   minutes where the page links no minutes document.
@@ -88,8 +93,9 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections", "listing", "filtered" or "pages"
+    layout: str             # "sections", "listing", "filtered", "pages" or "documents"
     pages: tuple[str, ...]
+    match: str = ""         # "documents": a pattern its documents' addresses match, where a page lists others' too
 
 
 @lru_cache(maxsize=1)
@@ -100,7 +106,7 @@ def sites() -> dict[str, list[Committee]]:
         for r in csv.DictReader(fh):
             own = out.setdefault(r["gss"], [])
             own.append(Committee(r["gss"], len(own) + 1, r["committee_title"], r["layout"],
-                                 tuple(r["pages"].split())))
+                                 tuple(r["pages"].split()), (r.get("match") or "").strip()))
     return out
 
 
@@ -153,6 +159,9 @@ def document_dates(label: str, url: str) -> set[date]:
     name = re.sub(r"\.(?:pdf|docx?)$", "", name, flags=re.I)
     out: set[date] = set()
     for t in (label, name):
+        # as written but for its underscores, for a date whose parts are joined by them or by hyphens
+        # ("council_minutes_06_07_2020", "Council_Minutes-04-09-2023": Newry, Mourne and Down)
+        out |= documents.dates_in(re.sub(r"_+", "-", t))
         t = re.sub(r"[-_]+", " ", t)
         out |= documents.dates_in(t)
         for run in re.findall(r"(?<!\d)(\d{6})(?!\d)", t):      # also year, month, day
@@ -200,7 +209,8 @@ _DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:$|\?)|/downloads/file/|/download/", r
 
 
 def is_document(href: str) -> bool:
-    return bool(_DOCUMENT.search(urlparse(href).path + ("?" if urlparse(href).query else "")))
+    # the address unquoted: Newry, Mourne and Down writes the dot itself as "%2E" ("...%2D06%2D01%2Epdf")
+    return bool(_DOCUMENT.search(unquote(urlparse(href).path) + ("?" if urlparse(href).query else "")))
 
 
 def _label(a) -> str:
@@ -288,6 +298,26 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
         elif re.fullmatch(r"(?:19|20)\d\d\s*/\s*\d\d", words):
             more.append(url.split("#")[0])
     return meetings, list(dict.fromkeys(more))
+
+
+_EARLIEST = date(2010, 1, 1)        # no page read here lists minutes older than this as a meeting to load
+
+
+def parse_documents(text: str, page_url: str, match: str = "") -> list[Meeting]:
+    """The meetings on a page that lists a committee's minutes as documents: each document titled as minutes that
+    carries one date, in its link or its file's name, is the minutes of the meeting on that date. ``match`` keeps
+    only the documents whose address it fits, where the page lists other committees' minutes too."""
+    found: dict[date, Meeting] = {}
+    for doc in parse_meeting_page(text, page_url):
+        if not is_minutes(doc) or (match and not re.search(match, unquote(doc.url), re.I)):
+            continue
+        # six figures can be read two ways ("070621": 7 June 2021, or 21 June 2007): only a date a meeting on
+        # these pages could have is kept, and a document still left with two is not taken
+        dates = {d for d in document_dates(doc.label, doc.url) if _EARLIEST <= d <= date.today()}
+        if len(dates) == 1:
+            d = next(iter(dates))
+            found.setdefault(d, Meeting(d, page_url)).documents.append(doc)
+    return sorted(found.values(), key=lambda m: m.date)
 
 
 def page_text(text: str) -> str:
@@ -771,12 +801,12 @@ class Client:
 
     def document(self, url: str) -> bytes | None:
         """A document, cached by its address (a new version of a document is published at a new address); None if it
-        isn't a PDF."""
+        is neither a PDF nor a Word document."""
         path = self._path("documents", url, ".pdf")
         if path.exists():
             return gzip.decompress(path.read_bytes())
         r = self._get(url)
-        if not r.content.startswith(b"%PDF"):
+        if not (r.content.startswith(b"%PDF") or documents.is_word(r.content)):
             return None
         _write(path, gzip.compress(r.content))
         return r.content
@@ -797,9 +827,12 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
     and drafts replaced by approved minutes)."""
     age = 0.9
     found: dict[date, Meeting] = {}
-    if committee.layout == "sections":
+    if committee.layout in ("sections", "documents"):
         for url in committee.pages:
-            for m in parse_sections(client.page(url, max_age_days=age), url):
+            text = client.page(url, max_age_days=age)
+            listed = parse_sections(text, url) if committee.layout == "sections" else \
+                parse_documents(text, url, committee.match)
+            for m in listed:
                 had = found.setdefault(m.date, m)
                 if had is not m:
                     had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
@@ -972,6 +1005,11 @@ _LIST_HEADER = re.compile(
     r"^\s*(?P<h>present|members\s+present|councill?ors\s+present|in\s+attendance|also\s+(?:present|in\s+attendance)|"
     r"apolog(?:y|ies)(?:\s+for\s+absence)?(?:\s+(?:were\s+)?(?:received|submitted)(?:\s+(?:from|by))?)?|absent|"
     r"officers?(?:\s+(?:in\s+attendance|present))?)\b\s*(?::-|:|–|—|-)?\s*(?P<rest>.*)$", re.I)
+# The headings of a roll written by rank, which need their colon to be read as headings ("Aldermen:", "Councillors:"
+# and "In the Chair:" at Ards and North Down): without it they are the start of any sentence about councillors.
+_ROLL_HEADER = re.compile(r"^\s*(?:in\s+the\s+chair|alderm[ae]n|councill?ors)\s*:\s*(?P<rest>.*)$", re.I)
+# "Irvine, S" where the initial ends the piece: not "Brown, A Smith", which is two members, initials first
+_SURNAME_INITIAL = re.compile(r"\b([A-Z][\w'’-]+),\s+([A-Z])\.?\s*(?=$|[,;|])")
 _NAME_TITLES = re.compile(r"\b(?:the|councill?ors?|cllrs?|aldermen|alderman|alderwoman|ald|provost|depute|bailie|"
                           r"baillie|convener|mayor|deputy|lord|chair(?:man|woman|person)?|vice|mr|mrs|ms|miss|dr)\b\.?",
                           re.I)
@@ -994,6 +1032,8 @@ def _plain_list(text: str) -> list[Attendee]:
             section = ("Apologies" if h.startswith(("apolog", "absent")) else "" if h.startswith("officer") else
                        "In attendance" if "attendance" in h or h.startswith("also") else "Present")
             line, lines = m.group("rest"), 0
+        elif m := _ROLL_HEADER.match(line):
+            section, line, lines = "Present", m.group("rest"), 0
         elif section and _ITEM_START.match(line):
             section = ""              # the list is over: the first item of business
         if not section or not line:
@@ -1004,7 +1044,8 @@ def _plain_list(text: str) -> list[Attendee]:
             continue
         # "The Mayor (Councillor C. Cape)": the name is in the brackets; "(in the Chair)", "(in part)": nothing is
         line = re.sub(r"\(\s*((?:councill?or|cllr)\b[^)]*)\)", r", \1", line, flags=re.I)
-        for piece in re.split(r"[,;]|\band\b|\s{3,}", re.sub(r"\([^)]*\)", " ", line)):
+        line = _SURNAME_INITIAL.sub(r"\2 \1", re.sub(r"\([^)]*\)", " ", line))      # "Irvine, S" is S Irvine
+        for piece in re.split(r"[,;|]|\band\b|\s{3,}", line):
             name = " ".join(_NAME_TITLES.sub(" ", piece).split()).strip(" .:-")
             if 2 < len(name) < 40 and re.search(r"[A-Za-z]{2}", name) and not re.search(r"\d", name):
                 out.append(Attendee(name, "", section, ""))

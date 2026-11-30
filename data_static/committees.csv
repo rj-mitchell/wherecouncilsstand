@@ -119,3 +119,5 @@ N09000004,Corporate Policy and Resources Committee,policy,Causeway Coast and Gle
 S12000042,Dundee City Council,council,"Dundee's full council, as its minutes pages name it; on its own website (sources/docsite.py)"
 S12000042,City Governance Committee,policy,"Dundee's main policy committee since 2023 (it has no cabinet); on its own website (sources/docsite.py)"
 S12000042,Policy and Resources Committee,policy,"Dundee's main policy committee until 2023; on its own website (sources/docsite.py)"
+N09000010,"Strategy, Policy and Resources Committee",policy,"Newry, Mourne and Down's main policy and resources committee under its committee system; on its own website (sources/docsite.py)"
+N09000011,Corporate Services Committee,policy,"Ards and North Down's main policy and resources committee under its committee system; on its own website (sources/docsite.py)"

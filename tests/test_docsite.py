@@ -499,3 +499,100 @@ def test_three_more_councils_are_read_from_their_own_websites():
         own = docsite.sites()[gss]
         assert [x.layout for x in own] == [layout] * len(kinds)
         assert [committees.kind(x.title, gss) for x in own] == kinds
+
+
+# Pages that list the minutes themselves: Newry, Mourne and Down, and Ards and North Down
+
+def test_a_page_of_dated_minutes_documents_gives_a_meeting_for_each():
+    """Newry, Mourne and Down: a page for the committee with each meeting's agenda, minutes and recording as files.
+    The address writes its punctuation as codes, and the dates are written five ways."""
+    base = "https://x.org/media/uploads/"
+    names = ["council%5Fminutes%5F2026%2D06%2D01%2Epdf", "Council%5FMinutes%2D04%2D09%2D2023%281%29%2Epdf",
+             "council%5Fminutes%5F06%5F07%5F2020%2Epdf", "council%5Fminutes%5F07042021%2Epdf",
+             "council%5Fminutes%5F070621%2Epdf", "spr%5Fminutes%5F13%5Faugust%5F2020%2Epdf"]
+    page = "<main>" + "".join(f'<a href="{base}{n}">Minutes</a>' for n in names) + \
+        f'<a href="{base}council%5Fagenda%5F2026%5F11%5F02%2Epdf">Agenda</a>' \
+        f'<a href="{base}council%5Fmeeting%5F2026%2D06%2D01%2Emp3">Audio</a>' \
+        f'<a href="{base}council%5Fminutes%5F%5F0712%5F2020%2Epdf">Minutes</a></main>'
+    meetings = docsite.parse_documents(page, "https://x.org/council")
+    assert [m.date for m in meetings] == [date(2020, 7, 6), date(2020, 8, 13), date(2021, 4, 7), date(2021, 6, 7),
+                                          date(2023, 9, 4), date(2026, 6, 1)]
+    assert all(m.url == "https://x.org/council" and len(m.documents) == 1 for m in meetings)
+    # each is its own meeting's minutes
+    assert [docsite.choose_minutes(m, meetings[n + 1:]) for n, m in enumerate(meetings)] == \
+        [m.documents for m in meetings]
+
+
+def test_a_page_listing_several_committees_minutes_is_narrowed_by_the_documents_address():
+    """Ards and North Down: a page for the year, every committee's minutes as Word documents; the file's name gives
+    the committee ("C", "SpC" and "AM" are the council's) and the date."""
+    media = "https://x.gov.uk/media/"
+    page = ('<main><h2>Council</h2>'
+            f'<a href="{media}3233/C-2024.01.31-MinutesPM/doc/fhC_2024.01.31_MinutesPM.docx?m=1">View 31 January '
+            'Minutes ( Word doc, 81 KB ) (opens new window)</a>'
+            f'<a href="{media}3443/AM-2024.06.05-MinutesPM/doc/4rAM_2024.06.05_MinutesPM.docx?m=1">View 5 June '
+            'Minutes</a><h2>Corporate Services Committee</h2>'
+            f'<a href="{media}3245/CS-2024.01.09-MinutesPM/doc/i1CS_2024.01.09_MinutesPM.docx?m=1">View 9 January '
+            'Minutes</a>'
+            f'<a href="{media}3257/CW-2024.01.10-MinutesPM/doc/j1CW_2024.01.10_MinutesPM.docx?m=1">View 10 January '
+            'Minutes</a></main>')
+    council = docsite.parse_documents(page, "https://x.gov.uk/Minutes-2024", r"/media/\d+/(?:C|SpC|AM)[-_ ]?20")
+    assert [m.date for m in council] == [date(2024, 1, 31), date(2024, 6, 5)]
+    services = docsite.parse_documents(page, "https://x.gov.uk/Minutes-2024", r"/media/\d+/(?:CS|SpCS)[-_ ]?20")
+    assert [m.date for m in services] == [date(2024, 1, 9)]
+    assert len(docsite.parse_documents(page, "https://x.gov.uk/Minutes-2024")) == 4
+
+
+def _word(body: str) -> bytes:
+    import io
+    import zipfile
+
+    ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("word/document.xml", f'<?xml version="1.0"?><w:document {ns}><w:body>{body}</w:body></w:document>')
+    return data.getvalue()
+
+
+def test_minutes_published_as_word_documents_are_read():
+    from councils.sources import documents
+
+    p = lambda t: f"<w:p><w:r><w:t>{t}</w:t></w:r></w:p>"                     # noqa: E731
+    cell = lambda *ts: "<w:tc>" + "".join(p(t) for t in ts) + "</w:tc>"         # noqa: E731
+    roll = ("<w:tbl><w:tr>" + cell("In the Chair:") + cell("The Mayor (Councillor North)") + "</w:tr><w:tr>"
+            + cell("Aldermen:") + cell("South", "West, J") + cell("East") + "</w:tr><w:tr>"
+            + cell("Councillors:") + cell("Hall (Zoom 7.08pm)") + "</w:tr></w:tbl>")
+    data = _word(p("A meeting of the Council was held on Wednesday 29 April 2026.") + roll
+                 + p("Officers: Chief Executive (S Somebody)") + p("1. Prayer")
+                 + p("The Mayor welcomed everyone to the meeting. " * 6))
+    assert documents.is_word(data) and not documents.is_word(b"%PDF-1.7")
+    text = documents.pdf_text(data)
+    assert text.splitlines()[:4] == ["A meeting of the Council was held on Wednesday 29 April 2026.",
+                                     "In the Chair: | The Mayor (Councillor North)",
+                                     "Aldermen: | South", "West, J | East"]
+    assert documents.docx_text(b"PK\x03\x04 not a document") == ""
+    # the roll, written by rank in a table with a name to a line, gives the members; the officers aren't members,
+    # and "East" alone could be either of two
+    found = docsite.members_attending([text], MOLE_VALLEY, date(2026, 4, 29), _held(MEMBERS, 2026))
+    assert sorted(name for name, _, attended in found if attended == "Present") == [
+        "Councillor Ann North", "Councillor Bill South", "Councillor Carl Hall", "Councillor Jane West"]
+
+
+def test_a_surname_then_an_initial_is_one_member_and_initials_first_are_not_run_together():
+    names = lambda text: [a.name for a in docsite._plain_list(text)]             # noqa: E731
+    assert names("Councillors: Hollywood, Irvine, S, Irvine, W, Kennedy") == ["Hollywood", "S Irvine", "W Irvine",
+                                                                              "Kennedy"]
+    assert names("Present: Councillors Brown, A Smith, B Jones") == ["Brown", "A Smith", "B Jones"]
+    # the rank needs its colon to head a list: a sentence about councillors heads nothing
+    assert names("Councillors Brown and Smith left the meeting.") == []
+
+
+def test_two_more_councils_are_read_from_pages_of_documents():
+    for gss, kinds in (("N09000010", ["council", "policy"]), ("N09000011", ["council", "policy"])):
+        c = councils()[gss]
+        assert (c.system, c.modgov_status) == ("docsite", "ok"), gss
+        own = docsite.sites()[gss]
+        assert [x.layout for x in own] == ["documents"] * 2
+        assert [committees.kind(x.title, gss) for x in own] == kinds
+    assert [bool(x.match) for x in docsite.sites()["N09000011"]] == [True, True]
+    assert all(not x.match for gss in ("N09000010", "S12000017") for x in docsite.sites()[gss])

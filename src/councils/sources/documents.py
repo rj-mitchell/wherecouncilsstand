@@ -101,7 +101,54 @@ def choose(meeting_date: date, later_meetings: list[dict]) -> dict | None:
     return None
 
 
+_WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def docx_text(data: bytes) -> str:
+    """The text of a Word document (.docx), a paragraph to a line, the cells of a table's row joined with " | "
+    and a cell's own paragraphs kept on lines of their own (Ards and North Down publishes its minutes so, with the
+    members present in a table, a name to a paragraph). "" if it can't be read."""
+    import zipfile
+
+    from lxml import etree
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            root = etree.fromstring(z.read("word/document.xml"))
+    except Exception as e:  # not a Word document after all, or a damaged one
+        log.warning("unreadable Word document: %s", e)
+        return ""
+
+    def para(p) -> str:
+        parts = []
+        for el in p.iter():
+            if el.tag == f"{_WORD}t":
+                parts.append(el.text or "")
+            elif el.tag in (f"{_WORD}tab", f"{_WORD}br", f"{_WORD}cr"):
+                parts.append(" ")
+        return "".join(parts).strip()
+
+    lines = []
+    body = root.find(f"{_WORD}body")
+    for el in body if body is not None else []:
+        if el.tag == f"{_WORD}p":
+            lines.append(para(el))
+        elif el.tag == f"{_WORD}tbl":
+            for row in el.iter(f"{_WORD}tr"):
+                cells = ["\n".join(t for t in (para(p) for p in cell.iter(f"{_WORD}p")) if t)
+                         for cell in row.iterchildren(f"{_WORD}tc")]
+                lines.append(" | ".join(c for c in cells if c))
+    return "\n".join(lines)
+
+
+def is_word(data: bytes) -> bool:
+    return data[:4] == b"PK\x03\x04"
+
+
 def pdf_text(data: bytes) -> str:
+    """A document's own text: a PDF's, or a Word document's."""
+    if is_word(data):
+        return docx_text(data)
     from pdfminer.high_level import extract_text
 
     try:
@@ -120,6 +167,8 @@ def minutes_text(settings: Settings, data: bytes,
     text = (text_of or pdf_text)(data)
     if len(text.strip()) >= MIN_TEXT:
         return text, DOCUMENT
+    if is_word(data):
+        return "", ""               # a Word document has no pages to read as pictures
     text = ocr_text(settings, data)
     if len(text.strip()) >= MIN_TEXT:
         return text, SCAN

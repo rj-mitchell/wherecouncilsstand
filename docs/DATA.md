@@ -538,13 +538,31 @@ a meeting's minutes. Each was loaded in a trial from a development machine.
   alone, so it is `filtered` too. Trial, since January 2026: 7 council meetings with 27 to 31 members and 10 of
   its Executive; three of the 17 have no minutes on the site yet.
 
+Two more, also on 30 November 2026, are pages that list the minutes themselves, the `documents` layout: each
+document titled as minutes that carries one date, in its link or its file's name, is a meeting. A meeting whose
+minutes aren't published yet is not listed until they are.
+
+- **Newry, Mourne and Down**. A page for each committee with every meeting's agenda, minutes and recording as
+  files, by month since 2020. The file names carry the date in five forms ("council_minutes_2026-06-01",
+  "Council_Minutes-04-09-2023", "council_minutes_06_07_2020", "council_minutes_07042021", "council_minutes_070621"),
+  which `docsite.document_dates` now reads; six figures that can be read two ways are settled by keeping only a
+  date since 2010 and not in the future. Special meetings of the council have a page of their own, read with the
+  council's. Trial, since March 2026: 11 council meetings and 8 of its Strategy, Policy and Resources Committee, 25
+  to 39 members at each council meeting.
+- **Ards and North Down**. A page for each year since 2022 with every committee's minutes as Word documents. The
+  committee is told by the document's address ("C-2024.01.31-MinutesPM" is the council, "CS-" its Corporate Services
+  Committee), which the committee's `match` in `document_sites.csv` gives. Word documents are read by
+  `documents.docx_text`. The members present are in a table written by rank ("Aldermen:", "Councillors:", a name
+  to a line, "Irvine, S"), which the plain reading of the list now follows. Trial, since March 2026: 6 council
+  meetings with 32 to 38 members, and 2 of the committee. Each new year's page has to be added to the file.
+
 The rule for a meeting's minutes (`docsite.choose_minutes`) gained two parts from these sites. A paper for an item
 on a meeting's own agenda is never that meeting's minutes, whatever dates it carries, because the meeting hadn't
 been held when the paper was written. And a paper titled as the minutes of the last or previous meeting ("Item 3 -
 Minutes of last meeting"), on the next meeting's agenda, is the minutes of the meeting before.
 
-Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Ards and North Down, whose minutes are
-Word documents on a page for each year; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
+Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Suffolk County Council, whose own
+committee minutes site works only by posting its forms; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
 Minutes); Comhairle nan Eilean Siar, East Lothian and East Staffordshire, whose sites answer the server but refuse
 or don't answer a development machine, so their pages have not been seen; and the other councils on pages of their
 own design, each of which needs its pages found and, for some, a new layout.
