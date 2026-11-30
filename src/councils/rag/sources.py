@@ -17,6 +17,10 @@ page shows at once.
 
 A passage of minutes read by OCR from a scanned document is marked (``scanned`` on its card, given only when true),
 so that the page says so beside it (decision 40).
+
+A passage that isn't minutes but the council's published record of a decision, read where a meeting has no minutes
+(decision 42), is titled "Decision record of ..." and not "Minutes of ...", so the model reports it as that
+(rag/prompts.py), and is marked (``decision_record`` on its card, given only when true) so the page says so too.
 """
 
 from __future__ import annotations
@@ -36,6 +40,9 @@ from councils.reference import people
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“(])")
 _MAYOR = re.compile(r"\bmayor", re.I)
 BLOCK_WORDS = 70
+# How the title of a source that is a decision record begins, where a source from minutes begins "Minutes" (decision
+# 42). The briefing instructions name these words (rag/prompts.py).
+DECISION_TITLE = "Decision record"
 KIND_LABEL = {"council": "full council", "cabinet": "cabinet", "policy": "policy committee",
               "board": "strategic authority's board", "mayor": "mayor's decisions",
               "scrutiny": "overview and scrutiny committee"}
@@ -96,6 +103,8 @@ class Lookup:
 
     # the items whose minutes were read by OCR from a scanned document (decision 40); none until they are read
     scanned: frozenset[str] | set[str] = frozenset()
+    # the items whose text is the published decision, not minutes (decision 42)
+    decisions: frozenset[str] | set[str] = frozenset()
 
     def __init__(self, settings: Settings, gss_codes: set[str], without_votes: Sequence[str] = ()):
         root = settings.parquet_dir
@@ -104,9 +113,10 @@ class Lookup:
         self.votes: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self.surnames: dict[str, set[str]] = {}
         self.suppressions = suppress.load(settings.data_dir)
-        self.scanned = set()
+        self.scanned, self.decisions = set(), set()
         for gss in gss_codes:
             self.scanned |= store.parquet.scanned_items(root, gss)
+            self.decisions |= store.parquet.decision_items(root, gss)
             att = store.parquet.read(root, "attendance", gss)
             self.surnames[gss] = scrub.surnames(root, gss)
             meetings = store.parquet.read(root, "meetings", gss)
@@ -206,8 +216,11 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
         mayor = ""
     named = [x for x in (lookup.member(m, d, r.get("control") or "") for m in member_ids
                          if not (mayor and m == f"{r['gss']}:{mayor_id}")) if x]
+    # not minutes but the published record of the item's decision, read for want of minutes (decision 42)
+    decision_record = r["record_id"] in lookup.decisions
     title_bits = [
-        f"Minutes of {r['council_name']}, {r['committee']} ({kind_label}), {fmt_date(d)}",
+        f"{DECISION_TITLE if decision_record else 'Minutes'} of {r['council_name']}, {r['committee']} "
+        f"({kind_label}), {fmt_date(d)}",
         f"item {r['item_number']} {r['item_title']}".strip() if r.get("item_number") else r["item_title"],
         control_bit,
     ]
@@ -224,6 +237,8 @@ def record_source(n: int, r: dict[str, Any], lookup: Lookup, group_by: str = "co
     meta["text"] = r["text"]
     if r["record_id"] in lookup.scanned:
         meta["scanned"] = True       # read from a scanned document: the page says so beside the passage
+    if decision_record:
+        meta["decision_record"] = True      # not minutes: the page says so beside the passage
     # who the passage is about, each with their own party on the date, for the page to show beside the group's
     # heading, which names only the council's control (decision 27)
     meta["named"] = ([f"{mayor}, the directly elected mayor {mayor_party}"] if mayor else []) + named

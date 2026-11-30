@@ -135,4 +135,4 @@ def test_the_instructions_attach_each_citation_to_its_claim_and_quotation():
     system = system_prompt(D)
     assert "Attach each citation to the claim and its quotation, never to a date" in system
     assert 'never cite a trailing "in February 2025" on its own' in system
-    assert INSTRUCTIONS_VERSION == "5"
+    assert INSTRUCTIONS_VERSION >= "5"

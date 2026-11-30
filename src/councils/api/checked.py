@@ -429,6 +429,9 @@ def loaded_notice(answer: Mapping[str, Any]) -> str:
 # (web/src/format.ts).
 SCANNED_PASSAGE = ("Read from a scanned document: the site read the words from images of the pages, and a word may "
                    "be misread.")
+# Said beside a passage that is a meeting's published decision, not minutes (decision 42), as the app says it
+DECISION_PASSAGE = ("From the decision record published for this meeting, not from minutes: the site has no minutes "
+                    "of it to read.")
 
 
 def sources_list(sources: Sequence[Mapping[str, Any]]) -> str:
@@ -466,6 +469,7 @@ def sources_list(sources: Sequence[Mapping[str, Any]]) -> str:
                    f'{e("; ".join(named))}.</p>' if named else "")
                 # read by OCR from a scanned document (decision 40): said beside the passage, as the app does
                 + (f'<p class="small scanned">{e(SCANNED_PASSAGE)}</p>' if s.get("scanned") else "")
+                + (f'<p class="small decision-record">{e(DECISION_PASSAGE)}</p>' if s.get("decision_record") else "")
                 + f'<details><summary>The passage</summary><blockquote>{e(s.get("text") or "")}</blockquote></details>'
                 + ('<p class="small">' + ", ".join(
                     f'<a href="/votes/{e(v.get("vote_id"))}">Named vote{f" {k + 1}" if len(votes) > 1 else ""}: who '
