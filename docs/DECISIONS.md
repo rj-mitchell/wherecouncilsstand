@@ -692,8 +692,9 @@ authorities already are, and councils on Public Minutes when there is a reader f
 Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
 for each committee brings them in without a reader for each council.
 
-Added 30 November 2026: six more councils (Causeway Coast and Glens, Dundee, Pendle, Newry, Mourne and Down, Ards
-and North Down, and Suffolk County Council). Suffolk's site is worked by forms and links nowhere, so the reader
+Added 30 November 2026: ten more councils (Causeway Coast and Glens, Dundee, Pendle, Newry, Mourne and Down, Ards
+and North Down, Suffolk County Council, Chelmsford, Lisburn and Castlereagh, Clackmannanshire and Vale of
+Glamorgan). Suffolk's site is worked by forms and links nowhere, so the reader
 posts its search form and each meeting's page as a browser would, sending only the fields the form itself holds
 and the choice of committee and of minutes. It is asked one request at a time under the crawler's own name, as
 every site is, and a refusal stops the load (decision 21).

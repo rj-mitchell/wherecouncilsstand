@@ -159,12 +159,28 @@ def text_date(text: str) -> date | None:
     return min(found)[1] if found else None
 
 
+_FILE_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f-]{20,}$")
+
+
+def file_name(url: str) -> str:
+    """A document's file name from its address. Liferay's addresses end with the file's id, after its name
+    (".../MM+27+10+2026++Ratified+Minutes.pdf/aa387b76-d038-a64d-60a4-5d3875e50b94": Lisburn and Castlereagh)."""
+    parts = [unquote(p).replace("+", " ") for p in urlparse(url).path.split("/") if p]
+    if len(parts) > 1 and _FILE_ID.match(parts[-1]):
+        parts.pop()
+    return parts[-1] if parts else ""
+
+
 def document_dates(label: str, url: str) -> set[date]:
     """Dates in a document's link text and file name, in the forms these sites use: "25th Sept 2026",
     "18.06.25", "280619" (day, month, year), "260928_Board-Minutes" (year, month, day: Hampshire and the Solent's)."""
-    name = unquote(urlparse(url).path.rsplit("/", 1)[-1])
+    name = file_name(url)
     name = re.sub(r"\.(?:pdf|docx?)$", "", name, flags=re.I)
     out: set[date] = set()
+    lead = re.match(r"(\d\d)-(\d\d)-(\d\d)(?!\d)", name)
+    if lead:                # a name that begins with a date begins with its year ("26-09-24-Minutes": Vale of Glamorgan)
+        with contextlib.suppress(ValueError):
+            out.add(date(2000 + int(lead.group(1)), int(lead.group(2)), int(lead.group(3))))
     for t in (label, name):
         # as written but for its underscores, for a date whose parts are joined by them or by hyphens
         # ("council_minutes_06_07_2020", "Council_Minutes-04-09-2023": Newry, Mourne and Down)
@@ -174,6 +190,9 @@ def document_dates(label: str, url: str) -> set[date]:
         for run in re.findall(r"(?<!\d)(\d{6})(?!\d)", t):      # also year, month, day
             with contextlib.suppress(ValueError):
                 out.add(date(2000 + int(run[:2]), int(run[2:4]), int(run[4:])))
+        for d, mo, y in re.findall(r"(?<!\d)(\d{1,2}) +(\d{1,2}) +(20\d\d)(?!\d)", t):    # "MM 27 10 2026 Ratified"
+            with contextlib.suppress(ValueError):
+                out.add(date(int(y), int(mo), int(d)))
         for m in _ISO_DOTTED.finditer(t.replace(" ", ".")):
             with contextlib.suppress(ValueError):
                 out.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
@@ -201,8 +220,11 @@ def _doc(text: str):
 
 
 def _content(doc):
-    """The page's own content: its <main>, without navigation, headers, footers and scripts."""
-    for bad in doc.xpath("//script|//style|//noscript|//nav|//header|//footer"):
+    """The page's own content: its <main>, without navigation, headers, footers and scripts. The header and footer
+    of an article within the page are its content (each meeting in Cannock Chase's list is an article, its link in
+    the article's header)."""
+    for bad in doc.xpath("//script|//style|//noscript|//nav|//header[not(ancestor::article)]"
+                         "|//footer[not(ancestor::article)]"):
         bad.drop_tree()
     main = doc.xpath("//main") or doc.xpath('//*[@id="main" or @id="content" or @role="main"]')
     return main[0] if main else (doc.body if doc.body is not None else doc)
@@ -212,7 +234,7 @@ def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip()
 
 
-_DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:$|\?)|/downloads/file/|/download/", re.I)
+_DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:$|\?|/[0-9a-f]{8}-[0-9a-f-]{20,}(?:$|\?))|/downloads/file/|/download/", re.I)
 
 
 def is_document(href: str) -> bool:
@@ -256,6 +278,24 @@ def parse_sections(text: str, page_url: str) -> list[Meeting]:
     return out
 
 
+_ADDRESS_DATE = re.compile(r"(?<!\d)(?:(20\d\d)-(\d\d)-(\d\d)|(\d\d)-(\d\d)-(\d\d))(?!\d)")
+
+
+def address_date(url: str) -> date | None:
+    """The date a meeting's own page carries in its address, year first, where its link gives none and the list
+    beside it gives the day without the year: ".../council/2026/26-03-09.aspx" (Vale of Glamorgan),
+    ".../w/full-council-2026-11-24"."""
+    name = urlparse(url).path.rstrip("/").rsplit("/", 1)[-1]
+    m = _ADDRESS_DATE.search(name)
+    if not m:
+        return None
+    y, mo, d = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m.group(1) else \
+        (2000 + int(m.group(4)), int(m.group(5)), int(m.group(6)))
+    with contextlib.suppress(ValueError):
+        return date(y, mo, d)
+    return None
+
+
 def _key(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower().replace("&", " and ")).split())
 
@@ -273,7 +313,8 @@ def _with_page(url: str, n: int) -> str:
 def parse_listing(text: str, page_url: str, committee: str, filtered: bool = False
                   ) -> tuple[list[tuple[date, str]], list[str]]:
     """(meetings as (date, page), further pages of the list) on a page listing a committee's meetings: links whose
-    text names the committee and a date; and the list's other pages ("?page=1") and council years ("2025/26").
+    text names the committee and a date, or names the committee with the date beside it in the same row of a table;
+    and the list's other pages ("?page=1", "?start=2") and council years ("2025/26").
 
     ``filtered``: the list's address already asks for this committee alone ("?category=67106"), so every link with
     a date in its text is one of its meetings, whatever it is called ("The Annual Meeting", "Special Council Meeting
@@ -282,13 +323,15 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
     doc = _doc(text)
     here = urlparse(page_url)
     meetings, more = [], []
+    rows: set[int] = set()              # the rows and list items a meeting has been taken from
     last = max((int(n) for n in _SPRIG_PAGE.findall(text)), default=1)
     more += [_with_page(page_url, n) for n in range(2, min(last, 60) + 1)]
     for a in doc.iter("a"):            # the list's pager is often in a <nav>, so the whole page is read first
         url = urljoin(page_url, a.get("href") or "").split("#")[0]
         u = urlparse(url)
         if (u.netloc.lower() == here.netloc.lower() and u.path.rstrip("/") == here.path.rstrip("/")
-                and re.search(r"(?:^|&)page=\d+(?:&|$)", u.query) and not re.search(r"(?:^|&)f(?:%5B|\[)", u.query)):
+                and re.search(r"(?:^|&)(?:page|start)=\d+(?:&|$)", u.query)
+                and not re.search(r"(?:^|&)f(?:%5B|\[)", u.query)):
             more.append(url)
     for a in _content(doc).iter("a"):
         href = a.get("href") or ""
@@ -300,6 +343,16 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
             continue
         words = _clean(a.text_content())
         d = text_date(words)
+        if d is None and (filtered or _key(committee) in _key(words)):
+            # the date beside the link, in the same row of a table of meetings ("Full Council" | "Tuesday, 24
+            # November 2026 at 7:00 PM": Lisburn and Castlereagh) or the same item of a list of them
+            # (Clackmannanshire). Only the first link there is the meeting: the others are its agenda and papers
+            row = next(iter(a.xpath("ancestor::tr[1] | ancestor::li[1]")), None)
+            if row is not None and id(row) not in rows:
+                rows.add(id(row))
+                d = text_date(_clean(row.text_content()))
+            if d is None and filtered:
+                d = address_date(url)
         if d and (filtered or _key(committee) in _key(words)) and url.split("#")[0] != page_url.split("#")[0]:
             meetings.append((d, url.split("#")[0]))
         elif re.fullmatch(r"(?:19|20)\d\d\s*/\s*\d\d", words):
@@ -458,18 +511,18 @@ _ITEM_IN_NAME = re.compile(r"\bitem \d", re.I)
 def _is_item_paper(doc: Document) -> bool:
     """A paper for an item of business, by its label ("Item 18. Volume of Minutes") or its file's name
     ("261103-CM-Item-6-260923-Planning-Committee-Minutes-Final-Confirmed.pdf")."""
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ")
     return bool(_ITEM_PAPER.match(doc.label) or _ITEM_IN_NAME.search(name))
 
 
 def is_minutes(doc: Document) -> bool:
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ")
     both = f"{doc.label} {name}"
     return bool(_MINUTES.search(both)) and not _NOT_MINUTES.search(both)
 
 
 def _rank(doc: Document, own: bool) -> tuple[int, int]:
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ")
     final = bool(_FINAL.search(name) or _FINAL.search(doc.label))
     # a file called "...Final" is final whatever its link says ("Draft HSCCA Board Minutes" -> "...Minutes-Final.pdf")
     draft = bool(_DRAFT.search(name) and not _FINAL.search(name)) or (bool(_DRAFT.search(doc.label)) and not final)
@@ -504,9 +557,14 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
                 continue
             if meeting.date in dates:
                 found.append((_rank(doc, n == 0), doc))
-            elif n == 0 and not dates and sum(1 for d in meeting.documents
-                                              if is_minutes(d) and not _is_item_paper(d)) == 1:
-                found.append(((3, 0), doc))
+            elif n == 0 and not dates and sum(1 for d in meeting.documents if is_minutes(d) and not _is_item_paper(d)
+                                              and not document_dates(d.label, d.url)) == 1:
+                # the one undated minutes document; minutes that carry a date are another meeting's ("the minutes
+                # of this meeting" beside "Minutes of meeting on 2 May 2026": Chelmsford). It is the meeting's own
+                # by its place, so it comes before a link on a later agenda that is merely dated for the meeting:
+                # Vale of Glamorgan's cabinet of 24 September 2026 links "23rd July 2026" to the council's minutes
+                # of 13 July
+                found.append(((1, 0), doc))
     if not found:
         return []
     out: list[Document] = []

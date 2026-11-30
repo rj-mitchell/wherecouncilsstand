@@ -732,3 +732,89 @@ def test_suffolk_county_council_is_set_up():
     assert [(x.title, x.layout, committees.kind(x.title, "E10000029")) for x in own] == [
         ("County Council", "docsets", "council"), ("Cabinet", "docsets", "cabinet")]
     assert [docsite.docset_entry(e) for e in own[1].match.split("|")] == [("", "Cabinet", "The Cabinet")]
+
+
+# Four more councils (30 November 2026): Chelmsford, Lisburn and Castlereagh, Clackmannanshire, Vale of Glamorgan
+
+def test_a_meetings_date_is_read_from_beside_its_link_or_from_its_pages_address():
+    """Lisburn and Castlereagh's list is a table, the committee in the link and the date in the next cell;
+    Clackmannanshire's is a list, the date in the same item; Vale of Glamorgan's gives the day without the year,
+    and the meeting's page has the date in its address."""
+    table = ('<main><table><tr><td><a href="/w/full-council-2026-11-24">Full Council</a></td><td>Tuesday, 24 November '
+             '2026 at 7:00 PM</td></tr><tr><td><a href="/w/corporate-services-committee-1">Corporate Services '
+             'Committee</a></td><td>Wednesday, 14 October 2026 at 6:00 PM</td></tr><tr><td><a href="/w/special">Full '
+             'Council (special)</a></td><td>Tuesday, 6 October 2026</td></tr></table>'
+             '<a href="/meetings/previous-meetings?delta=60&amp;start=2">2</a></main>')
+    url = "https://x.gov.uk/meetings/previous-meetings?delta=60"
+    meetings, more = docsite.parse_listing(table, url, "Full Council")
+    assert meetings == [(date(2026, 11, 24), "https://x.gov.uk/w/full-council-2026-11-24"),
+                        (date(2026, 10, 6), "https://x.gov.uk/w/special")]
+    assert more == ["https://x.gov.uk/meetings/previous-meetings?delta=60&start=2"]
+    listed = ('<main><ul><li><a href="/council/meetings/?meeting=1203"><strong>Clackmannanshire Council</strong></a>'
+              '<p>9.30 am | Thursday 1st February 2024 | Kilncraigs</p><p><a href="/council/meetings/agenda/1203/">View '
+              'agenda</a></p><p><a href="/document/meeting/1/1204/7850.pdf">Download minute</a></p></li></ul></main>')
+    assert docsite.parse_listing(listed, "https://x.gov.uk/archive/council/", "Clackmannanshire Council",
+                                 filtered=True)[0] == [(date(2024, 2, 1), "https://x.gov.uk/council/meetings/?meeting=1203")]
+    by_year = ('<main><table><caption>2026</caption><tr><td>9 March</td><td>[<a href="/agendas/council/2026/26-03-09.'
+               'aspx">View Agenda and Minutes</a>] [<a href="/Documents/Council/2026/26-03-09/Decision-Notice.pdf">View '
+               'Decision Notice</a>]</td></tr></table></main>')
+    assert docsite.parse_listing(by_year, "https://x.gov.uk/agendas/council/council.aspx", "Council", filtered=True)[0] \
+        == [(date(2026, 3, 9), "https://x.gov.uk/agendas/council/2026/26-03-09.aspx")]
+    assert docsite.address_date("https://x.gov.uk/w/full-council-2026-11-24") == date(2026, 11, 24)
+    assert docsite.address_date("https://x.gov.uk/w/corporate-services-committee-1") is None
+
+
+def test_an_articles_own_header_is_part_of_the_page():
+    """Cannock Chase lists each meeting as an article, its link in the article's header; the site's own header
+    still isn't content."""
+    page = ('<html><body><header><a href="/council/meetings/20260101">Council - 1st January 2026</a></header><main>'
+            '<article><header><h2><a href="/council/meetings/20261118">Council - 18th November 2026</a></h2></header>'
+            "</article></main></body></html>")
+    assert docsite.parse_listing(page, "https://x.gov.uk/committees/council", "Council", filtered=True)[0] == [
+        (date(2026, 11, 18), "https://x.gov.uk/council/meetings/20261118")]
+
+
+def test_a_document_whose_address_ends_with_its_id_is_known_by_its_name():
+    """Liferay (Lisburn and Castlereagh)."""
+    url = ("https://x.gov.uk/documents/20121/0/MM+27+10+2026++Ratified+Minutes.pdf/aa387b76-d038-a64d-60a4-"
+           "5d3875e50b94?t=1795775778442")
+    assert docsite.is_document(url) and docsite.file_name(url) == "MM 27 10 2026  Ratified Minutes.pdf"
+    doc = Document("Minutes (PDF)", url)
+    assert docsite.is_minutes(doc) and docsite.document_dates(doc.label, doc.url) == {date(2026, 10, 27)}
+    assert docsite.file_name("https://x.gov.uk/media/4vlh312k/15726.pdf") == "15726.pdf"
+
+
+def test_the_one_undated_minutes_link_is_the_meetings_own_beside_minutes_dated_for_others():
+    """Chelmsford: "the minutes of this meeting" beside "Minutes of meeting on 2 May 2026". Vale of Glamorgan: "View
+    Minute" beside the last meeting's, and a later agenda that links this meeting's date to another body's minutes."""
+    july = Meeting(date(2026, 7, 15), "https://x/full-council-july-2026/", [
+        Document("the minutes of this meeting", "https://x/media/4vlh312k/15726.pdf"),
+        Document("Minutes of meeting on 2 May 2026", "https://x/media/2ljdgqio/2626.pdf"),
+        Document("7. Proposed changes to the Constitution", "https://x/media/afxpsfau/item-7.pdf")])
+    assert docsite.choose_minutes(july, []) == july.documents[:1]
+    reports = "https://x/Documents/_Committee%20Reports/"
+    own = Document("View Minute", reports + "Cabinet/2026/26-07-23/Minutes.pdf")
+    cabinet = Meeting(date(2026, 7, 23), "https://x/cabinet/2026/26-07-23.aspx", [
+        own, Document("9th July 2026", reports + "Cabinet/2026/26-07-09/Minutes.pdf")])
+    wrong = Document("23rd July 2026", reports + "Council/2026/26-07-13/26-07-13-Minutes.pdf")
+    september = Meeting(date(2026, 9, 24), "https://x/cabinet/2026/26-09-24.aspx", [
+        Document("View Minute", reports + "Cabinet/2026/26-09-24/26-09-24-Minutes.pdf"), wrong])
+    assert docsite.choose_minutes(cabinet, [september]) == [own]
+    # a name that begins with a date begins with its year, so September's own minutes are September's
+    assert date(2026, 9, 24) in docsite.document_dates("View Minute", september.documents[0].url)
+    assert docsite.choose_minutes(september, []) == september.documents[:1]
+    # approved minutes on a later agenda still come before the meeting's own undated link
+    approved = Document("Approved minutes 23rd July 2026", reports + "Cabinet/2026/26-09-24/approved.pdf")
+    assert docsite.choose_minutes(cabinet, [Meeting(date(2026, 9, 24), "p", [approved])]) == [approved]
+
+
+def test_four_more_councils_are_set_up():
+    for gss, layout, kinds in (("E07000070", "filtered", ["council", "cabinet"]),
+                               ("N09000007", "listing", ["council", "policy"]),
+                               ("S12000005", "filtered", ["council"]),
+                               ("W06000014", "filtered", ["council", "cabinet"])):
+        c = councils()[gss]
+        assert (c.system, c.modgov_status) == ("docsite", "ok"), gss
+        own = docsite.sites()[gss]
+        assert [x.layout for x in own] == [layout] * len(kinds)
+        assert [committees.kind(x.title, gss) for x in own] == kinds
