@@ -136,6 +136,12 @@ def added_to_the_settings_file(now: dict, golden: dict) -> None:
         if was.get("query_parse_effort") == "low":
             assert given["query_parse_effort"] == "medium"
             given["query_parse_effort"] = "low"
+    # and a summary briefing is written at low effort, not medium, from 1 December 2026, after the test runs of 30
+    # November wrote briefings as well grounded or better, and quicker, at low (docs/EVALUATION.md)
+    for given, was in ((now["answer"], golden["answer"]), (now["raw"]["answer"], golden["raw"]["answer"])):
+        if was.get("summary_effort") == "medium":
+            assert given["summary_effort"] == "low"
+            given["summary_effort"] = "medium"
 
 
 def test_the_settings_are_read_from_the_real_environment_too(monkeypatch, tmp_path):
@@ -1261,6 +1267,11 @@ def deliberately_changed(was: dict) -> dict:
     import re
 
     was = copy.deepcopy(was)
+    # a summary briefing is written at low effort from 1 December 2026 (settings, [answer] summary_effort); a
+    # comprehensive one is at high, as it was
+    assert was["output_config"] in ({"effort": "medium"}, {"effort": "high"})
+    if was["output_config"] == {"effort": "medium"}:
+        was["output_config"] = {"effort": "low"}
     for block in was["system"]:
         text = block["text"]
         assert "\nLanguage: British English" in text and "\n- Some text reads" in text
