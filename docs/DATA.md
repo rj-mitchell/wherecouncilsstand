@@ -586,7 +586,7 @@ document's address are read:
   then `&start=2`), the committee in the link and the date in the cell beside it: the `listing` layout now reads a
   date from the same row. Its documents' addresses end with the file's id after its name, which
   `docsite.file_name` allows for. Trial, since March 2026: 10 council meetings and 7 of its Corporate Services
-  Committee, 27 to 35 members at each council meeting, and 1 named vote.
+  Committee, 27 to 35 members at each ordinary council meeting (16 at a special one), and 1 named vote.
 - **Clackmannanshire**. An archive page for the council, each meeting an item of a list with its date beside its
   link (read as a row is), linking to a page with "Download minute". The archive begins in 2024. Trial, since
   October 2025: 12 council meetings, 12 to 18 of its 18 members at each.
