@@ -162,7 +162,8 @@ first (the figures here are made up):
 
 ```json
 {"gss": "E08000025", "name": "Birmingham City Council", "meetings": 412, "without_minutes": 131, "not_yet": 6,
- "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122, "recorded": true}
+ "cancelled": 3, "refused": 97, "scanned": 4, "no_document": 19, "unknown": 2, "to_gain": 122,
+ "with_decisions": 31, "recorded": true}
 ```
 
 Each stored meeting with no minutes text is counted under one cause:
@@ -172,11 +173,14 @@ Each stored meeting with no minutes text is counted under one cause:
 | `not_yet` | The meeting is newer than 120 days (`[modgov] refetch_days`), so its minutes may not be approved yet. The update reads them when they come |
 | `cancelled` | Its stored status says it was cancelled or postponed, so there are no minutes to find |
 | `refused` | A minutes document was found for it, but the site refused to serve documents to the crawler. A letter is the remedy ([`outreach/`](../outreach/)), never a way round |
-| `scanned` | Its minutes document was fetched and held under 200 characters of text: a scanned image, which is not read (there is no OCR) |
+| `scanned` | Its minutes document was fetched and held under 200 characters of text, and OCR gave none either (decision 40), or the document was too long to read or OCR isn't installed |
 | `no_document` | No minutes document was found for it, on its own page or on a later agenda. The minutes may be published elsewhere on the site, or under a title the reader doesn't know |
 | `unknown` | The store and the cache can't tell: a request for the document failed, or it wasn't a PDF |
 
 `to_gain` adds up the last four: `not_yet` comes by itself and `cancelled` never will.
+
+`with_decisions` counts the meetings without minutes that are read from the council's published decisions instead
+(decision 42). They are still counted under their cause, because the minutes are still missing.
 
 The last four causes are recorded with each meeting when its council is loaded or updated (`minutes_gap` in the
 meetings table), from 29 November 2026. A council stored before then has `"recorded": false`. For those, a

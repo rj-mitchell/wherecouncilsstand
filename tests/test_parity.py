@@ -680,9 +680,10 @@ def test_the_answer_caches_key_is_the_same_for_every_question_and_choice(monkeyp
     # people's health, disability, care and family, and follow-ups given earlier questions only), and to "4" on 19
     # November 2026 (decision 27: rule 12, a point is never the party in control's unless its speaker is of that
     # party), and to "5" on 21 November 2026 (decision 34: each citation attached to the claim and its quotation),
-    # so no answer written under an earlier version is served again. With the version the golden file was made with,
-    # the keys are as they were.
-    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "5"
+    # and to "6" on 30 November 2026 (decision 42: a source that is a decision record is reported as that, not as
+    # minutes), so no answer written under an earlier version is served again. With the version the golden file was
+    # made with, the keys are as they were.
+    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "6"
     monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", golden["instructions_version"])
     now = [{"body": body, "stamp": stamp, "key": answer_key(AskBody(**body), stamp, golden["model"])}
            for body in shared.KEY_BODIES for stamp in shared.KEY_STAMPS]
@@ -702,7 +703,7 @@ def test_the_answer_caches_key_changes_with_the_model_the_instructions_and_the_r
     assert web.answer_key(body, 1731500000.25, "claude-sonnet-5-5") == key
     assert web.answer_key(body, 1731500000.25, "claude-opus-5-5") != key          # another model
     assert web.answer_key(body, 1731586400.0, "claude-sonnet-5-5") != key         # the record has changed
-    monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", "6")
+    monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", "7")
     assert web.answer_key(body, 1731500000.25, "claude-sonnet-5-5") != key        # new instructions
 
 
@@ -1359,6 +1360,28 @@ def cites_the_quotation(was: dict) -> dict:
     return was
 
 
+# Deliberately changed on 30 November 2026 (decision 42): where a meeting has no minutes, its published decisions
+# are read, and the instructions say how such a source is to be reported.
+_DECISIONS_AFTER = "  councillor's own words. Quote only words that are in the minutes.\n"
+_DECISIONS_RULE = (
+    '- A few results are not minutes. A result whose title begins "Decision record of" is the council\'s published '
+    "record\n"
+    '  of what was decided at an item, used where the meeting has no minutes. Report it as that ("the decision record\n'
+    '  states that the cabinet agreed ..."), and never call it minutes. It gives the decision, not the discussion, so\n'
+    "  draw nothing from it about what was said, or about how any councillor voted unless it says so.\n")
+
+
+def reads_decision_records(was: dict) -> dict:
+    """What the model is sent, as decision 42 changed it (above)."""
+    import copy
+
+    was = copy.deepcopy(was)
+    for block in was["system"]:
+        assert block["text"].count(_DECISIONS_AFTER) == 1
+        block["text"] = block["text"].replace(_DECISIONS_AFTER, _DECISIONS_AFTER + _DECISIONS_RULE)
+    return was
+
+
 _SCOPE_RULE = (
     "\n- in_scope: false only when the question is plainly not about anything a council or strategic authority could\n"
     "  discuss, decide or vote on: a request to write a story, a poem or code, to chat, or for general knowledge with no\n"
@@ -1398,7 +1421,7 @@ def test_the_model_is_sent_what_it_was_sent(tmp_path):
     golden, now = shared.read("requests.json"), shared.requests_made(fake)
     assert len(now["briefings"]) == len(golden["briefings"]) == 5
     for got, was in zip(now["briefings"], golden["briefings"], strict=True):
-        assert got == cites_the_quotation(attributed(deliberately_changed(was)))
+        assert got == reads_decision_records(cites_the_quotation(attributed(deliberately_changed(was))))
     assert now["questions_read"] == [read_for_scope(was) for was in golden["questions_read"]]
     assert len(now["questions_read"]) == 2
 

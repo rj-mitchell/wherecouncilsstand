@@ -36,8 +36,10 @@ def held(gss, mid, d, gap=None, minutes=0, committee=1, **more):
 
 
 def write_as_before(settings, gss, rows):
-    """A council's meetings as a load before 29 November 2026 wrote them: no ``minutes_gap`` column."""
-    old = pa.schema([f for f in store.parquet.MEETING_SCHEMA if f.name != "minutes_gap"])
+    """A council's meetings as a load before 29 November 2026 wrote them: no ``minutes_gap`` column (nor the count
+    of published decisions read, which came the day after)."""
+    old = pa.schema([f for f in store.parquet.MEETING_SCHEMA
+                     if f.name not in ("minutes_gap", "items_with_decisions")])
     path = store.parquet.path(settings.parquet_dir, "meetings", gss)
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(rows, schema=old), path)
@@ -70,10 +72,11 @@ def test_each_cause_is_counted_and_the_most_to_gain_comes_first(settings, monkey
     assert [r["gss"] for r in lines] == [BARNSLEY, GUILDFORD]
     assert lines[0] == {"gss": BARNSLEY, "name": "Barnsley Metropolitan Borough Council", "meetings": 9,
                         "without_minutes": 8, "not_yet": 2, "cancelled": 1, "refused": 2, "scanned": 1,
-                        "no_document": 1, "unknown": 1, "to_gain": 5, "recorded": True}
+                        "no_document": 1, "unknown": 1, "to_gain": 5, "with_decisions": 0, "recorded": True}
     assert (lines[1]["without_minutes"], lines[1]["scanned"], lines[1]["to_gain"]) == (1, 1, 1)
     assert totals == {"councils": 2, "meetings": 11, "without_minutes": 9, "not_yet": 2, "cancelled": 1,
-                      "refused": 2, "scanned": 2, "no_document": 1, "unknown": 1, "to_gain": 6}
+                      "refused": 2, "scanned": 2, "no_document": 1, "unknown": 1, "to_gain": 6,
+                      "with_decisions": 0}
     # every meeting without minutes has exactly one cause
     assert all(sum(r[c] for c in gaps.CAUSES) == r["without_minutes"] for r in lines)
 
@@ -112,7 +115,7 @@ def test_meetings_stored_before_causes_were_recorded_are_worked_out_from_the_sto
     lines, totals = gaps.report(settings, today=TODAY)
     assert lines == [{"gss": BARNSLEY, "name": "Barnsley Metropolitan Borough Council", "meetings": 7,
                       "without_minutes": 5, "not_yet": 0, "cancelled": 0, "refused": 0, "scanned": 1,
-                      "no_document": 1, "unknown": 3, "to_gain": 5, "recorded": False}]
+                      "no_document": 1, "unknown": 3, "to_gain": 5, "with_decisions": 0, "recorded": False}]
     # the totals say that these causes are incomplete, and why
     assert totals["not_recorded"] == [BARNSLEY]
     assert "before causes were recorded" in totals["note"] and "next update" in totals["note"]

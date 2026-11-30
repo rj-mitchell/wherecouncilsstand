@@ -43,6 +43,9 @@ export type SourceCard = {
   votes: { vote_id: string; text: string }[];
   /** The passage is from minutes read by OCR from a scanned document (decision 40). Given only when true. */
   scanned?: boolean;
+  /** The passage is not minutes but the meeting's published decision, read because it has no minutes (decision
+   * 42). Given only when true. */
+  decision_record?: boolean;
 };
 
 /** A quotation the checks did not find word for word in the minutes cited for it: offsets into the segment's text
@@ -130,6 +133,8 @@ export type CouncilRow = {
   from?: string;
   to?: string;
   with_minutes?: number;
+  /** the share of meetings with no minutes whose published decisions are read (decision 42); given where any are */
+  with_decisions?: number;
   named_votes?: number;
   control?: Control;
   /** How much of the council's record the site reads: full, partial (a gap) or not yet. */
@@ -194,6 +199,8 @@ export type VoteSummary = {
   budget?: boolean;
   /** read by OCR from minutes published only as a scanned document (decision 40). Given only when true. */
   scanned?: boolean;
+  /** read from the meeting's published decisions, not minutes (decision 42). Given only when true. */
+  decision_record?: boolean;
 };
 
 /** A named vote as another page links to it. */
@@ -225,7 +232,8 @@ export type CouncilPage = CouncilRow & {
   mayors?: { name: string; party: string; party_name: string; from: string; to: string | null }[];
   members?: { date: string; committee: string; members: AuthorityMember[] } | null;
   votes: VoteSummary[];
-  recent: { date: string; committee: string; kind: string; url: string; items_with_minutes: number }[];
+  /** decisions: the meeting has no minutes and its published decisions are read (decision 42); only when true */
+  recent: { date: string; committee: string; kind: string; url: string; items_with_minutes: number; decisions?: boolean }[];
   /** the council's pages on Where Landlords Stand (data_static/landlords_links.csv), where it has any */
   landlords: {
     council: { name: string; url: string } | null;

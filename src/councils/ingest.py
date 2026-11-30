@@ -282,6 +282,12 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
                 continue
             res.documents_read += 1
             own = sorted(by_meeting.get(m["meeting_id"], []), key=lambda i: i["position"])
+            for it in own:
+                # the minutes are found: they take the place of the published decisions read for want of them
+                # (decision 42)
+                if it.get("minutes_source") == documents.DECISION:
+                    it["minutes_text"] = it["minutes_source"] = it["vote_tables"] = ""
+            m["items_with_decisions"] = 0
             parts = documents.split_into_items(text, own)
             if parts:
                 for it in own:
