@@ -45,6 +45,7 @@ class FakeService:
     def __init__(self):
         self.meetings = [(101, date(2019, 3, 1))]
         self.down = False
+        self.broken: set[int] = set()       # meetings the server fails on while it answers for the rest
         self.calls = []
 
     def get(self, client, op, **params):
@@ -55,6 +56,8 @@ class FakeService:
             return committees_xml()
         if op == "GetMeetings":
             return meetings_xml(self.meetings)
+        if int(params["lMeetingId"]) in self.broken:
+            raise ModgovError("500 Internal Server Error")
         return meeting_xml(int(params["lMeetingId"]), dict(self.meetings)[int(params["lMeetingId"])])
 
 
@@ -143,6 +146,58 @@ def test_update_adds_new_meetings_and_keeps_stored_ones_when_the_server_is_down(
     fake.meetings.pop()
     lines = list(load.update(s, [council], workers=1))
     assert lines[0]["changed"] is False and not lines[0].get("error")
+
+
+def test_a_meeting_the_server_fails_on_keeps_what_is_stored_and_the_rest_is_updated(env):
+    """Falkirk's update wrote nothing, night after night (November 2026), because one document on its site
+    answered with an error: the meeting keeps what is stored of it and the council's other meetings are updated."""
+    s, fake = env
+    council = get(GUILDFORD)
+    recent = date.today() - timedelta(days=3)
+    fake.meetings.append((102, recent))
+    ingest.load(s, council)
+    before = {t: store.parquet.read(s.parquet_dir, t, GUILDFORD) for t in ("meetings", "items", "attendance")}
+
+    # the next day the server fails on a meeting it is asked for again, and on a new one; another new one is fine
+    fake.meetings += [(103, date.today() - timedelta(days=2)), (104, date.today() - timedelta(days=1))]
+    fake.broken = {102, 103}
+    old = time.time() - 2 * 86_400
+    for p in (s.raw_dir / "modgov" / GUILDFORD / "meetings").iterdir():
+        os.utime(p, (old, old))
+    for p in (s.raw_dir / "modgov" / GUILDFORD / "meeting").iterdir():
+        if p.name.startswith("102"):
+            p.unlink()                          # and no cached copy of the meeting is left to fall back on
+    line = next(iter(load.update(s, [council], workers=1)))
+    assert not line.get("error") and line["changed"] and line["new_meetings"] == 1
+    assert line["not_fetched"] == 2 and line["kept"] == 1
+    assert stored(s) == [f"{GUILDFORD}:{n}" for n in (101, 102, 104)]         # 103 was never stored: not yet
+    for table, rows in before.items():
+        now = store.parquet.read(s.parquet_dir, table, GUILDFORD)
+        assert [r for r in now if r["meeting_id"] != f"{GUILDFORD}:104"] == rows     # as they were, in their place
+
+    # the server recovers: the meeting it failed on is fetched, and nothing is reported
+    fake.broken = set()
+    line = next(iter(load.update(s, [council], workers=1)))
+    assert stored(s) == [f"{GUILDFORD}:{n}" for n in (101, 102, 103, 104)] and "not_fetched" not in line
+
+
+def test_a_meeting_whose_minutes_document_fails_keeps_the_minutes_it_had(env):
+    """Another system's reader keeps such a meeting, without its minutes (sources/coins.py): the stored rows stand
+    where the fetched ones did, so nothing in the council's files changes."""
+    s, _ = env
+    a, b = f"{GUILDFORD}:1", f"{GUILDFORD}:2"
+    row = lambda mid, text: {"meeting_id": mid, "gss": GUILDFORD, "item_id": f"{mid}:1",  # noqa: E731
+                             "minutes_text": text}
+    store.parquet.write(s.parquet_dir, "meetings", GUILDFORD, [{"meeting_id": a, "gss": GUILDFORD},
+                                                               {"meeting_id": b, "gss": GUILDFORD}])
+    store.parquet.write(s.parquet_dir, "items", GUILDFORD, [row(a, "RESOLVED as stored."), row(b, "RESOLVED.")])
+    store.parquet.write(s.parquet_dir, "attendance", GUILDFORD, [])
+    res = ingest.Result(GUILDFORD, failed=[1, f"{GUILDFORD}:9"])     # a reader gives a number or the whole key
+    meetings, items, attendance = ingest._keep_stored(
+        s.parquet_dir, GUILDFORD, res, [{"meeting_id": a, "gss": GUILDFORD}, {"meeting_id": b, "gss": GUILDFORD}],
+        [row(a, ""), row(b, "RESOLVED, as corrected.")], [])
+    assert res.kept == 1 and [m["meeting_id"] for m in meetings] == [a, b] and attendance == []
+    assert [i["minutes_text"] for i in items] == ["RESOLVED as stored.", "RESOLVED, as corrected."]
 
 
 def test_a_meeting_record_without_its_date_takes_the_listed_date(env, monkeypatch):
