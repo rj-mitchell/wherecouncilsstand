@@ -12,6 +12,11 @@ OnFailure=alert@%n.service
 Type=oneshot
 WorkingDirectory=/opt/wherecouncilsstand/deploy
 # Exits 1 when the last backup or off-site copy is over two days old, or the last off-site copy failed.
-ExecStart=/usr/bin/docker compose run --rm --no-deps -T app councils backup-check --in /backups
+ExecStart=/usr/bin/docker compose run --name councils-backup-check --rm --no-deps -T app councils backup-check --in /backups
 Nice=10
 TimeoutStartSec=10min
+# The containers are named, and removed however the unit ends. When systemd gives up on a run (TimeoutStartSec)
+# it stops `docker compose run`, not the container that started, which then runs on unseen: Where Councils Stand's
+# update of 20 November 2026 was still running ten days later, beside every update since. A container left over by
+# its name also stops the next run starting beside it: the unit fails, and the failure alert says so.
+ExecStopPost=-/usr/bin/docker rm -f councils-backup-check

@@ -16,6 +16,11 @@ WorkingDirectory=/opt/wherecouncilsstand/deploy
 # failing, so two sites' heavy jobs never run into each other. The time limit allows for waiting on another site's
 # job (Where MPs Stand's can take six hours) as well as this one's four.
 ExecStart=/usr/bin/flock /var/lock/wheretheystand-update.lock \
-  /usr/bin/docker compose run --rm -T app councils update --embed-minutes 60
+  /usr/bin/docker compose run --name councils-update --rm -T app councils update --embed-minutes 60
 Nice=10
 TimeoutStartSec=10h
+# The containers are named, and removed however the unit ends. When systemd gives up on a run (TimeoutStartSec)
+# it stops `docker compose run`, not the container that started, which then runs on unseen: Where Councils Stand's
+# update of 20 November 2026 was still running ten days later, beside every update since. A container left over by
+# its name also stops the next run starting beside it: the unit fails, and the failure alert says so.
+ExecStopPost=-/usr/bin/docker rm -f councils-update

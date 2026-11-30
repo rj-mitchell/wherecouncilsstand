@@ -124,7 +124,7 @@ def test_the_tidy_after_the_backup_has_time_to_finish():
     """It runs as the backup's unit stops (ExecStopPost), so it is the stop timeout that bounds it: systemd's
     default is a minute and a half (the review's sixth finding)."""
     unit = (DEPLOY / "councils-backup.service").read_text()
-    assert "ExecStopPost=/usr/bin/docker compose run --rm --no-deps -T app councils tidy" in unit
+    assert "ExecStopPost=/usr/bin/docker compose run --name councils-backup-tidy --rm --no-deps -T app councils tidy" in unit
     assert "TimeoutStopSec=30min" in unit and "TimeoutStartSec=30min" in unit
     assert stat.S_IMODE((DEPLOY / "update.sh").stat().st_mode) & 0o111
 
