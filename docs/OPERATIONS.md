@@ -42,10 +42,15 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 
    ```json
    {"finished": "2026-10-25T21:05:01", "minutes": 51.7, "councils": 214, "changed": 17, "new_meetings": 23,
-    "failed": ["E07000072", "E07000076"], "robots": [], "passages_embedded": 9927, "still_to_embed": 0,
+    "failed": ["E07000072", "E07000076"], "not_fetched": {"S12000014": 1}, "robots": [],
+    "passages_embedded": 9927, "still_to_embed": 0,
     "index": "merged", "mps": {"mps": 650, "unmatched": []}, "lists": {"years": [2017, 2018, 2019, 2020, 2021,
     2022, 2023, 2024, 2025, 2026]}, "needs_attention": false}
    ```
+
+   `"not_fetched"` gives, for each council that was updated but for some of its meetings, how many meetings its
+   server failed on. What was stored of them is kept and they are asked for again the next day, so this doesn't
+   make the run need attention.
 
    `"lists"` gives the years of Open Council Data's lists held (decision 37), and under `"failed"` any year that
    couldn't be fetched, with the reason. A failed year doesn't make the run need attention: parties already filled
@@ -62,6 +67,7 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 | Risk | What happens |
 |---|---|
 | A council's server is down, slow or refuses a request | A cached response is used instead. If something needed isn't cached (today's meeting list, a new meeting), that council is left as stored and listed under `failed`, and tried again the next day. |
+| A council's server fails on one meeting, or on a meeting's minutes document | The rest of the council is updated. That meeting keeps what was stored of it (a new one waits), is counted under `not_fetched`, and is asked for again the next day. Until 30 November 2026 one such meeting stopped the council's whole update, as one document did Falkirk's every night. |
 | A council's meetings keep timing out | After two in a row (`timeouts_in_a_row` in `config/settings.toml`), that council is stopped for the night and nothing is stored for it. |
 | Many councils fail at once | More likely a problem on the server (the network, the disk). The run exits 1. |
 | A run is interrupted | Each council is written only when its update is complete. The next run carries on, and embedding resumes where it stopped. |
@@ -105,6 +111,9 @@ copy is over two days old or the last off-site copy failed.
 - The same councils under `failed`, day after day. Their server is down or refusing requests. `councils list
   --status ok` shows each council's meetings site, to check by hand. A council that has moved to a new address needs
   `data_static/councils.csv` rebuilt (`scripts/build_councils.py`).
+- The same council under `not_fetched`, day after day. One of its meetings or documents answers with an error.
+  `journalctl -u councils-update.service | grep <its code>` names the meeting and the address. Nothing stored is
+  lost; if the address is broken on the council's own site, there is nothing to do but tell the council.
 - `needs_attention`. Check the network from the server, then the disk (`df -h`), then the log.
 - `still_to_embed` keeps growing. Raise `--embed-minutes` in `councils-update.service`, or run `councils embed`
   on its own.

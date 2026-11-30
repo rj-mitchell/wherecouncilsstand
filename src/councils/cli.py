@@ -223,6 +223,9 @@ def update(council: list[str] = typer.Argument(None, help="GSS codes or names; a
                "councils": len(lines), "changed": len(changed),
                "new_meetings": sum(ln.get("new_meetings", 0) for ln in lines),
                "failed": sorted(ln["gss"] for ln in lines if ln.get("error")),
+               # councils updated but for meetings their servers failed on, which keep what was stored of them
+               "not_fetched": {ln["gss"]: ln["not_fetched"] for ln in sorted(lines, key=lambda ln: ln["gss"])
+                               if ln.get("not_fetched")},
                # only with [robots] obey on (decision 21): sites whose robots.txt has started to forbid reading
                # (docs/OPERATIONS.md, "Problems a run reports")
                "robots": sorted(ln["gss"] for ln in lines if ln.get("error") == ROBOTS_ERROR), **indexed,
