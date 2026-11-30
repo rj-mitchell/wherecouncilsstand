@@ -974,5 +974,6 @@ def _meeting(client: Client, council: Council, sitting: Sitting, kind: str, late
         "items_with_minutes": sum(1 for r in rows if len(r["minutes_text"]) > 40) or (1 if extra else 0),
         "earlier_minutes": json.dumps(earlier) if earlier else "", "minutes_document": doc_url,
         "attendees": len(attendance), "url": agenda_url, "minutes_gap": gap,
+        "items_with_decisions": 0,
     }
     return meeting, all_items, attendance

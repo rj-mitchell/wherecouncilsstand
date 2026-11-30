@@ -28,8 +28,9 @@ STATIC_DIR = REPO_ROOT / "data_static"
 # questions only, not the earlier answers. "4" (19 November 2026, decision 27): rule 12, a point is never the party
 # in control's unless its speaker is of that party; and sources' titles mark a named person of another party and give a
 # council's directly elected mayor. "5" (21 November 2026, decision 34): each citation is attached to the claim and its
-# quotation, never to a date or other words beside them (the charity's review plan, B1).
-INSTRUCTIONS_VERSION = "5"
+# quotation, never to a date or other words beside them (the charity's review plan, B1). "6" (30 November 2026,
+# decision 42): a source that is a council's decision record, not its minutes, is titled and reported as that.
+INSTRUCTIONS_VERSION = "6"
 
 
 def _version() -> str:

@@ -42,7 +42,7 @@ from councils.registry import (
     succession,
     withheld_codes,
 )
-from councils.sources.documents import SCAN
+from councils.sources.documents import DECISION, SCAN
 
 KIND_LABEL = {"council": "Full council", "cabinet": "Cabinet", "policy": "Policy committee", "board": "Board",
               "mayor": "Mayor’s decisions", "scrutiny": "Overview and scrutiny"}
@@ -87,9 +87,18 @@ def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, toda
         gaps.append("No full council meetings read, only its cabinet or committees, so most named votes are "
                     "missing.")
     share = row.get("with_minutes") or 0
+    # meetings with no minutes whose published decisions are read in their place (decision 42). They don't count
+    # as meetings with minutes: a decision record says what was decided, seldom how each member voted
+    decided = ""
+    if round((row.get("with_decisions") or 0) * 100):
+        body = row.get("noun") or ("authority" if authority else "council")
+        decided = (f"For another {round(row['with_decisions'] * 100)}%, which have no minutes, the {body}’s "
+                   "published decisions are read: they say what was decided, but seldom how each member voted.")
     if share < MIN_WITH_MINUTES:
         gaps.append(f"Minutes text for only {round(share * 100)}% of meetings (often published only as documents "
                     "the site wouldn’t serve, or not yet).")
+        if decided:
+            gaps.append(decided)
     last = date.fromisoformat(row["to"]) if row.get("to") else None
     if last and (today - last).days > STALE_DAYS:
         gaps.append(f"No meeting since {last.strftime('%B %Y')}.")
@@ -111,7 +120,7 @@ def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, toda
         return "partial", gaps + listed
     since = "since " + first.strftime("%B %Y") if first else ""
     return "full", [f"Meetings {since}, minutes text for {round(share * 100)}% of them, attendance and parties "
-                     "recorded."] + listed
+                     "recorded."] + ([decided] if decided else []) + listed
 SIDE_ORDER = ("for", "against", "abstain")
 
 
@@ -351,11 +360,16 @@ class Data:
     def _build_directory(self) -> dict[str, Any]:
         con = duckdb.connect()
         names = store.parquet.attach(con, self.root)
+        # meetings with no minutes whose published decisions are read (decision 42); files written before it have
+        # no such column
+        decisions = "0"
+        if "meetings" in names and "items_with_decisions" in {r[0] for r in con.execute("DESCRIBE meetings").fetchall()}:
+            decisions = "avg((coalesce(items_with_decisions, 0) > 0 AND coalesce(items_with_minutes, 0) = 0)::int)"
         meetings = {r[0]: r[1:] for r in con.execute(
             "SELECT gss, count(*), sum((kind = 'council')::int), sum((kind = 'cabinet')::int), "
             "sum((kind = 'policy')::int), min(date), max(date), avg((items_with_minutes > 0)::int), "
-            "sum((kind = 'board')::int), sum((kind = 'scrutiny')::int), sum((kind = 'mayor')::int) "
-            "FROM meetings GROUP BY gss").fetchall()} if "meetings" in names else {}
+            "sum((kind = 'board')::int), sum((kind = 'scrutiny')::int), sum((kind = 'mayor')::int), "
+            f"{decisions} FROM meetings GROUP BY gss").fetchall()} if "meetings" in names else {}
         votes = {r[0]: r[1] for r in con.execute(
             "SELECT gss, count(DISTINCT vote_id) FROM votes GROUP BY gss").fetchall()} if "votes" in names else {}
         # members with no id are an authority's appointed members who aren't councillors: no party to record
@@ -385,6 +399,8 @@ class Data:
                         "with_minutes": round(float(m[6] or 0), 3), "named_votes": votes.get(c.gss, 0)}
                 if c.is_authority:
                     row |= {"board_meetings": m[7], "scrutiny_meetings": m[8], "mayor_meetings": m[9]}
+                if m[10]:
+                    row["with_decisions"] = round(float(m[10]), 3)       # given only where there are any
             records, with_party, from_lists = attendance.get(c.gss, (0, 0, 0))
             if from_lists:
                 row["party_from_lists"] = round(from_lists / records, 3)
@@ -556,8 +572,12 @@ class Data:
             "by_year": [{"year": y, **{k: by_year[(y, k)] for k in KIND_LABEL}, "with_minutes": with_minutes[y]}
                         for y in years],
             "votes": self.votes(gss, c),
+            # "decisions": the meeting has no minutes, and its published decisions are read (decision 42); given
+            # only when true
             "recent": [{"date": _iso(m["date"]), "committee": m["committee_title"], "kind": m["kind"],
-                        "url": m["url"], "items_with_minutes": m["items_with_minutes"]} for m in recent],
+                        "url": m["url"], "items_with_minutes": m["items_with_minutes"]}
+                       | ({"decisions": True} if m.get("items_with_decisions") and not m["items_with_minutes"] else {})
+                       for m in recent],
         }
 
     def _links(self, gss: str, rows: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -656,6 +676,10 @@ class Data:
                 # read by OCR from a scanned document (decision 40): the vote's page says so. Given only when true,
                 # so every other vote is as it was
                 v["scanned"] = True
+            elif it.get("minutes_source") == DECISION:
+                # read from the published decision, not minutes (decision 42): the vote's page says so. Given only
+                # when true
+                v["decision_record"] = True
             v["heading"] = titles.heading(v, body.name)
             v["title"] = titles.title(v, body.name, short)
             v["budget"] = titles.is_budget(v)

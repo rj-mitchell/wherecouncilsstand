@@ -91,6 +91,7 @@ def test_a_name_is_matched_to_the_one_member_it_can_be(held):
     find = lambda name: getattr(held.find(GUILDFORD, name, 2024), "name", None)  # noqa: E731
     assert find("Councillor Ann North") == "Ann North" and find("Cllr A. North MBE") == "Ann North"
     assert find("North, Ann") == "Ann North" and find("Councillor North") == "Ann North"
+    assert find("County Councillor A North") == "Ann North"           # as Powys writes its members
     assert find("Councillor William South") == "Bill South"          # a short form of the same name
     assert find("Councillor Mary East") == "Mary East"
     assert find("Councillor M East") is None and find("Councillor East") is None     # two members fit

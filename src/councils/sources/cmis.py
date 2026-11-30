@@ -883,6 +883,7 @@ def meeting_rows(gss: str, council: str, committee: CommitteeRef, kind: str, ref
         "attendees": len(attendance),
         "url": ref.url,
         "minutes_gap": "",      # set where its minutes are looked for as a document (_read_minutes)
+        "items_with_decisions": 0,          # only Modern.gov publishes decisions apart from minutes (decision 42)
         "_documents": all_documents(page),
     }
     return meeting, items, attendance
