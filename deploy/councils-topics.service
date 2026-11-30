@@ -15,6 +15,11 @@ WorkingDirectory=/opt/wherecouncilsstand/deploy
 # Exits 1 when a topic failed (its last good briefing stays) or the run stopped early at a spending cap or its own
 # limit. It writes saved briefings in the state database, as the site does all day, and only reads the search index,
 # so it does not take the server's update lock; its hour keeps it well clear of every site's nightly update anyway.
-ExecStart=/usr/bin/docker compose run --rm --no-deps -T app councils topics refresh
+ExecStart=/usr/bin/docker compose run --name councils-topics --rm --no-deps -T app councils topics refresh
 Nice=10
 TimeoutStartSec=1h
+# The containers are named, and removed however the unit ends. When systemd gives up on a run (TimeoutStartSec)
+# it stops `docker compose run`, not the container that started, which then runs on unseen: Where Councils Stand's
+# update of 20 November 2026 was still running ten days later, beside every update since. A container left over by
+# its name also stops the next run starting beside it: the unit fails, and the failure alert says so.
+ExecStopPost=-/usr/bin/docker rm -f councils-topics

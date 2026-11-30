@@ -431,7 +431,7 @@ def test_the_weekly_timer_runs_the_refresh_on_sunday_evening_without_the_update_
     deploy = ROOT / "deploy"
     service = (deploy / "councils-topics.service").read_text()
     timer = (deploy / "councils-topics.timer").read_text()
-    assert "ExecStart=/usr/bin/docker compose run --rm --no-deps -T app councils topics refresh" in service
+    assert "ExecStart=/usr/bin/docker compose run --name councils-topics --rm --no-deps -T app councils topics refresh" in service
     assert "flock" not in service.split("ExecStart=")[1] and "OnFailure=alert@%n.service" in service
     assert re.search(r"(?m)^OnCalendar=Sun \*-\*-\* 21:43:00 UTC$", timer) and "Persistent=true" in timer
     # well clear of the nightly update and the backup, and of the weekly report the next morning
