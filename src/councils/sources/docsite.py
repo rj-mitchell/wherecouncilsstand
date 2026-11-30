@@ -10,6 +10,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   "28 September 2026 @ 2.30pm"), each followed by links to its documents (Tees Valley's WordPress pages, Hampshire
   and the Solent's). A meeting is a date at the start of a heading or a short paragraph; the document links after it,
   up to the next date, are its own.
+* **filtered**: as **listing**, where the list's address already asks for the one committee, so every dated link on
+  it is one of its meetings whatever the meeting is called (Causeway Coast and Glens).
+* **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
+  a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
+  minutes where the page links no minutes document.
 * **listing**: a list of meetings, each linking to a page of its own ("Cumbria Combined Authority Board: 17 July
   2026", "2025.09.26 - Executive Board"), with its documents. The list's further pages ("?page=1") and council years
   ("2025/26") are followed (Cumbria's LocalGov Drupal directory, Hull and East Yorkshire's Jadu directory). A meeting
@@ -57,6 +62,7 @@ from lxml import html as lhtml
 from councils import authority
 from councils import committees as committee_kinds
 from councils.config import STATIC_DIR, Settings
+from councils.parse.minutes import to_text
 from councils.reference import lists
 from councils.registry import Council, councils, mayor_on
 from councils.sources import cmis, coins, documents, robots
@@ -82,7 +88,7 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections" or "listing"
+    layout: str             # "sections", "listing", "filtered" or "pages"
     pages: tuple[str, ...]
 
 
@@ -171,6 +177,7 @@ class Meeting:
     date: date
     url: str                                   # the page it is listed on, or its own page
     documents: list[Document] = field(default_factory=list)
+    text: str = ""                             # its own page as text, where the page is the minutes ("pages")
 
 
 def _doc(text: str):
@@ -236,12 +243,30 @@ def _key(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower().replace("&", " and ")).split())
 
 
-def parse_listing(text: str, page_url: str, committee: str) -> tuple[list[tuple[date, str]], list[str]]:
+_SPRIG_PAGE = re.compile(r"""\bs-val:page=["'](\d+)["']""")
+
+
+def _with_page(url: str, n: int) -> str:
+    """The list's address for its page ``n``: the same address with ``page`` set."""
+    u = urlparse(url)
+    query = [kv for kv in u.query.split("&") if kv and not kv.startswith("page=")] + [f"page={n}"]
+    return u._replace(query="&".join(query)).geturl()
+
+
+def parse_listing(text: str, page_url: str, committee: str, filtered: bool = False
+                  ) -> tuple[list[tuple[date, str]], list[str]]:
     """(meetings as (date, page), further pages of the list) on a page listing a committee's meetings: links whose
-    text names the committee and a date; and the list's other pages ("?page=1") and council years ("2025/26")."""
+    text names the committee and a date; and the list's other pages ("?page=1") and council years ("2025/26").
+
+    ``filtered``: the list's address already asks for this committee alone ("?category=67106"), so every link with
+    a date in its text is one of its meetings, whatever it is called ("The Annual Meeting", "Special Council Meeting
+    Thursday 17 September 2026": Causeway Coast and Glens). A pager that changes the page by script and links
+    nowhere (Craft CMS's Sprig: ``s-val:page="3"``) is followed by setting ``page`` in the list's own address."""
     doc = _doc(text)
     here = urlparse(page_url)
     meetings, more = [], []
+    last = max((int(n) for n in _SPRIG_PAGE.findall(text)), default=1)
+    more += [_with_page(page_url, n) for n in range(2, min(last, 60) + 1)]
     for a in doc.iter("a"):            # the list's pager is often in a <nav>, so the whole page is read first
         url = urljoin(page_url, a.get("href") or "").split("#")[0]
         u = urlparse(url)
@@ -258,11 +283,20 @@ def parse_listing(text: str, page_url: str, committee: str) -> tuple[list[tuple[
             continue
         words = _clean(a.text_content())
         d = text_date(words)
-        if d and _key(committee) in _key(words):
+        if d and (filtered or _key(committee) in _key(words)) and url.split("#")[0] != page_url.split("#")[0]:
             meetings.append((d, url.split("#")[0]))
         elif re.fullmatch(r"(?:19|20)\d\d\s*/\s*\d\d", words):
             more.append(url.split("#")[0])
     return meetings, list(dict.fromkeys(more))
+
+
+def page_text(text: str) -> str:
+    """A meeting's own page as text, one paragraph to a line, without the site's navigation: the minutes, where a
+    council writes them on the page (Dundee)."""
+    root = _content(_doc(text))
+    for bad in root.xpath('.//*[contains(@class, "breadcrumb") or @aria-label="Breadcrumb" or @role="navigation"]'):
+        bad.drop_tree()
+    return to_text(lhtml.tostring(root, encoding="unicode"))
 
 
 def parse_meeting_page(text: str, page_url: str) -> list[Document]:
@@ -289,6 +323,17 @@ _ANNUAL = re.compile(r"\bagm\b|annual (?:general )?meeting", re.I)
 _ITEM_PAPER = re.compile(r"^\s*(?:agenda\s+)?item\s*\d", re.I)         # "Item 18. Volume of Minutes": a paper for an item
 
 
+_PREVIOUS = re.compile(r"\bminutes?\b.{0,12}\b(?:last|previous)\b", re.I)      # "Minutes of last meeting"
+_ITEM_IN_NAME = re.compile(r"\bitem \d", re.I)
+
+
+def _is_item_paper(doc: Document) -> bool:
+    """A paper for an item of business, by its label ("Item 18. Volume of Minutes") or its file's name
+    ("261103-CM-Item-6-260923-Planning-Committee-Minutes-Final-Confirmed.pdf")."""
+    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    return bool(_ITEM_PAPER.match(doc.label) or _ITEM_IN_NAME.search(name))
+
+
 def is_minutes(doc: Document) -> bool:
     name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
     both = f"{doc.label} {name}"
@@ -309,23 +354,38 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
     day are kept with the ordinary meeting's (two documents). An undated minutes document is taken only where it is
     the meeting's only one and no date is written on it at all; where the others are papers for items of business
     ("Download the Minutes" beside "Item 18. Volume of Minutes", on Jadu's meetings pages), it is the only one that
-    isn't."""
+    isn't. A paper for an item on the meeting's own agenda is never its minutes, and one titled as the minutes
+    of the last or previous meeting, on the next meeting's agenda, is."""
     found: list[tuple[tuple[int, int], Document]] = []
     for n, m in enumerate([meeting] + later[:3]):
         for doc in m.documents:
             if not is_minutes(doc):
                 continue
             dates = document_dates(doc.label, doc.url)
+            paper = _is_item_paper(doc)
+            if paper and _PREVIOUS.search(doc.label):
+                # "Item 3 - Minutes of last meeting": the minutes of the meeting before the one it was put to,
+                # whatever date is written on it (Pendle)
+                if n == 1 and not dates - {m.date}:
+                    found.append(((3, 1), doc))
+                continue
+            if paper and n == 0:
+                # a paper put to the meeting is never the minutes of that meeting, which hadn't been held:
+                # "261103-CM-Item-5-261006-Council-Meeting-unconfirmed" on the agenda of 3 November (Causeway
+                # Coast and Glens), "Item 03 - Minutes of the 28th May Executive meeting" on June's (Pendle)
+                continue
             if meeting.date in dates:
                 found.append((_rank(doc, n == 0), doc))
-            elif n == 0 and not dates and sum(1 for d in meeting.documents if is_minutes(d) and (
-                    not _ITEM_PAPER.match(d.label) or _ITEM_PAPER.match(doc.label))) == 1:
+            elif n == 0 and not dates and sum(1 for d in meeting.documents
+                                              if is_minutes(d) and not _is_item_paper(d)) == 1:
                 found.append(((3, 0), doc))
     if not found:
         return []
     out: list[Document] = []
     for kind in (True, False):                 # the annual meeting's minutes first, then the ordinary meeting's
-        same = sorted((r, d) for r, d in found if bool(_ANNUAL.search(f"{d.label} {d.url}")) == kind)
+        # by rank alone: two documents of the same rank keep the order they were found in
+        same = sorted(((r, d) for r, d in found if bool(_ANNUAL.search(f"{d.label} {d.url}")) == kind),
+                      key=lambda x: x[0])
         if same:
             out.append(same[0][1])
     return out
@@ -743,7 +803,7 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 had = found.setdefault(m.date, m)
                 if had is not m:
                     had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
-    elif committee.layout == "listing":
+    elif committee.layout in ("listing", "filtered", "pages"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
         while todo and len(seen) < 60:
@@ -751,7 +811,8 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
             if url in seen:
                 continue
             seen.add(url)
-            got, more = parse_listing(client.page(url, max_age_days=age), url, committee.title)
+            got, more = parse_listing(client.page(url, max_age_days=age), url, committee.title,
+                                      filtered=committee.layout in ("filtered", "pages"))
             for d, link in got:
                 refs.setdefault(link, d)
             todo += [u for u in more if u not in seen]
@@ -762,6 +823,8 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
             text = client.page(link, max_age_days=age if recent else None)
             m = found.setdefault(d, Meeting(d, link))
             m.documents += [x for x in parse_meeting_page(text, link) if all(x.url != y.url for y in m.documents)]
+            if committee.layout == "pages" and not m.text:
+                m.text = page_text(text)
     else:
         raise SiteError(f"unknown layout {committee.layout!r}")
     return sorted(found.values(), key=lambda m: m.date)
@@ -844,13 +907,18 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         res.documents_read += 1
         texts.append(text)
         used.append(doc.url)
+    on_page = not texts and not chosen and len(m.text) >= documents.MIN_TEXT
+    if on_page:
+        # the meeting's own page is its minutes, written out as text (the "pages" layout)
+        texts, used, gap = [m.text], [m.url], ""
     text = "\n\n".join(t.strip() for t in texts)
     items = []
     if text:
         items.append({"item_id": f"{key}:minutes", "meeting_id": key, "gss": gss, "date": m.date,
                       "year": m.date.year, "position": 0, "number": "", "title": "Minutes", "agenda_text": "",
                       # one document read by OCR marks the whole item: its text is all held to the stricter rule
-                      "minutes_text": text, "minutes_source": documents.SCAN if scanned else documents.DOCUMENT,
+                      "minutes_text": text,
+                      "minutes_source": "html" if on_page else documents.SCAN if scanned else documents.DOCUMENT,
                       "vote_tables": "", "is_decision": False,
                       "is_restricted": False, "is_call_in": False, "declaration_count": 0, "documents": len(used),
                       "url": used[0]})
@@ -892,7 +960,8 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         "meeting_id": key, "gss": gss, "council": council.name, "committee_id": committee.id,
         "committee_title": committee.title, "kind": kind, "date": m.date, "year": m.date.year,
         "status": "", "location": "", "webcast": False, "minutes_published": bool(text), "items": len(items),
-        "items_with_minutes": len(items), "earlier_minutes": "", "minutes_document": used[0] if used else "",
+        "items_with_minutes": len(items), "earlier_minutes": "",
+        "minutes_document": used[0] if used and not on_page else "",
         "attendees": len(attendance), "url": m.url, "minutes_gap": "" if text else gap,
         "items_with_decisions": 0,
     }

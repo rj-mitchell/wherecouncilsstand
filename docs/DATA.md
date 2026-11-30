@@ -486,8 +486,8 @@ committee in `document_sites.csv`. A survey of the 38 councils with no meetings 
 November 2026 from a development machine, which seven sites refused and three didn't answer) found five on Jadu's
 meetings pages, two on Public Minutes, and the rest on pages of their own design.
 
-Jadu's meetings pages (Highland, Hartlepool, Nuneaton and Bedworth, Rossendale; and, in an older form not yet read,
-Pendle) are the `listing` layout as it stands: `/meetings?status=&committee=<n>&filterList=Apply+filter` lists a
+Jadu's meetings pages (Highland, Hartlepool, Nuneaton and Bedworth, Rossendale; Pendle's older form is below) are
+the `listing` layout as it stands: `/meetings?status=&committee=<n>&filterList=Apply+filter` lists a
 committee's meetings twenty to a page ("17 September 2026: Highland Council"), each linking to
 `/meetings/meeting/<id>/<name>` with its papers under `/download/meetings/id/<id>/<title>`.
 
@@ -517,9 +517,37 @@ East Cambridgeshire's site (LocalGov Drupal) lists every committee's meetings on
 Council 15 October 2026"). In a trial of its meetings since May 2026: three full council meetings with 23 to 28
 members each and two of its Finance and Assets Committee, and three named votes with all 84 names matched.
 
-Not yet read: Pendle (Jadu's older `meetings_index.php` pages); Mole Valley, whose minutes are in a public
-SharePoint folder; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public Minutes); and the
-councils on pages of their own design, each of which needs its pages found and, for some, a new layout.
+Three more councils were set up on 30 November 2026, with two more layouts and a tighter rule for which document is
+a meeting's minutes. Each was loaded in a trial from a development machine.
+
+- **Causeway Coast and Glens** (Craft CMS). One list of every committee's meetings, which `?category=<n>` narrows
+  to one committee. Its links don't name the committee ("1 June 2026 The Annual Meeting"), so the `filtered`
+  layout takes every dated link on a list narrowed this way. Its pager changes the page by script and links
+  nowhere (Sprig, `s-val:page="3"`); the reader sets `page` in the list's own address. Each meeting's page has
+  "Download Minutes" beside papers that are the last meeting's minutes and other committees'
+  ("261103-CM-Item-6-260923-Planning-Committee-Minutes-Final-Confirmed.pdf"). Trial, since March 2026: 11 full
+  council meetings and 7 of its Corporate Policy and Resources Committee (the newest without minutes yet), 26 to
+  36 members at each council meeting, parties from Open Council Data's lists. Its recorded votes are printed as a table ("Recorded Vote
+  Table For (20) ... Against (12) ...") whose columns sometimes come apart in the PDF. `parse/votes.py` doesn't
+  read that form, so none of its named votes is shown yet.
+- **Dundee**. A list of dates for each committee since 2016 ("21/09/2026"), each linking to the minute written out
+  on a page of its own, with no document. The `pages` layout reads the page's text as the minutes
+  (`minutes_source` "html"). Trial, since February 2026: 5 council meetings and 10 of its City Governance
+  Committee, 24 to 28 members at each, and 4 named votes with 91 of 93 names matched.
+- **Pendle** (Jadu's older pages). `/meetings/committee/<n>/<name>` lists every meeting of a committee by its date
+  alone, so it is `filtered` too. Trial, since January 2026: 7 council meetings with 27 to 31 members and 10 of
+  its Executive; three of the 17 have no minutes on the site yet.
+
+The rule for a meeting's minutes (`docsite.choose_minutes`) gained two parts from these sites. A paper for an item
+on a meeting's own agenda is never that meeting's minutes, whatever dates it carries, because the meeting hadn't
+been held when the paper was written. And a paper titled as the minutes of the last or previous meeting ("Item 3 -
+Minutes of last meeting"), on the next meeting's agenda, is the minutes of the meeting before.
+
+Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Ards and North Down, whose minutes are
+Word documents on a page for each year; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
+Minutes); Comhairle nan Eilean Siar, East Lothian and East Staffordshire, whose sites answer the server but refuse
+or don't answer a development machine, so their pages have not been seen; and the other councils on pages of their
+own design, each of which needs its pages found and, for some, a new layout.
 
 ## Party in control
 
