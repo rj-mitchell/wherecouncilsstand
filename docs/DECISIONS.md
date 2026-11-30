@@ -692,3 +692,39 @@ authorities already are, and councils on Public Minutes when there is a reader f
 Reason: 38 councils had no reader on that day, most of them publishing this way, and one reader set up by a row
 for each committee brings them in without a reader for each council.
 
+## 42. Decision records, where a meeting has no minutes
+
+Decided 30 November 2026. Where a meeting has no minutes the site can read, and the council has published a record
+of the decisions made at it, that record is read in the minutes' place. Everything shown or said from it calls it
+the decision record, never minutes. Reason: on that day 920 stored meetings had no minutes but had their decisions
+published (Monmouthshire 103, Blackpool 89, Portsmouth 85), most of them cabinets, whose decisions the law requires
+to be recorded and published; and a council's decisions are published within days, its minutes often months later.
+
+How it is done:
+
+- **Reading.** Modern.gov's web service gives each agenda item's published decision beside its minutes
+  (`decisionnonemptyhtmlbody`). Where no item of a meeting has minutes, each item's decision is stored as its text
+  with `minutes_source` "decision" (`sources/meeting.py`). The other systems publish no such record.
+- **Minutes come first.** A meeting with minutes for any item is read from its minutes alone. Minutes found later,
+  in the record or as a document, take the decisions' place at the next update (`ingest.py`).
+- **Never called minutes.** A named vote's page says "From the decision record" and "Read from the decision record
+  published for this meeting, not from its minutes, which the site doesn't have". A passage among a briefing's
+  sources says the same beside it, and the council's page says of the meeting "no minutes; its published decisions
+  are read". The server's pages and the app use the same words.
+- **Briefings.** Such a source is titled "Decision record of ..." where others are titled "Minutes of ...", and the
+  instructions tell the model to report it as that ("the decision record states that the cabinet agreed ..."),
+  never as minutes, and to draw nothing from it about what was said or how anyone voted unless it says so. The
+  instructions' version is "6", so no briefing written before is served as if written under them.
+- **The rating.** A meeting read from its decisions still counts as a meeting without minutes: a decision record
+  says what was decided, seldom how each member voted, and named votes are what the rating protects. So no council
+  becomes "full" by this. A council's reasons say how many of its meetings are read this way ("For another 30%,
+  which have no minutes, the council's published decisions are read ..."), and `councils gaps` counts them
+  (`with_decisions`) under the cause they already had, so a letter about refused documents is still seen to be
+  needed.
+- **Named votes** in a decision record are rare. One is read as from minutes (decision 15), and its page says where
+  it was read.
+- **People.** The names of people who aren't councillors are removed from a decision record as from minutes
+  (decisions 9 and 20).
+
+What it cannot do: a decision record is not a record of the meeting. It gives no debate, no questions, and usually
+no votes, and a council may publish decisions for some items only.

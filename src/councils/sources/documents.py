@@ -43,6 +43,9 @@ log = logging.getLogger(__name__)
 MIN_TEXT = 200
 # How a document's text was read, as stored in an item's ``minutes_source``.
 DOCUMENT, SCAN = "document", "scan"
+# Not minutes at all: the council's published record of the decision made at the item, read where the meeting has
+# no minutes (decision 42; sources/meeting.py).
+DECISION = "decision"
 # Tesseract reads best at about 300 dots to the inch. A page is drawn in grey at that, and never wider or taller
 # than MAX_SIDE dots (a plan on a very large sheet would otherwise take gigabytes).
 OCR_DPI = 300

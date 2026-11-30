@@ -37,6 +37,9 @@ MEETING_SCHEMA = pa.schema([
     # why the meeting has no minutes text, where the load could tell (gaps.py): "no_document", "refused" or
     # "scanned"; "" if it has minutes or the load couldn't tell. Missing in files written before 29 November 2026
     ("minutes_gap", pa.string()),
+    # the items whose published decision is read because the meeting has no minutes (decision 42); 0 if it has
+    # minutes. Missing in files written before 30 November 2026
+    ("items_with_decisions", pa.int32()),
 ])
 
 ITEM_SCHEMA = pa.schema([
@@ -50,8 +53,9 @@ ITEM_SCHEMA = pa.schema([
     ("title", pa.string()),
     ("agenda_text", pa.string()),
     ("minutes_text", pa.string()),
-    ("minutes_source", pa.string()),    # "html" (the web service), "document" (the meeting's minutes document) or
-                                        # "scan" (a scanned minutes document, read by OCR: decision 40)
+    ("minutes_source", pa.string()),    # "html" (the web service), "document" (the meeting's minutes document),
+                                        # "scan" (a scanned minutes document, read by OCR: decision 40) or
+                                        # "decision" (not minutes: the item's published decision, decision 42)
     ("vote_tables", pa.string()),       # JSON: tables in the minutes that could be named votes (parse/votes.py)
     ("is_decision", pa.bool_()),
     ("is_restricted", pa.bool_()),
@@ -134,14 +138,25 @@ def read(root: Path, table: str, gss: str) -> list[dict[str, Any]]:
     return pq.read_table(p).to_pylist() if p.exists() else []
 
 
-def scanned_items(root: Path, gss: str) -> set[str]:
-    """The ids of a council's items whose minutes were read by OCR from a scanned document (decision 40), for the
-    pages that show a passage of them to say so."""
+def items_read_as(root: Path, gss: str, source: str) -> set[str]:
+    """The ids of a council's items whose text has that ``minutes_source``."""
     p = path(root, "items", gss)
     if not p.exists():
         return set()
-    found = pq.read_table(p, columns=["item_id"], filters=[("minutes_source", "=", "scan")])
+    found = pq.read_table(p, columns=["item_id"], filters=[("minutes_source", "=", source)])
     return set(found.column("item_id").to_pylist())
+
+
+def scanned_items(root: Path, gss: str) -> set[str]:
+    """The ids of a council's items whose minutes were read by OCR from a scanned document (decision 40), for the
+    pages that show a passage of them to say so."""
+    return items_read_as(root, gss, "scan")
+
+
+def decision_items(root: Path, gss: str) -> set[str]:
+    """The ids of a council's items whose text is the published decision, not minutes (decision 42), for the pages
+    and briefings that use a passage of them to say so."""
+    return items_read_as(root, gss, "decision")
 
 
 def attach(con: duckdb.DuckDBPyConnection, root: Path) -> list[str]:

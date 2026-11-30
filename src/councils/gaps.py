@@ -8,9 +8,13 @@ Each stored meeting with no minutes text has one cause:
 * ``cancelled``: its stored status says it was cancelled or postponed, so there are no minutes to find;
 * ``not_yet``: it is newer than ``[modgov] refetch_days`` (120), so its minutes may not be approved yet;
 * ``refused``: a minutes document was found for it, but the site refused to serve documents to the crawler;
-* ``scanned``: its minutes document was fetched and held under 200 characters of text (a scan; there is no OCR);
+* ``scanned``: its minutes document was fetched and held under 200 characters of text, and OCR gave none
+  (decision 40);
 * ``no_document``: no minutes document was found for it, on its own page or a later agenda;
 * ``unknown``: the store and the cache can't tell (a request that failed, a document that isn't a PDF).
+
+A meeting with no minutes may still be read from its published decisions (decision 42): ``with_decisions`` counts
+those, whatever their cause. They are still without minutes, and still counted under their cause.
 
 The last four are recorded on the meeting when it is loaded (``minutes_gap`` in the meetings table: ingest.py for
 Modern.gov, and the CMIS, CoINS and own-website readers). A council's file written before 29 November 2026 has no
@@ -72,16 +76,18 @@ def council(settings: Settings, gss: str, today: date) -> dict[str, Any] | None:
     for m in meetings:
         by_committee[m["committee_id"]].append(m)
     counts: Counter[str] = Counter()
+    with_decisions = 0
     for ms in by_committee.values():
         ms.sort(key=lambda m: m["date"])      # as the load orders them when it looks for each meeting's document
         for n, m in enumerate(ms):
             if not m["items_with_minutes"]:
+                with_decisions += bool(m.get("items_with_decisions"))
                 counts[cause(m, ms[n + 1:], known.system if known else "", settings.raw_dir / "modgov" / gss,
                              today, refetch_days)] += 1
     return {"gss": gss, "name": known.name if known else meetings[0].get("council") or gss,
             "meetings": len(meetings), "without_minutes": sum(counts.values()),
             **{c: counts[c] for c in CAUSES}, "to_gain": sum(counts[c] for c in TO_GAIN),
-            "recorded": "minutes_gap" in meetings[0]}
+            "with_decisions": with_decisions, "recorded": "minutes_gap" in meetings[0]}
 
 
 def report(settings: Settings, codes: list[str] | None = None, today: date | None = None
@@ -95,7 +101,7 @@ def report(settings: Settings, codes: list[str] | None = None, today: date | Non
     lines = [line for gss in codes if (line := council(settings, gss, today))]
     lines.sort(key=lambda r: (-r["to_gain"], -r["without_minutes"], r["name"]))
     totals: dict[str, Any] = {"councils": len(lines)}
-    for key in ("meetings", "without_minutes", *CAUSES, "to_gain"):
+    for key in ("meetings", "without_minutes", *CAUSES, "to_gain", "with_decisions"):
         totals[key] = sum(r[key] for r in lines)
     before = [r["gss"] for r in lines if not r["recorded"]]
     if before:
