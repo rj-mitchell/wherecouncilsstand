@@ -1,9 +1,14 @@
 /** The home page: ask a question, read a checked briefing (family/BRIEFINGS.md in the charity's repository). A saved
  * briefing (/b/<id>) is shown the same way, finished at once. While a new briefing is written, the wait shows its
  * stages from the stream's real events in order; when it is done, the record sits beside it on wide screens and opens
- * in a sheet from a chip on narrower ones. */
+ * in a sheet from a chip on narrower ones.
+ *
+ * The page has two places for the app (index.html; decision 43): the heading and the question box in #app, and
+ * everything after the checking panel (the line on what the record holds, the questions to try, the briefing) in
+ * #app-rest. The panel between them is the page's own HTML, the same with and without scripts. */
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type FormEvent,
   type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { ask, getBriefing, getCouncils, getMeta, type Answer, type AskEvent, type Meta, type Plan, type SourceCard,
@@ -16,7 +21,6 @@ import { AskSister, writtenBriefing } from "./components/Sister";
 import { Sources } from "./components/Sources";
 import { Statements } from "./components/Statements";
 import { CHECKING, CheckingLine, Found, Pile, PlanRead, Spines, Stages } from "./components/Wait";
-import { Why } from "./components/Why";
 import { drawConnector as drawLine, WIDE } from "./connector";
 import { briefingTitle, longDate, markNav, monthYear, number, setTitle } from "./format";
 
@@ -38,6 +42,23 @@ type State = {
   /** a saved topic briefing's topic (decision 35), whose question is the topic's own */
   topic: TopicRef | null;
 };
+
+/** What the reader asks for, chosen under the question box (decision 43), and what each choice sends to the server:
+ * a summary briefing, the longer detailed one (the server's "comprehensive" mode), or the sources with no briefing
+ * written. Sources only is asked for as the summary's search, as the "Sources only" button did by default. */
+type Kind = "summary" | "detailed" | "sources";
+const SENDS: Record<Kind, { mode: "summary" | "comprehensive"; sources_only: boolean }> = {
+  summary: { mode: "summary", sources_only: false },
+  detailed: { mode: "comprehensive", sources_only: false },
+  sources: { mode: "summary", sources_only: true },
+};
+const KINDS: [Kind, string, string][] = [
+  ["summary", "Executive summary", "(AI)"],
+  ["detailed", "Detailed briefing", "(AI, longer)"],
+  ["sources", "Sources only", "(no AI)"],
+];
+/** Said under the box, and once in the status region, when Ask is pressed with no question in it. */
+const TYPE_FIRST = "Type a question first.";
 
 const EMPTY: State = { question: "", phase: "idle", plan: null, sources: [], evidence: null, text: "", answer: null,
   note: null, error: null, briefingId: null, cached: false, savedAt: null, lit: [], topic: null };
@@ -94,7 +115,8 @@ function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [question, setQuestion] = useState(() => new URLSearchParams(location.search).get("q") || "");
-  const [detailed, setDetailed] = useState(false);
+  const [kind, setKind] = useState<Kind>("summary");
+  const [hint, setHint] = useState(false); // Ask pressed with no question typed
   const [s, setS] = useState<State>(EMPTY);
   const [wait, setWait] = useState<Wait>(NO_WAIT);
   const [said, setSaid] = useState("");
@@ -112,6 +134,9 @@ function App() {
   const dealing = useRef<number | null>(null);
   const pinnedUntil = useRef(0);
   const sheetChip = useRef<HTMLElement | null>(null);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
+  // the second place for the app, after the checking panel; emptied of the server's text before the app started
+  const rest = useMemo(() => document.getElementById("app-rest"), []);
 
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const stopTimers = () => {
@@ -263,8 +288,9 @@ function App() {
     }
   }
 
-  async function run(q: string, sourcesOnly: boolean) {
+  async function run(q: string, as: Kind) {
     if (q.trim().length < 3) return;
+    const sends = SENDS[as], sourcesOnly = sends.sources_only;
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
@@ -279,7 +305,7 @@ function App() {
     if (location.pathname !== "/") history.replaceState(null, "", "/");
     requestAnimationFrame(() => resultRef.current?.focus());
     try {
-      await ask({ question: q, mode: detailed ? "comprehensive" : "summary", sources_only: sourcesOnly }, (ev) => {
+      await ask({ question: q, ...sends }, (ev) => {
         const before = st;
         st = apply(st, ev);
         setS(st);
@@ -294,10 +320,18 @@ function App() {
     }
   }
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const how = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
-    run(question, how === "sources");
+  /** Ask, by the button or the Enter key: with no question typed, the box says so and takes the focus. */
+  function submit(e?: FormEvent<HTMLFormElement>) {
+    e?.preventDefault();
+    if (busy) return;
+    if (question.trim().length < 3) {
+      setHint(true);
+      setSaid(TYPE_FIRST);
+      questionRef.current?.focus();
+      return;
+    }
+    setHint(false);
+    run(question, kind);
   }
 
   // ---------- the finished briefing and the record beside it ----------
@@ -456,49 +490,17 @@ function App() {
     </aside>
   ) : null;
 
-  return (
+  /* After the checking panel: what the record holds, then the questions to try or the briefing. */
+  const after = (
     <>
-      <div className="home-top">
-        <h1>Council decisions, from the minutes</h1>
-        <p className="lede">
-          Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
-          England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
+      {t && (
+        <p className="small record">
+          The record holds {number(t.meetings)} meetings and {number(t.named_votes)} named votes from{" "}
+          {number(t.loaded)} councils since {monthYear(meta?.start)}
+          {meta?.last_update ? <>, and was last updated on {longDate(meta.last_update.finished)}</> : null}.{" "}
+          <a href="/councils">Which councils are covered</a>
         </p>
-        <form className="ask-form" onSubmit={submit}>
-          <label htmlFor="question" className="visually-hidden">
-            Your question
-          </label>
-          <textarea id="question" value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)}
-            placeholder="For example: what have councils decided about weekly bin collections?"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (!busy) run(question, false);
-              }
-            }} />
-          <div className="ask-options">
-            <button className="button" type="submit" name="how" value="briefing" disabled={busy || question.trim().length < 3}>
-              {busy && !wait.sourcesOnly ? "Asking" : "Ask"}
-            </button>
-            <button className="button secondary" type="submit" name="how" value="sources"
-              disabled={busy || question.trim().length < 3}>
-              Sources only (no AI)
-            </button>
-            <label>
-              <input type="checkbox" checked={detailed} onChange={(e) => setDetailed(e.target.checked)} /> Detailed briefing
-            </label>
-          </div>
-        </form>
-        <Why />
-        {t && (
-          <p className="small record">
-            The record holds {number(t.meetings)} meetings and {number(t.named_votes)} named votes from{" "}
-            {number(t.loaded)} councils since {monthYear(meta?.start)}
-            {meta?.last_update ? <>, and was last updated on {longDate(meta.last_update.finished)}</> : null}.{" "}
-            <a href="/councils">Which councils are covered</a>
-          </p>
-        )}
-      </div>
+      )}
 
       {/* the one place the page says what it is doing, each stage once (family/BRIEFINGS.md, "The wait") */}
       <p className="visually-hidden" role="status" aria-live="polite">{said}</p>
@@ -510,7 +512,7 @@ function App() {
             <ul className="examples">
               {meta.examples.map((q) => (
                 <li key={q}>
-                  <button type="button" onClick={() => { setQuestion(q); run(q, false); }}>
+                  <button type="button" onClick={() => { setQuestion(q); setHint(false); run(q, kind); }}>
                     {q}
                   </button>
                 </li>
@@ -606,9 +608,67 @@ function App() {
       )}
     </>
   );
+
+  return (
+    <>
+      <div className="home-top">
+        <h1>Council decisions, from the minutes</h1>
+        <p className="lede">
+          Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
+          England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
+        </p>
+        <form className="composer" onSubmit={submit} role="search" aria-label="Ask a question">
+          <label htmlFor="question" className="visually-hidden">
+            Your question
+          </label>
+          <textarea id="question" ref={questionRef} value={question} rows={2} maxLength={500}
+            placeholder="Ask a question about what councils have discussed or decided"
+            aria-describedby={hint ? "q-hint" : undefined}
+            onChange={(e) => {
+              setQuestion(e.target.value);
+              if (hint) {
+                setHint(false);
+                setSaid((was) => (was === TYPE_FIRST ? "" : was));
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit();
+              }
+            }} />
+          <div className="composer-buttons">
+            <button className="button" type="submit" disabled={busy}>
+              {kind === "sources" ? "Find" : "Ask"}
+            </button>
+          </div>
+          <fieldset className="answer-kind">
+            <legend className="visually-hidden">What to show</legend>
+            {KINDS.map(([k, label, note]) => (
+              <label key={k}>
+                <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+                <span>
+                  {label} <span className="muted">{note}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {/* said by the status region below as well, the page's one place for such messages */}
+          {hint && (
+            <p id="q-hint" className="q-hint">
+              {TYPE_FIRST}
+            </p>
+          )}
+        </form>
+      </div>
+      {rest ? createPortal(after, rest) : after}
+    </>
+  );
 }
 
 markNav();
+// the server's text for readers without scripts gives way to the app, in both of its places
+document.getElementById("app-rest")?.replaceChildren();
 createRoot(document.getElementById("app")!).render(
   <StrictMode>
     <App />

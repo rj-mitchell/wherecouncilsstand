@@ -30,9 +30,11 @@ The site must look like a record of councils' decisions. Nothing on it should re
   in control, meetings by year beside the latest meetings.
 - Panels (`.panel`, notices, statements, the routes on the page for people who are named) are light grey with no
   border or coloured edge. A council's figures are a short list of terms and values.
-- The home page has the question box first, held to the running text's width, with "Ask" and "Sources only (no AI)"
-  side by side under it, then the line about the briefings and its disclosure. Under the questions to try comes the
-  proof of the checking ("The home page", below), then "Latest named votes" (decision 32):
+- The home page has the question box first, as Where MPs Stand has it (decision 43): one line as wide as the
+  column that grows with the question, "Ask" beside it, and under them the choice of an executive summary, a
+  detailed briefing or the sources only, three in a row and one under another on a phone. Straight under it comes
+  the proof of the checking on a grey panel ("The home page", below), then the line on what the record holds, the
+  questions to try, the topics and "Latest named votes" (decision 32):
   the 20 newest named votes across every council, in as many columns as fit the whole column (one on a phone,
   two on a wide screen). Each has its vote's heading as a link in the heading face, then the council and the date
   in full, then the result and counts with their sides named. A thin rule above each separates them. The server
@@ -176,14 +178,15 @@ the list of sources.
 
 ### The home page
 
-Under the questions to try, the proof of the checking, in the page's HTML so that it needs no script: "Every
-briefing, checked against the council minutes", the three steps in large type, then two cards of the same height
-(kit 2.3.0): on the left a sentence with a record quotation and its chip, and under it where the example comes from;
-on the right the page of minutes it came from with the same words highlighted, joined by a rule across the gutter at
-the cards' middle. Its labels share a row from 48rem, so the cards start level although the passage's label is long. The
-example is a genuine minute from the site's test record, Glasgow City Council's City Administration Committee of 25
-January 2024, and the page says where it comes from. A link to the methodology ends it. It is hidden once a briefing
-is shown.
+Straight under the question box (decision 43), the proof of the checking on a grey panel, in the page's HTML so
+that it needs no script: the heading "Checked against the council minutes" with the family's line on AI briefings
+under it, the three steps in large type, then two cards of the same height (kit 2.3.0): on the left a sentence with a
+record quotation and its chip, and under it where the example comes from; on the right the page of minutes it came
+from with the same words highlighted, joined by a rule across the gutter at the cards' middle. Its labels share a row
+from 48rem, so the cards start level although the passage's label is long. The example is a genuine minute from the
+site's test record, Glasgow City Council's City Administration Committee of 25 January 2024, and the page says where
+it comes from. The fold-out "How the briefings are checked" (decision 23) and a link to the methodology end it. It is
+hidden once a briefing is shown.
 
 ### Share cards
 

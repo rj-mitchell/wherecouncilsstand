@@ -740,18 +740,40 @@ BRIEFING_DESCRIPTION = ("A briefing written by AI from councils’ own minutes, 
                         "Every point cites the minutes it comes from.")
 
 
-def home_text(totals: dict[str, Any], examples: list[str]) -> str:
+# The home page's second place for the app, after the checking panel (web/index.html; decision 43)
+HOME_REST_ROOT = '<div id="app-rest"></div>'
+
+
+def home_text() -> str:
+    """The top of the home page for readers without scripts and search engines, in the app's own words: the heading
+    and the introduction, and in place of the question box, what a reader without scripts can do. The checking
+    panel that follows is the page's own HTML (web/index.html), with the line on AI briefings in it."""
     return ("<h1>Council decisions, from the minutes</h1>"
-            "<p>Ask about anything councils across the UK have discussed, decided or voted on at full council and "
-            "cabinet. Briefings are written by AI from the official record only, and every citation is checked. "
-            '<a href="/methodology#ai-briefings">How the briefings are checked</a></p>'
-            f"<p>The record holds {totals.get('meetings', 0):,} meetings and {totals.get('named_votes', 0):,} named "
+            '<p class="lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
+            "council and cabinet, and England’s strategic authorities and Wales’s corporate joint committees at their "
+            "boards and scrutiny committees.</p>"
+            "<p>Asking a question needs JavaScript. The rest of the site works without it: every council’s page, "
+            'with its named votes, from the <a href="/councils">list of councils</a>, and the '
+            '<a href="/topics">topic briefings</a>.</p>')
+
+
+def home_rest_text(totals: dict[str, Any], examples: list[str]) -> str:
+    """What follows the checking panel on the home page, for readers without scripts and search engines: what the
+    record holds, and the questions to try."""
+    return (f"<p>The record holds {totals.get('meetings', 0):,} meetings and {totals.get('named_votes', 0):,} named "
             f"votes from {totals.get('loaded', 0):,} of the {totals.get('councils', 0):,} councils in the UK"
             + (f" and {totals['authorities_loaded']:,} of England’s {totals['authorities']:,} strategic authorities"
                if totals.get("authorities_loaded") else "")
             + (f" and {totals['joint_committees_loaded']:,} of Wales’s {totals['joint_committees']:,} corporate "
                "joint committees" if totals.get("joint_committees_loaded") else "")
-            + ", since May 2018. Asking a question needs JavaScript; every council’s page, with its named votes, can "
-            "be read without it, from the <a href=\"/councils\">list of councils</a>.</p>"
+            + ', since May 2018. <a href="/councils">Which councils are covered</a></p>'
             "<h2>Questions to try</h2><ul>" + "".join(f"<li>{e(q)}</li>" for q in examples) + "</ul>"
             '<p><a href="/methodology">Methodology</a></p>')
+
+
+def with_home_rest(page: str, text: str) -> str:
+    """The home page with ``text`` in its second place for the app, after the checking panel, which the app
+    replaces when it starts."""
+    if HOME_REST_ROOT not in page:
+        return page
+    return page.replace(HOME_REST_ROOT, f'<div id="app-rest">{text}</div>', 1)

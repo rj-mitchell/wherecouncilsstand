@@ -104,6 +104,30 @@ def test_the_list_of_councils_and_the_home_page_can_be_read_without_scripts(site
     assert 'rel="canonical" href="https://wherecouncilsstand.com/"' in home
 
 
+def test_the_home_page_without_scripts_says_how_to_read_the_site_around_the_checking_panel(site, tmp_path):
+    """The home page has two places for the app, with the checking panel between them (web/index.html; decision 43),
+    and the server writes into both for readers without scripts and search engines: the heading and the introduction
+    in the app's words and, where the question box would be, what such a reader can do; then, after the panel, what
+    the record holds and the questions to try. The line on AI briefings is the panel's, so the server doesn't say it
+    again."""
+    (tmp_path / "dist" / "index.html").write_text(SHELL.format(title="Where Councils Stand").replace(
+        '<div id="app"></div>', '<div id="app"></div>\n<section id="proof">The panel.</section>\n'
+                                '<div id="app-rest"></div>'))
+    home = site.get("/").text
+    top = home[home.index('<div id="app">'):home.index('<section id="proof">')]
+    rest = home[home.index('<div id="app-rest">'):home.index("</main>")]
+    assert "<h1>Council decisions, from the minutes</h1>" in top
+    assert "and England’s strategic authorities and Wales’s corporate joint committees at their boards" in top
+    assert "Asking a question needs JavaScript. The rest of the site works without it" in top
+    assert '<a href="/councils">list of councils</a>' in top and '<a href="/topics">topic briefings</a>' in top
+    assert "every citation is checked" not in home and "Questions to try" not in top
+    assert rest.startswith('<div id="app-rest"><p>The record holds ') and "named votes from" in rest
+    assert '<a href="/councils">Which councils are covered</a>' in rest
+    assert rest.index("Which councils are covered") < rest.index("<h2>Questions to try</h2>")
+    assert "<li>What have councils decided about weekly bin collections since 2023?</li>" in rest
+    assert "needs JavaScript. The minutes themselves" not in home
+
+
 def every_sitemap(client) -> str:
     """The sitemap index and every sitemap it lists, as one text."""
     index = client.get("/sitemap.xml").text

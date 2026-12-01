@@ -1,11 +1,10 @@
-import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Why } from "../components/Why";
+import home from "../../index.html?raw";
 import about from "../../about.html?raw";
 import methodology from "../../methodology.html?raw";
 import partial from "../../partials/why.html?raw";
 
-// the charity's glossary, "AI briefings": the line beside the question box, and points 1 to 5 for this site
+// the charity's glossary, "AI briefings": the line under the question box, and points 1 to 5 for this site
 const LINE = "Briefings are written by AI from the official record only, and every citation is checked.";
 const POINTS = [
   "The AI is given only the council minutes and votes found for your question and may use nothing else.",
@@ -15,22 +14,34 @@ const POINTS = [
   "Evidence is drawn from across councils run by different parties.",
 ];
 
-describe("Why", () => {
-  it("shows one line, and a real disclosure that is closed until the reader opens it", () => {
-    const { container } = render(<Why />);
-    expect(container.querySelector(".why > p")!.textContent).toBe(LINE);
-    const details = container.querySelector("details")!;
+/** The home page's checking panel, as the page's own HTML has it (decision 43). */
+function panel(): HTMLElement {
+  const page = new DOMParser().parseFromString(home, "text/html");
+  return page.querySelector<HTMLElement>("section.wts-proof")!;
+}
+const flat = (e: Element) => e.textContent!.replace(/\s+/g, " ").trim();
+
+describe("the line on AI briefings and its fold-out, in the home page's checking panel", () => {
+  it("says the family's line once, under the panel's heading, in the page's own HTML", () => {
+    const head = panel().querySelector(".proof__head")!;
+    expect(flat(head.querySelector("h2")!)).toBe("Checked against the council minutes");
+    expect(flat(head.querySelector(".proof__line")!)).toBe(LINE);
+    expect(home.split(LINE).length - 1).toBe(1);
+    expect(panel().querySelector("script")).toBeNull();
+  });
+
+  it("has a real disclosure at its foot, closed until the reader opens it", () => {
+    const details = panel().querySelector(".proof__foot details")!;
     expect(details.hasAttribute("open")).toBe(false);
-    expect(details.querySelector("summary")!.textContent).toBe("How the briefings are checked");
+    expect(flat(details.querySelector("summary")!)).toBe("How the briefings are checked");
   });
 
   it("opens to the family's five points as plain sentences, then a link to the methodology", () => {
-    const { container } = render(<Why />);
-    const points = [...container.querySelectorAll("details li")].map((x) => x.textContent!.replace(/\s+/g, " ").trim());
-    expect(points).toEqual(POINTS);
-    expect(container.querySelector("details strong")).toBeNull();
-    const link = container.querySelector("details > p a")!;
-    expect(link.textContent).toBe("More about the briefings");
+    const foot = panel().querySelector(".proof__foot")!;
+    expect([...foot.querySelectorAll("details li")].map(flat)).toEqual(POINTS);
+    expect(foot.querySelector("details strong")).toBeNull();
+    const link = foot.querySelector("details + p a")!;
+    expect(flat(link)).toBe("How every briefing is checked, on the methodology page");
     expect(link.getAttribute("href")).toBe("/methodology#ai-briefings");
   });
 });

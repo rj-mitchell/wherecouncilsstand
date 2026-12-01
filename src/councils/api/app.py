@@ -672,7 +672,6 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         base = site_url(request)
 
         def build():
-            totals = data.totals()
             ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Where Councils Stand",
                   "url": base + "/", "inLanguage": "en-GB",
                   "description": "Sourced briefings on what councils across the UK have discussed, decided and voted "
@@ -682,13 +681,18 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                                 "name": "Where They Stand", "url": "https://wheretheystand.uk/"}}
             return (200, "Where Councils Stand",
                     "Sourced briefings on what councils across the UK have discussed, decided and voted on. Every "
-                    "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text(totals, EXAMPLES))
+                    "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text())
 
         def latest(html: str) -> str:
             """The newest named votes across every council, written into the page outside the app (decision 32),
             so that readers with or without scripts, and search engines, find the record on the first page; and
-            the topic briefings (decision 35), before them."""
+            the topic briefings (decision 35), before them. And, for the same readers, what follows the checking
+            panel until the app starts: what the record holds and the questions to try (decision 43)."""
             now = hidden()
+            try:
+                html = plaintext.with_home_rest(html, plaintext.home_rest_text(data.totals(), EXAMPLES))
+            except Exception:  # noqa: BLE001 - the rest is made all the same
+                log.exception("what the record holds was not written into the home page")
             try:
                 html = topic_pages.with_home_topics(html, all_topics(now))
             except Exception:  # noqa: BLE001 - the votes below are made all the same

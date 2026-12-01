@@ -9,14 +9,21 @@
   <body class="wts-headings">
     <!--#include header-->
     <main id="main">
+      <!-- The heading and the question box: the app draws them here (src/ask.tsx) -->
       <div id="app"></div>
-      <!-- The checking, shown without a script (the charity's family/BRIEFINGS.md, "The home page"; decision 34). The
-           quotation and the passage are real: the minutes of Glasgow City Council's City Administration Committee of
-           25 January 2024, item 2, kept for the site's tests (tests/fixtures/coins/glasgow_minutes_19226.pdf). No
-           saved briefing is kept in this repository, so the sentence around the quotation shows how a briefing reports
-           minutes, and says so; it was not written by the AI. tests/test_checked_briefings.py checks each word. -->
+      <!-- The checking, shown without a script, on a panel straight under the question box (the charity's
+           family/BRIEFINGS.md, "The home page"; decisions 34 and 43). It holds the family's line on AI briefings and
+           the fold-out "How the briefings are checked" (family/GLOSSARY.md, "AI briefings"; decision 23), so each is
+           said once, in the page's own HTML. The quotation and the passage are real: the minutes of Glasgow City
+           Council's City Administration Committee of 25 January 2024, item 2, kept for the site's tests
+           (tests/fixtures/coins/glasgow_minutes_19226.pdf). No saved briefing is kept in this repository, so the
+           sentence around the quotation shows how a briefing reports minutes, and says so; it was not written by the
+           AI. tests/test_checked_briefings.py checks each word. -->
       <section class="wts-proof wts-cloth--councils proof" id="proof" aria-labelledby="proof-head">
-        <h2 id="proof-head">Every briefing, checked against the council minutes</h2>
+        <div class="proof__head">
+          <h2 id="proof-head">Checked against the council minutes</h2>
+          <p class="proof__line">Briefings are written by AI from the official record only, and every citation is checked.</p>
+        </div>
         <ol class="wts-proof__steps">
           <li>Searches only the official record</li>
           <li>AI writes only from what was found</li>
@@ -56,9 +63,26 @@
             </div>
           </div>
         </div>
-        <p class="proof__more"><a href="/methodology#ai-briefings">How every briefing is checked, on the methodology
-          page</a></p>
+        <div class="proof__foot">
+          <!-- Every claim here is true of this site's code and settings (docs/DECISIONS.md, 23): change one only with
+               the thing it describes. The About and methodology pages say the same at more length (partials/why.html). -->
+          <details class="why">
+            <summary>How the briefings are checked</summary>
+            <ul>
+              <li>The AI is given only the council minutes and votes found for your question and may use nothing else.</li>
+              <li>Each point links to its source. Citations are checked against the source text, quotations are checked
+                word for word, and sentences that no source supports are flagged.</li>
+              <li>Councils’ minutes are read in every day.</li>
+              <li>If the record holds nothing relevant, the site says “No records found”.</li>
+              <li>Evidence is drawn from across councils run by different parties.</li>
+            </ul>
+          </details>
+          <p class="proof__more"><a href="/methodology#ai-briefings">How every briefing is checked, on the methodology
+            page</a></p>
+        </div>
       </section>
+      <!-- The rest of the app, after the panel: what the record holds, then the questions to try or the briefing -->
+      <div id="app-rest"></div>
       <!-- The topic briefings (decision 35) and the latest named votes (decision 32), written here by the server -->
       <div id="topics"></div>
       <div id="latest-votes"></div>
