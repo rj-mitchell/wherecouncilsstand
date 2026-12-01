@@ -336,8 +336,10 @@ def test_if_youre_named_uses_the_familys_words():
     assert "<h1>If you\u2019re named</h1>" in page and "<title>If you\u2019re named | Where Councils Stand</title>" in page
     for route in ("Errors", "Unfair descriptions", "Statements in your own words"):
         assert f"<h3>{route}</h3>" in page
-    for kind in ("error", "unfair", "statement", "takedown"):
+    # decision 45: a private person's request is asked for as ?kind=remove, and the word "takedown" is not shown
+    for kind in ("error", "unfair", "statement", "remove"):
         assert f"/corrections?kind={kind}" in page
+    assert "takedown" not in page.lower()
     assert "Statement from [your name], [date]" in page and TIMES in page
     assert "In their own words. Not checked or endorsed by Where Councils Stand." in page
     assert not re.search(r"right to reply|rebuttal", page, re.I)
@@ -346,6 +348,48 @@ def test_if_youre_named_uses_the_familys_words():
 def test_the_corrections_page_gives_the_response_times_and_links_to_if_youre_named():
     page = (WEB / "corrections.html").read_text()
     assert TIMES in page and '<a href="/named">If you\u2019re named on this site</a>' in page
+
+
+FIRST = ("Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private "
+         "person\u2019s details come first.")
+
+
+def test_the_pages_use_the_family_glossarys_words():
+    """Decision 45 (1 December 2026): the words every Where They Stand site shares are the family glossary's (the
+    charity's family/GLOSSARY.md, as revised that day)."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    header, footer = read("partials/header.html"), read("partials/footer.html")
+    assert '<a class="skip-link" href="#main">Skip to main content</a>' in header
+    assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
+            '<a href="/corrections#report">Report a problem</a>.</span>') in header
+    assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
+    assert re.search(r"The code is under <a [^>]+>AGPL-3.0</a> and the briefings and data under <a [^>]+>CC BY 4.0</a>\.",
+                     footer)
+    # each page reached from the footer is named by its link's word
+    for name in ("About", "Methodology", "Corrections", "Accessibility", "Privacy"):
+        page = read(f"{name.lower()}.html")
+        assert f"<title>{name} | Where Councils Stand</title>" in page and f"<h1>{name}</h1>" in page, name
+    corrections, named = read("corrections.html"), read("named.html")
+    assert f"{TIMES} {FIRST}" in corrections and FIRST in named
+    assert '<div id="report"></div>' in corrections and '<h2 id="log">Corrections log</h2>' in corrections
+    assert TIMES in read("accessibility.html")
+    about = read("about.html")
+    assert ("Running the site</h2>\n        <p>Where Councils Stand is a Where They Stand project. Where They Stand is "
+            "applying to register as a charity in England and Wales (") in about
+    assert ("Until it is registered, the site is run by its founder, Rob Mitchell; once it is registered, the charity "
+            "will run it.") in about
+    assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
+            "Government Association, Civica or Northgate.") in about
+    privacy = read("privacy.html")
+    assert '<p class="lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
+    assert "Last updated 1 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
+    assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
+    lost = read("404.html")
+    assert "There is no page at this address. It may have been mistyped, or the page may have moved.</p>" in lost
+    assert 'If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.' in lost
+    for name in ("about", "accessibility", "corrections", "methodology", "named", "press", "privacy",
+                 "privacy-measurement", "status", "terms", "404", "index"):
+        assert not re.search(r"takedown|an AI model|a draft\b|new service", read(f"{name}.html")), name
 
 
 def test_the_privacy_notice_says_what_is_kept_in_the_sentences_the_owner_accepted():

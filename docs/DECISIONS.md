@@ -805,3 +805,50 @@ site's menu. This replaces the part of decision 35 that gave this site's menu fi
 
 `tests/test_family.py` checks the menu's four links, the footer's six, the kit's classes on the header, and that
 the site's stylesheet no longer lays the header out.
+
+## 45. The family's words
+
+Decided 1 December 2026, by the owner, after a review of where the six sites' wording had drifted apart: the words
+every Where They Stand site shares are the family glossary's (the charity's `family/GLOSSARY.md`, as revised that
+day), and where this site's text differed, the site changed. The wording changed and the promises did not, except
+on the Accessibility page, which now makes the family's promise. This replaces the names of the report form's
+choices in decision 22, and the form's labels in decisions 9 and 22.
+
+- **The phase banner** is "Alpha", then "This site is new and still being tested.", then the link "Report a
+  problem" to the report form (`/corrections#report`). It was two sentences, and called the site a service.
+- **The skip link** is "Skip to main content", and the header's menu is labelled "Main" for screen readers.
+- **The footer** keeps the short independence line, and its licence sentence is "The code is under AGPL-3.0 and the
+  briefings and data under CC BY 4.0.", followed by the notice about councils' minutes as before.
+- **The Corrections page** is titled and headed "Corrections" (it was "Corrections and takedown requests"). The
+  word "takedown" is no longer shown to readers: the request is "Remove a private person's details". The report
+  form's first question is "What is wrong?", its choices are "An error", "An unfair description", "A statement in
+  your own words", "Remove a private person's details" and "Something else", its button is "Send report" (and
+  "Send statement"), and its thank-you begins "Thank you. We have your report." The form is still a list to choose
+  from, drawn by the page's script, so "What is wrong?" is its label; a set of buttons with a legend waits for the
+  kit's form styles. The text for readers without scripts names the same choices. The log is "Corrections log",
+  and while it is empty it says "None so far."
+- **The stored name is unchanged.** The service still stores this kind of report as `takedown`, and the owner's
+  commands and `docs/OPERATIONS.md` still call it that. Links on the site ask for it as `/corrections?kind=remove`;
+  `?kind=takedown` still works, for links already made.
+- **Which comes first** is said one way, on the Corrections page, on "If you're named" and in the form's
+  thank-you: "Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private
+  person's details come first." The Corrections page had said it two ways.
+- **The Accessibility page** says "We reply within 5 working days, and decide within 20 working days." (it was "We
+  aim to reply within 10 working days").
+- **The About page** gains "Running the site", in the glossary's words; "Independent" is headed "Independence";
+  "Site information" is "More about the site", with the links "Press" and "Status".
+- **The Privacy page** follows the family's order: the first sentence, "Last updated", "Data controller", what the
+  site keeps, "Your rights", and a link to the Information Commissioner's Office's complaints page. It no longer
+  calls itself a draft, and no longer uses "the right of reply" as a name. The notice for when measurement is on
+  (decision 36) has the same changes and is still a draft.
+- **The 404 page** says "There is no page at this address. It may have been mistyped, or the page may have moved.",
+  then links to Ask, Topics and Councils, then "If a link on this site brought you here, please tell us."
+- **Smaller things**: "written by AI", never "by an AI model"; the Methodology page's first heading is "Data
+  sources"; the Terms' section is "Complaints and corrections".
+
+Left as they were, for the owner: the home page's title, who is "not liable" in the Terms, "Fair to every party" as
+the About page's heading for impartiality, and the link to the charity's page at `wheretheystand.uk/right-of-reply`,
+which changes when that page is renamed.
+
+`tests/test_pages.py` (`test_the_pages_use_the_family_glossarys_words`) and `web/src/__tests__/statements.test.tsx`
+check the words.

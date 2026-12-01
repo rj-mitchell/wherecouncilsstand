@@ -51,8 +51,8 @@ RULES = ReplyRules(
     # the package can limit how many one visitor sends in a day; this site passes it no visitor, so these never apply
     daily_statements=5, daily_reports=10,
     about_required=False,              # a statement beside a briefing belongs to no one council until the owner says
-    # the policy's routes (impartiality policy 7.1): "error" is "Something is wrong", "unfair" is "You've been
-    # characterised unfairly"; "takedown" is a request about someone who isn't a councillor, dealt with first
+    # the policy's routes (impartiality policy 7.1): "error" is "An error", "unfair" is "An unfair description";
+    # "takedown" is the stored name of "Remove a private person's details", from someone who isn't a councillor
     report_kinds={"error": "error", "unfair": "unfair", "takedown": core.TAKEDOWN, "other": "other"},
     report_kind_required=True,
     report_min=5, report_max=5000, page_max=500, contact_max=300,

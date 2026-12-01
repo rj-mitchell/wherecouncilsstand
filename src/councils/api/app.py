@@ -145,9 +145,9 @@ class AskBody(BaseModel):
 
 
 class ReportBody(BaseModel):
-    # the policy's routes (impartiality policy 7.1): "error" is "Something is wrong", "unfair" is "You've been
-    # characterised unfairly"; a statement in someone's own words has its own form (StatementBody). "takedown" is a
-    # request about someone who isn't a councillor, dealt with first. Links such as ?kind=takedown rely on these.
+    # the policy's routes (impartiality policy 7.1): "error" is "An error", "unfair" is "An unfair description"; a
+    # statement in someone's own words has its own form (StatementBody). "takedown" is the stored name of "Remove a
+    # private person's details", from someone who isn't a councillor, which comes first (decision 45).
     kind: Literal["error", "unfair", "takedown", "other"] = "error"
     page: str = Field(default="", max_length=500)
     message: str = Field(min_length=5, max_length=5000)
