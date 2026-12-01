@@ -1,7 +1,7 @@
 # Design
 
 The site's design: how it stays independent of councils, its layout, colours, type and mark. Where Councils Stand
-uses the Where They Stand family's design (family kit 2.3), shared with its sister sites: a white page, light grey
+uses the Where They Stand family's design (family kit 2.4), shared with its sister sites: a white page, light grey
 panels, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
 for everything else.
 
@@ -20,9 +20,13 @@ The site must look like a record of councils' decisions. Nothing on it should re
 
 ## Layout
 
-- The header is a band of the site's cloth, Buckram brown, across the full width, with the mark, the site's name,
-  the family's endorsement ("A Where They Stand project") and the navigation in white. The alpha banner sits under it
-  on a light grey strip.
+- The header is the family's, from the kit (`wts-masthead`, `wts-nav`, `wts-phase`; decision 44): a band of the
+  site's cloth, Buckram brown, across the full width, with the mark, the site's name, the family's endorsement ("A
+  Where They Stand project") and the menu in white. The menu is Ask, Topics, Councils, About: on the right on a
+  computer, and on one line under the name on a phone. The page a reader is on is in bold with a thicker underline.
+  The alpha banner sits under the band on a light grey strip. The kit sets the sizes, the gaps and the phone
+  layout, as on the sister sites; the site's stylesheet gives the band its cloth (`--wts-band`) and keeps only the
+  mark's colours, the darker spine of the endorsement, and a smallest width of 24px for a link in the menu.
 - Every part of a page lines up to one column, 72rem wide with the kit's gutter: the header's contents, the main
   content, the family shelf and the footer. Running text is held to about two-thirds of it (46rem); panels, tables,
   lists of votes and sources, and the filters use the whole column.
@@ -205,4 +209,4 @@ question box, the wait or the offer of Where MPs Stand; then the sources and the
 sits beside it on a computer and opens in a sheet on a phone, as on the home page. The home page lists the topics that
 have a briefing as serif links with the day each was prepared, in as many columns as fit, between the proof of the
 checking and the latest named votes. A topic's share card is the saved briefing's card, titled with the topic's
-question. On a phone the five links of the menu keep to one line, a little closer together.
+question. The menu has a link to the list (the header: Layout, above).
