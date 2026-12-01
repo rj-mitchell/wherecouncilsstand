@@ -226,3 +226,14 @@ every quotation word for word; 96.8% of questions read as expected; time to the 
 percentile 10.5 s (20.6 s at medium); time to the end median 12.4 s, 95th percentile 19.3 s (30.2 s); $2.07, or
 $0.067 a question. As good as medium or better on every figure, and the slowest twice as quick, so the site writes
 at low effort from 1 December 2026 (`[answer] summary_effort`).
+
+## The audit run of December 2026
+
+Once, with the owner's promotional credit: 108 realistic questions of the kinds the test set covers least (a named
+council on everyday subjects, searches typed as people type them, comparisons, party control, council types and
+nations, named votes, dates, combined authorities and mayors, vague and misspelt questions, loaded questions,
+follow-ups asked cold, councils the site does not read, matters councils do not decide), in
+`eval/audit-2026-12.toml`, put to the real pipeline with every briefing kept, for review. Its `expect` lists only
+what a question plainly asks for (and `date_from`, as the test set does), and only that is checked; the file is not
+the test set. Where MPs Stand's `deploy/audit-2026-12.sh` runs it, mounted over `eval/questions.toml` for that run
+only.
