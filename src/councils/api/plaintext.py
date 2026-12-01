@@ -510,7 +510,7 @@ def vote_data(v: dict[str, Any], url: str, base: str) -> list[dict[str, Any]]:
 
 
 CORRECTIONS_LOG = '<div id="corrections-log">'
-NOTHING_CORRECTED = "Nothing has been corrected or withdrawn so far."
+NOTHING_CORRECTED = "None so far."
 
 
 def corrections_text(entries: list[dict[str, Any]]) -> str:
