@@ -128,6 +128,8 @@ button {
   --target: var(--wts-target, 44px);
   --ease-out: var(--wts-ease-out, ease-out);
   --duration: var(--wts-duration, 150ms);
+  /* the kit's header band (wts-masthead) is this site's cloth */
+  --wts-band: var(--binding);
   /* the footer shelf lines up with the header and main column */
   --wts-gutter: var(--gutter);
   --wts-shelf-width: calc(var(--wide) - 2 * var(--gutter));
@@ -286,78 +288,21 @@ blockquote {
   row-gap: var(--space-xl);
 }
 
-/* Header: the cloth as a band across the page */
-
-.masthead {
-  background: var(--binding);
-  color: var(--on-binding);
-}
-
-.masthead-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-s) var(--space-l);
-  padding-block: var(--space-s);
-}
-
-.masthead a {
-  color: inherit;
-}
-
-.masthead :focus-visible {
-  outline-color: var(--on-binding);
-}
-
-.home-link,
-.home-mark {
-  text-decoration: none;
-}
-
-.masthead-brand {
-  --mark-size: 52px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "mark name"
-    "mark endorse";
-  justify-items: start;
-  align-items: center;
-  column-gap: var(--space-s);
-}
-
-.home-mark {
-  grid-area: mark;
-}
-
-.masthead-brand .home-link {
-  grid-area: name;
-}
-
-.masthead-brand .wts-endorse {
-  grid-area: endorse;
-  font-size: 0.9375rem;
-}
+/* Header: the family's (the kit's wts-masthead, wts-nav and wts-phase, kit 2.4.0; decision 44). The kit sets the
+   band, the brand, the menu, its phone layout and the phase banner; the band takes this site's cloth from
+   --wts-band (Tokens, above). What follows is only this site's own. */
 
 /* the endorsement's spine is the site's own cloth, so on the band it is drawn a shade darker to stay visible */
 .masthead .wts-endorse .wts-spine__cloth {
   fill: color-mix(in srgb, var(--binding) 62%, #000);
 }
 
-@media (width < 30rem) {
-  .masthead-brand {
-    --mark-size: 44px;
-  }
+/* "Ask" is narrower than the smallest target at the kit's phone size (23.7px), so no link is narrower than it */
+.site-nav a {
+  min-inline-size: var(--target-min);
 }
 
-/* the site's mark (partials/mark.html): a town hall on a tile of the cloth inside a gilt edge */
-.site-mark {
-  flex: none;
-  inline-size: var(--mark-size, 52px);
-  block-size: var(--mark-size, 52px);
-}
-
+/* the site's mark (partials/mark.html): a town hall on a tile of the cloth inside a gilt edge; the kit sizes it */
 .site-mark__cloth,
 .site-mark__ink {
   fill: var(--binding);
@@ -378,80 +323,6 @@ blockquote {
   .site-mark__stone,
   .site-mark__step {
     fill: Canvas;
-  }
-}
-
-.wordmark {
-  display: block;
-  font-family: var(--serif);
-  font-size: var(--step-2);
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .home-link:hover .wordmark {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
-  }
-}
-
-.site-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-m);
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target);
-  font-size: 1.0625rem;
-}
-
-/* five links on one line on a phone (Topics joined them: decision 35) */
-@media (max-width: 26rem) {
-  .site-nav {
-    gap: 0 var(--space-s);
-  }
-
-  .site-nav a {
-    font-size: 1rem;
-  }
-}
-
-.site-nav a[aria-current="page"] {
-  font-weight: 600;
-  text-decoration-thickness: 3px;
-}
-
-/* the phase banner: a grey strip under the band, its words on the page's column */
-.phase-banner {
-  background: var(--panel);
-  font-size: var(--step--1);
-}
-
-.phase-banner p {
-  margin-block: 0;
-  padding-block: var(--space-xs);
-}
-
-.phase-tag {
-  display: inline-block;
-  margin-inline-end: 0.5em;
-  padding: 0 0.45em 0.05em;
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 600;
-  /* invisible, but drawn as a box in forced colours, where the background goes */
-  border: 1px solid transparent;
-}
-
-@media (forced-colors: active) {
-  .masthead {
-    border-block-end: 1px solid CanvasText;
   }
 }
 

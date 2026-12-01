@@ -1,20 +1,24 @@
 <a class="skip-link" href="#main">Skip to the page’s content</a>
-<header class="masthead">
-  <div class="masthead-inner wrap">
-    <div class="masthead-brand">
-      <a href="/" class="home-mark" tabindex="-1" aria-hidden="true"><!--#include mark--></a>
-      <a href="/" class="home-link"><span class="wordmark">Where Councils Stand</span></a>
+<!-- The family's header (the kit's wts-masthead, wts-nav and wts-phase, kit 2.4.0): the band, the brand, the menu and
+     the phase banner are styled by the kit, in this site's cloth and column (docs/DECISIONS.md, decision 44). The
+     site's own classes are kept where its script, print styles and tests use them. -->
+<header class="masthead wts-masthead">
+  <div class="wrap wts-masthead__inner">
+    <div class="masthead-brand wts-masthead__brand">
+      <a href="/" class="wts-masthead__mark" tabindex="-1" aria-hidden="true"><!--#include mark--></a>
+      <a href="/" class="home-link wts-masthead__name"><span class="wordmark">Where Councils Stand</span></a>
       <!--#include family/endorsement-->
     </div>
-    <nav class="site-nav" aria-label="Site">
+    <nav class="site-nav wts-nav" aria-label="Site">
       <a href="/">Ask</a>
       <a href="/topics">Topics</a>
       <a href="/councils">Councils</a>
-      <a href="/methodology">Methodology</a>
       <a href="/about">About</a>
     </nav>
   </div>
 </header>
-<div class="phase-banner">
-  <p class="wrap"><strong class="phase-tag">Alpha</strong> <span>This is a new service, still being built and tested, and it will have mistakes. Please <a href="/corrections">report a problem</a> if you find one.</span></p>
+<div class="phase-banner wts-phase">
+  <div class="wrap">
+    <p><strong class="wts-phase__tag">Alpha</strong> <span>This is a new service, still being built and tested, and it will have mistakes. Please <a href="/corrections">report a problem</a> if you find one.</span></p>
+  </div>
 </div>

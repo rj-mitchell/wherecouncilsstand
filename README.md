@@ -90,10 +90,10 @@ only. Settings are in `config/settings.toml`.
 
 ## The Where They Stand family
 
-Where Councils Stand shares its design, footer shelf and favicon with its sister sites through the family kit,
-copied into `web/public/family` from the charity's repository and not edited here; `tests/test_family.py` checks
-the copy against the hash in its `VERSION` file. To update it, from a checkout of the charity's repository beside
-this one:
+Where Councils Stand shares its design, header, footer shelf and favicon with its sister sites through the family
+kit, copied into `web/public/family` from the charity's repository and not edited here; `tests/test_family.py`
+checks the copy against the hash in its `VERSION` file. To update it, from a checkout of the charity's repository
+beside this one:
 
 ```bash
 node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family
