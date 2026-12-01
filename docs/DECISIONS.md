@@ -734,3 +734,46 @@ How it is done:
 
 What it cannot do: a decision record is not a record of the meeting. It gives no debate, no questions, and usually
 no votes, and a council may publish decisions for some items only.
+
+## 43. The question box, as Where MPs Stand has it
+
+Decided 1 December 2026, by the owner: the three briefing sites share everything after a question is asked (the
+wait, the checking line, the briefing, the chips, the record), but each had built its question box differently.
+Where Councils Stand's now follows Where MPs Stand's, in this site's own cloth and styles.
+
+- **The box.** One box as wide as the column, a single line that grows with the question (nine lines at most), with
+  the placeholder "Ask a question about what councils have discussed or decided" and one button beside it. Enter
+  asks, Shift+Enter starts a new line. The button reads "Ask", or "Find" when the sources alone are chosen.
+  Pressed with no question typed, the page says "Type a question first." under the choices and in its one status
+  region, and the box takes the focus with those words as its description.
+- **Three choices** under the box, as radios in a group named "What to show": "Executive summary (AI)", "Detailed
+  briefing (AI, longer)" and "Sources only (no AI)". They take the place of the second button "Sources only (no
+  AI)" and the "Detailed briefing" check box (decision 34, "Sources only"); the sources alone stay an equal choice
+  beside the box. On a phone they sit one under another, each with its note.
+- **The second choice's words.** Where MPs Stand calls its longer briefing "Chronological briefing", because it is
+  written in date order. This site's is not: the server's "comprehensive" mode (`rag/prompts.py`) asks for the
+  same briefing by group of councils, with more examples, a short section on how things developed over time, and
+  700 to 1,300 words in place of 300 to 450. So it keeps the name the check box gave it, "Detailed briefing".
+- **What is sent.** Nothing new: an executive summary sends the summary mode; a detailed briefing sends the
+  "comprehensive" mode, as the ticked box did; sources only sends the sources-only request with the summary's
+  search (24 passages), as the button did with the box unticked. A question to try is asked with the choice made.
+  The choice is not remembered between visits.
+- **The checking panel** comes straight under the box, on a grey panel in the whole column: the heading "Checked
+  against the council minutes" (as the strip on a briefing is headed), the family's line "Briefings are written by
+  AI from the official record only, and every citation is checked.", the three steps and the two cards (decision
+  34, "The home page"), and at its foot the fold-out "How the briefings are checked" and the link to the
+  methodology. The line and the fold-out of decision 23 are kept, as the family's glossary asks of a home page and
+  as Where MPs Stand has them, but moved from under the box into the panel, so each is said once, and they are now
+  the page's own HTML and are shown without scripts. The fold-out's five points are all on the methodology page
+  too; it could be dropped without losing anything said, if the family's glossary were changed first.
+- **After the panel**: the line on what the record holds, then "Questions to try", then the topics and the latest
+  named votes as before.
+- **How the page is made.** The panel stays in the page's HTML (`web/index.html`), between two places for the app:
+  `#app` (the heading, the introduction and the question box) and `#app-rest` (what the record holds, the
+  questions to try, the briefing). The server writes into both for readers without scripts and search engines
+  (`api/plaintext.py`): the heading and the introduction in the app's words and, in place of the box, "Asking a
+  question needs JavaScript. The rest of the site works without it ...", with links to the list of councils and
+  the topic briefings; then, after the panel, what the record holds and the questions to try. There is still no
+  way to ask without scripts: a briefing arrives as a stream, drawn by the app.
+
+Where MPs Stand's "Settings" link and panel are its own and are not added here.

@@ -597,12 +597,21 @@ blockquote {
   cursor: not-allowed;
 }
 
-.ask-form {
-  display: grid;
-  gap: var(--space-s);
+/* The question box (decision 43), as Where MPs Stand has it: one wide line that grows with the question, "Ask"
+   beside it, and under them the choice of what to show. */
+.composer {
+  /* the question's type, and the box's height with one line in it (the line, the padding above and below it, and
+     the border): the button's height too */
+  --composer-font: max(16px, var(--step-0));
+  --composer-min: calc(2.85 * var(--composer-font) + 2px);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start; /* the question box level with Ask, however many lines the question takes */
+  gap: var(--space-xs);
 }
 
-.ask-form textarea,
+.composer textarea,
 .field input,
 .field select,
 .field textarea {
@@ -614,16 +623,89 @@ blockquote {
   border-radius: 3px;
 }
 
-.ask-form textarea {
-  min-height: 5.5rem;
-  resize: vertical;
-}
-
-/* a question box that grows with the question, where the browser can, up to a dozen lines */
-.ask-form textarea,
+/* a box that grows with what is typed, where the browser can, up to a dozen lines */
 .field textarea {
   field-sizing: content;
   max-block-size: 12lh;
+}
+
+/* the question box grows with the question to nine lines at most (where the browser can't, it is two lines high and
+   scrolls) */
+.composer textarea {
+  flex: 1;
+  width: auto;
+  field-sizing: content;
+  min-block-size: var(--composer-min);
+  max-block-size: 9lh;
+  resize: none;
+  font-size: var(--composer-font);
+  line-height: 1.45;
+  padding-block: 0.7em;
+  padding-inline: 1.1em;
+}
+
+.composer textarea:focus-visible {
+  outline-offset: 0;
+}
+
+.composer-buttons {
+  display: flex;
+  flex: none;
+}
+
+.composer-buttons .button {
+  min-block-size: var(--composer-min);
+  min-inline-size: 4.25rem; /* "Ask" and "Find" in a button of one width, so the box doesn't move between them */
+}
+
+/* what to show: an executive summary, a detailed briefing or the sources only, as a choice under the box */
+.answer-kind {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-m);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--step--1);
+}
+
+.answer-kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-block-size: var(--target); /* a comfortable target for a finger or a pointer */
+  cursor: pointer;
+}
+
+.answer-kind input {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* on a phone the three choices sit one under another, each with its note */
+@media (width < 30rem) {
+  .answer-kind {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .answer-kind label {
+    min-block-size: 2.25rem;
+  }
+}
+
+/* "Type a question first.", under the choices */
+.q-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .field textarea {
@@ -735,13 +817,9 @@ input[type="checkbox"] {
   text-decoration-thickness: 2px;
 }
 
-/* the line about the briefings beside the question box, and the disclosure under it (components/Why.tsx) */
+/* the fold-out "How the briefings are checked", at the foot of the home page's checking panel (index.html) */
 .why {
   font-size: var(--step--1);
-}
-
-.why p {
-  margin: 0;
 }
 
 .why summary {
@@ -750,19 +828,20 @@ input[type="checkbox"] {
   font-weight: 600;
   inline-size: fit-content;
   min-block-size: var(--target-min);
-  margin-block-start: var(--space-xs);
   padding-block: 0.15em;
 }
 
 .why ul {
   display: grid;
   gap: var(--space-xs);
-  margin-block: var(--space-xs) var(--space-s);
+  max-width: var(--measure);
+  margin-block: var(--space-xs) 0;
   padding-inline-start: 1.2em;
 }
 
+/* what the record holds, under the panel */
 .record {
-  margin-block: var(--space-s) 0;
+  margin-block: var(--space-m) 0;
 }
 
 /* chips: the filters the question was read as */
@@ -1095,35 +1174,48 @@ body.has-sheet {
   overflow: hidden;
 }
 
-/* the question box, held to the running text's width now it has the row to itself */
-.home-top .ask-form {
-  max-width: var(--measure);
-}
-
-/* the line about the briefings and its disclosure, just under the question box (the family's glossary) */
-.home-top .why {
-  margin-block-start: var(--space-s);
-  max-width: var(--measure);
-}
-
-/* The home page's proof of the checking, in the whole column */
+/* The home page's proof of the checking (the kit's .wts-proof), on a panel in the whole column, straight under the
+   question box (decision 43): the heading with the family's line on AI briefings, the three steps, the two cards (the
+   page's own white, the kit's default), and the fold-out and the methodology link at its foot */
 .proof {
-  margin-block: var(--space-xl) 0;
-  padding-block-start: var(--space-m);
-  border-block-start: 1px solid var(--rule-strong);
+  margin-block: var(--space-s) 0;
+  padding: var(--space-m) clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  background: var(--panel);
 }
 
 .proof[hidden] {
   display: none;
 }
 
-.proof h2 {
+.proof__head {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.proof__head > h2 {
   margin: 0;
+  font-size: var(--step-1);
+}
+
+.proof__line {
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.proof__foot {
+  display: grid;
+  gap: var(--space-xs);
 }
 
 .proof__more {
   margin: 0;
   font-size: var(--step--1);
+}
+
+@media (forced-colors: active) {
+  .proof {
+    border: 1px solid CanvasText;
+  }
 }
 
 .progress {
@@ -1706,7 +1798,7 @@ td:last-child {
   .site-nav,
   .footer-nav,
   .wts-shelf,
-  .ask-form,
+  .composer,
   .why,
   .examples,
   .proof,

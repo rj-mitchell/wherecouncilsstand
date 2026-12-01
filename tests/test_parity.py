@@ -1157,10 +1157,43 @@ def test_the_pages_and_the_other_endpoints_give_what_they_gave(tmp_path):
             golden[case]["text"], title=f"{briefing_title(saved.created_at)} | Where Councils Stand",
             description=BRIEFING_DESCRIPTION, url=f"https://wherecouncilsstand.com{case}")}
     now, golden = seo.set_aside(now, golden)        # what changed for search engines (tests/seo.py)
+    golden = the_home_page_around_its_checking_panel(golden, now, app)
     for case, was in golden.items():
         if now[case] != was:
             print("PAGE", case, "\n   was", str(was)[:3000], "\n   now", str(now[case])[:3000])
     assert now == golden
+
+
+def the_home_page_around_its_checking_panel(golden: dict, now: dict, app) -> dict:
+    """Deliberately changed on 1 December 2026 (decision 43): the home page's checking panel moved to straight under
+    the question box, between two places for the app, so the server's text for readers without scripts is in two
+    parts. The first, in the app's root, is the heading, the introduction in the app's words and what such a reader
+    can do; the line on AI briefings and the link "How the briefings are checked" are the panel's now. The second,
+    after the panel (this test's page has no place for it), is what the first held before: what the record holds
+    and the questions to try, word for word, and the link to the methodology."""
+    from councils.api import plaintext
+    from councils.api.app import EXAMPLES
+
+    def text(page: str) -> str:
+        return page[page.index('<div id="app">') + len('<div id="app">'):page.index("</div></main>")]
+
+    was, new = text(golden["/"]["text"]), text(now["/"]["text"])
+    assert new == plaintext.home_text() and new.startswith("<h1>Council decisions, from the minutes</h1>")
+    assert was.startswith("<h1>Council decisions, from the minutes</h1><p>Ask about anything councils across the UK")
+    line = "Briefings are written by AI from the official record only, and every citation is checked."
+    assert line in was and line not in new
+    assert "Asking a question needs JavaScript; every council’s page" in was
+    assert "Asking a question needs JavaScript. The rest of the site works without it: every council’s page" in new
+    # (the reference data has two more councils than when the old text was recorded: tests/seo.py, 6)
+    totals = app.state.councils.data.totals()
+    holds, rest = was[was.index("<p>The record holds "):], plaintext.home_rest_text(
+        {**totals, "councils": totals["councils"] - seo.NEW_COUNCILS}, EXAMPLES)
+    record = holds[:holds.index(", since May 2018.") + len(", since May 2018.")]
+    questions = holds[holds.index("<h2>Questions to try</h2>"):]
+    assert rest.startswith(record) and rest.endswith(questions) and questions.endswith(
+        '<p><a href="/methodology">Methodology</a></p>')
+    assert "Questions to try" not in new and "The record holds" not in new
+    return {**golden, "/": {**golden["/"], "text": golden["/"]["text"].replace(was, new)}}
 
 
 def test_the_real_pipeline_sends_and_writes_what_it_did(tmp_path, monkeypatch):

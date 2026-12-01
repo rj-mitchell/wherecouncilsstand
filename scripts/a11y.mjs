@@ -65,7 +65,7 @@ pages.push(`/b/${SAMPLE}`, SAVED);
 
 // what each page must show once its script has drawn it, so a page that never loads isn't passed as accessible
 // (the made-up record has a statement beside Barnsley's vote, so the vote's page and Barnsley's wait for it: decision 22)
-const ready = { "/councils": "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
+const ready = { "/": ".answer-kind", "/councils": "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
   "/councils/E47000002": ".facts", "/corrections?kind=statement": "#st-text",
   [VOTE]: ".statement", "/status": ".status-list", "/corrections": ".corrections-log", [HIDDEN]: ".notice",
   [`/b/${SAMPLE}`]: ".wts-check", [SAVED]: ".wts-check", "/topics": ".topic-list", [TOPIC]: ".wts-check" };
@@ -97,6 +97,21 @@ for (const scheme of ["light", "dark"]) {
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) fail(`${scheme} ${width}px ${path}: the page scrolls sideways by ${overflow}px`);
+      if (path === "/") {
+        // the question box (decision 43): its button and each of its three choices is a target of 24px or more, and
+        // asked with nothing typed it says so, in words that pass like everything else
+        const small = await page.evaluate(() => [...document.querySelectorAll(".composer button, .answer-kind label")]
+          .filter((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height) < 24).length);
+        const choices = await page.locator(".answer-kind input[type=radio]").count();
+        if (choices !== 3 || small) fail(`${scheme} ${width}px ${path}: the question box's choices are missing or too small to press`);
+        await page.click(".composer button[type=submit]");
+        await page.waitForSelector("#q-hint", { timeout: 5_000 }).catch(() => fail(`${scheme} ${width}px ${path}: no hint when asked with nothing typed`));
+        const hinted = await page.evaluate(async () =>
+          window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
+        for (const v of hinted.violations.filter((v) => v.impact === "serious" || v.impact === "critical")) {
+          fail(`${scheme} ${width}px ${path} (asked with nothing typed): ${v.id} (${v.impact}) ${v.help}`);
+        }
+      }
       if (path === `/b/${SAMPLE}`) {
         // every mark is drawn and has its words; the quotation the display rule gave its source is never marked as
         // having no source; the strip says the counts
@@ -153,7 +168,11 @@ for (const scheme of ["light", "dark"]) {
 
 // Council and vote pages as sent by the server, before (or without) their scripts: the page's own scripts are
 // blocked, so its readable copy is what is checked, both for axe and for its text.
-const plain = [["/", "Council decisions, from the minutes"], ["/", "Every briefing, checked against the council minutes"], ["/councils", "Barnsley"],
+// The home page says what a reader without scripts can do where the question box would be, then the checking panel,
+// then what the record holds and the questions to try (decision 43).
+const plain = [["/", "Council decisions, from the minutes"], ["/", "Asking a question needs JavaScript."],
+  ["/", "Checked against the council minutes"], ["/", "How the briefings are checked"], ["/", "Questions to try"],
+  ["/councils", "Barnsley"],
   ["/councils/E08000038", "Members by party"], [VOTE, "Against"], [VOTE, "Not checked or endorsed by Where Councils Stand"],
   ["/councils/E47000002", "Constituent councils"], ["/corrections", "Briefing withdrawn"],
   ["/corrections", "A made-up correction"], [HIDDEN, "This page is hidden while a concern about it is decided."],

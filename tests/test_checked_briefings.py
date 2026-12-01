@@ -236,11 +236,48 @@ def test_the_home_page_shows_the_checking_without_a_script():
     assert "wts-proof" in with_text(page, "<h1>Council decisions, from the minutes</h1>")
 
 
-def test_the_question_box_offers_sources_only_as_an_equal_choice_and_the_wait_speaks_once():
-    """Two submit buttons side by side, a briefing or the sources alone with no AI (the review plan, B4); and one
-    status region, in which the wait says each stage once (family/BRIEFINGS.md, "The wait")."""
+def test_the_checking_panel_sits_straight_under_the_question_box_with_the_line_on_ai_briefings_in_it():
+    """Decision 43, as Where MPs Stand has it: the app's two places in the page have the panel between them, the
+    question box above it and what the record holds and the questions to try after it. The panel is headed as the
+    strip on a briefing is, has the family's line on AI briefings under its heading (said once on the page) and, at
+    its foot, the fold-out of decision 23 and the link to the methodology, all in the page's own HTML."""
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    panel = page[page.index('<section class="wts-proof'):]
+    panel = panel[:panel.index("</section>")]
+    order = [page.index(part) for part in ('<div id="app"></div>', '<section class="wts-proof',
+                                           '<div id="app-rest"></div>', '<div id="topics"></div>')]
+    assert order == sorted(order)
+    assert '<h2 id="proof-head">Checked against the council minutes</h2>' in panel
+    line = "Briefings are written by AI from the official record only, and every citation is checked."
+    assert f'<p class="proof__line">{line}</p>' in panel and page.count(line) == 1
+    assert panel.index("proof__line") < panel.index("wts-proof__steps") < panel.index("wts-proof__pair")
+    foot = panel[panel.index('<div class="proof__foot">'):]
+    assert panel.index("wts-proof__pair") < panel.index('<div class="proof__foot">')
+    assert re.search(r"<details[^>]*>\s*<summary>How the briefings are checked</summary>", foot)
+    assert len(re.findall(r"<li>", foot)) == 5 and "Councils’ minutes are read in every day." in foot
+    assert foot.index("</details>") < foot.index('href="/methodology#ai-briefings"')
+    # the app no longer says either: they are the page's own
+    assert not (ROOT / "web" / "src" / "components" / "Why.tsx").exists()
+    assert line not in (ROOT / "web" / "src" / "ask.tsx").read_text(encoding="utf-8")
+
+
+def test_the_question_box_offers_three_choices_sources_only_among_them_and_the_wait_speaks_once():
+    """One box and one button, and under them a choice of three, as Where MPs Stand has it (decision 43): an
+    executive summary, a detailed briefing, or the sources alone with no AI, still an equal choice (the review plan,
+    B4). Each sends what the controls it replaced sent (web/src/__tests__/askbox.test.tsx asks with each). And one
+    status region, in which the wait says each stage once (family/BRIEFINGS.md, "The wait"): "Type a question
+    first." is said there too."""
     app = (ROOT / "web" / "src" / "ask.tsx").read_text(encoding="utf-8")
-    assert re.search(r'type="submit" name="how" value="briefing"', app)
-    assert re.search(r'type="submit" name="how" value="sources"[^>]*>\s*Sources only \(no AI\)\s*</button>', app)
+    choices = re.findall(r'\["(\w+)", "([^"]+)", "(\([^"]+\))"\]', app)
+    assert choices == [("summary", "Executive summary", "(AI)"), ("detailed", "Detailed briefing", "(AI, longer)"),
+                       ("sources", "Sources only", "(no AI)")]
+    sends = dict(re.findall(r'^  (\w+): (\{ mode: "\w+", sources_only: \w+ \}),$', app, re.M))
+    assert sends == {"summary": '{ mode: "summary", sources_only: false }',
+                     "detailed": '{ mode: "comprehensive", sources_only: false }',
+                     "sources": '{ mode: "summary", sources_only: true }'}
+    assert '<fieldset className="answer-kind">' in app and '<legend className="visually-hidden">What to show</legend>' in app
+    assert 'type="radio" name="kind"' in app and 'type="checkbox"' not in app and app.count('type="submit"') == 1
+    assert 'placeholder="Ask a question about what councils have discussed or decided"' in app
+    assert '{kind === "sources" ? "Find" : "Ask"}' in app
     assert app.count('role="status"') == 1 and "aria-live" not in app.replace('role="status" aria-live="polite"', "")
-    assert "<Why />" in app and 'className="why panel"' not in (ROOT / "web" / "src" / "components" / "Why.tsx").read_text()
+    assert 'const TYPE_FIRST = "Type a question first.";' in app and "setSaid(TYPE_FIRST)" in app
