@@ -514,9 +514,9 @@ finds real, checked briefings to read without asking anything. The topics are in
 - **Found from the home page, the menu and the sitemap.** The home page lists each topic with a briefing, with the day
   it was prepared, before the latest named votes and after the question box and the proof (decision 32: nothing
   pushes the question box down). The menu gains "Topics", after "Ask", as Where MPs Stand's has it (the family's
-  glossary limits footer links, not the menu); on a phone the five links keep to one line. The sitemap has a
-  `topics.xml` with `/topics`, dated by its newest briefing, and each topic with a briefing, dated by the day it was
-  prepared.
+  glossary limits footer links, not the menu); on a phone the five links keep to one line (four links since
+  decision 44, when Methodology left the menu). The sitemap has a `topics.xml` with `/topics`, dated by its newest
+  briefing, and each topic with a briefing, dated by the day it was prepared.
 
 ## 36. Measurement for Google Ad Grants, built and switched off
 
@@ -777,3 +777,31 @@ Where Councils Stand's now follows Where MPs Stand's, in this site's own cloth a
   way to ask without scripts: a briefing arrives as a stream, drawn by the app.
 
 Where MPs Stand's "Settings" link and panel are its own and are not added here.
+
+## 44. One header and menu for the family
+
+Decided 1 December 2026, by the owner: the six sites' headers are one style, from the family kit (2.4.0:
+`wts-masthead`, `wts-nav`, `wts-phase`), which was modelled on this site's header. Methodology leaves every
+site's menu. This replaces the part of decision 35 that gave this site's menu five links.
+
+- **The menu** is Ask, Topics, Councils, About (it was Ask, Topics, Councils, Methodology, About): the site's main
+  tasks first and About last, as the family's glossary now asks ("Header links": at most five, and Methodology,
+  Glossary and Corrections in the footer or on the About page, not the header).
+- **Methodology** is still one press away on every page, in the footer, whose six links are unchanged and are the
+  family's in the family's order: About, Methodology, Corrections, Accessibility, Privacy, Source code. The home
+  page's checking panel and the About page link to it as before.
+- **The style is the kit's.** The header's markup (`web/partials/header.html`, written into every page, the 404
+  page and the pages the server fills in for readers without scripts among them) carries the kit's classes, and
+  the site's stylesheet no longer sets the header's sizes, gaps, underline, phone layout or phase banner. What a
+  reader sees change: the name is 28px on a computer (it was up to 30px) and 24px on a phone; the phase banner's words
+  are 15px at every width; a link's underline sits a little lower; and with four links the menu stays beside the
+  name down to a tablet's width, where five had dropped under it. The site's own are kept: the mark, the name,
+  Buckram brown as the band (`--wts-band`), the endorsement with its spine a shade darker so it shows on the band,
+  and the print styles, which drop the band's colour, the menu and the banner.
+- **On a phone** the menu is one line under the name, at 16px: at 390px wide it ends at 236px of 390, and at 360px
+  at 223px of 360, in one row 44px high. Nothing runs off the page at either width.
+- **Targets.** Each link in the menu is 44px high. "Ask" is 23.7px wide at the phone's size, so the site gives the
+  menu's links a smallest width of 24px (`.site-nav a`); the kit could do the same for every site.
+
+`tests/test_family.py` checks the menu's four links, the footer's six, the kit's classes on the header, and that
+the site's stylesheet no longer lays the header out.

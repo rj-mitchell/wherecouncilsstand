@@ -90,8 +90,32 @@ def test_the_masthead_reads_name_then_endorsement():
     """As on the sister sites (docs/DESIGN.md, "The family binding"): the name, then the endorsement, which sits
     outside the home link, so the link is the name alone."""
     header = (FAMILY.parents[1] / "partials" / "header.html").read_text(encoding="utf-8")
-    brand = re.search(r'<div class="masthead-brand">(.*?)\n    </div>', header, re.S).group(1)
+    brand = re.search(r'<div class="masthead-brand wts-masthead__brand">(.*?)\n    </div>', header, re.S).group(1)
     name, endorse = (brand.index(s) for s in ('class="wordmark"', "family/endorsement"))
     assert name < endorse
-    home = re.search(r'<a href="/" class="home-link">(.*?)</a>', brand, re.S).group(1)
+    home = re.search(r'<a href="/" class="home-link wts-masthead__name">(.*?)</a>', brand, re.S).group(1)
     assert "endorsement" not in home and "Where Councils Stand" in home
+
+
+def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
+    """Decision 44 (1 December 2026): the header is the kit's (wts-masthead, wts-nav, wts-phase; kit 2.4.0), its menu
+    is Ask, Topics, Councils, About, and Methodology, which left the menu, is in the footer, whose links are the
+    family's six in the family's order (the charity's family/GLOSSARY.md, "Header links" and "Footer links")."""
+    partials = FAMILY.parents[1] / "partials"
+    header = (partials / "header.html").read_text(encoding="utf-8")
+    assert '<header class="masthead wts-masthead">' in header and 'class="wrap wts-masthead__inner"' in header
+    assert 'class="phase-banner wts-phase"' in header and '<strong class="wts-phase__tag">Alpha</strong>' in header
+    nav = re.search(r'<nav class="site-nav wts-nav" aria-label="Site">(.*?)</nav>', header, re.S).group(1)
+    assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', nav) == [
+        ("/", "Ask"), ("/topics", "Topics"), ("/councils", "Councils"), ("/about", "About")]
+    footer = (partials / "footer.html").read_text(encoding="utf-8")
+    links = re.search(r'<nav class="footer-nav"[^>]*>(.*?)</nav>', footer, re.S).group(1)
+    assert [name for _, name in re.findall(r'<a href="([^"]+)">([^<]+)</a>', links)] == [
+        "About", "Methodology", "Corrections", "Accessibility", "Privacy", "Source code"]
+    assert '<a href="/methodology">Methodology</a>' in links
+    # the kit's stylesheet has the header's rules, and the site's own no longer lays the header out
+    kit = (FAMILY / "family.css").read_text(encoding="utf-8")
+    assert all(rule in kit for rule in (".wts-masthead__inner {", ".wts-nav {", ".wts-phase {"))
+    css = (FAMILY.parents[1] / "src" / "styles.css").read_text(encoding="utf-8")
+    assert "--wts-band: var(--binding);" in css
+    assert not re.search(r"^\.(masthead-inner|masthead-brand|home-link|wordmark|phase-banner|phase-tag)\b", css, re.M)
