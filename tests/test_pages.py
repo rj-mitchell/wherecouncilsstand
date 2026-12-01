@@ -471,6 +471,17 @@ def test_a_saved_briefing_is_never_listed_by_search_engines(site):
 
 
 def test_the_site_names_its_publisher_as_the_family_does(site):
+    """Kit 2.5.0: every page's head includes the kit's publisher.html, the charity as the site's publisher; the home
+    page's own description is of the same site, under the same id, and names no publisher of its own."""
+    head = (WEB / "partials" / "head.html").read_text(encoding="utf-8")
+    assert "<!--#include family/head-->\n<!--#include family/publisher-->" in head
+    kit = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',
+                               (WEB / "public" / "family" / "publisher.html").read_text(encoding="utf-8")).group(1))
+    org, website = kit["@graph"]
+    assert org == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org", "name": "Where They Stand",
+                   "url": "https://wheretheystand.uk/"}
+    assert website["@id"] == "https://wherecouncilsstand.com/#website" and website["publisher"] == {"@id": org["@id"]}
     data = ld(site.get("/").text)
-    assert data["publisher"] == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
-                                 "name": "Where They Stand", "url": "https://wheretheystand.uk/"}
+    assert data["@id"].endswith("/#website") and "publisher" not in data
+    # nor its own copies of the kit's link-preview tags (the site's name, locale and card size)
+    assert not re.search(r"og:site_name|og:locale|twitter:card", site.get("/").text)

@@ -44,7 +44,9 @@ def test_the_kit_asks_for_nothing_from_another_site():
         assert re.search(r'href="/family/', tag), tag
     css = (FAMILY / "family.css").read_text(encoding="utf-8") + (FAMILY / "fonts.css").read_text(encoding="utf-8")
     assert "http" not in re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    assert "<script" not in "".join(p.read_text(encoding="utf-8") for p in FAMILY.glob("*.html"))
+    # and nothing that runs: the one script, publisher.html's since kit 2.5.0, is data for search engines
+    scripts = re.findall(r"<script[^>]*>", "".join(p.read_text(encoding="utf-8") for p in FAMILY.glob("*.html")))
+    assert scripts == ['<script type="application/ld+json">'], scripts
 
 
 def test_the_kit_and_favicon_are_served(client, tmp_path):  # noqa: F811
