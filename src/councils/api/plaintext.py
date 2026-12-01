@@ -539,7 +539,7 @@ def hidden_text(heading: str, instead: str) -> str:
     """What stands in place of a page that is hidden while a concern about it is decided (the impartiality policy,
     7.3): the kind of page it is, and the note. Nothing of the record."""
     return (f'<p class="meta"><a href="/councils">Councils</a></p><h1>{e(heading)}</h1>'
-            f'<p class="notice">{e(instead)}</p>')
+            f'<p class="wts-note">{e(instead)}</p>')
 
 
 def statements_text(rows: list[dict[str, Any]], here: str) -> str:
@@ -747,7 +747,7 @@ def home_text() -> str:
     and the introduction, and in place of the question box, what a reader without scripts can do. The checking
     panel that follows is the page's own HTML (web/index.html), with the line on AI briefings in it."""
     return ("<h1>Council decisions, from the minutes</h1>"
-            '<p class="lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
+            '<p class="wts-lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
             "council and cabinet, and England’s strategic authorities and Wales’s corporate joint committees at their "
             "boards and scrutiny committees.</p>"
             "<p>Asking a question needs JavaScript. The rest of the site works without it: every council’s page, "

@@ -14,7 +14,7 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
         <a href={`/councils/${v.gss}`}>{v.council}</a>
       </p>
       <h1>{v.heading || v.item || "Named vote"}</h1>
-      <p className="lede">
+      <p className="wts-lede">
         {KIND_LABEL[v.kind] || v.committee}, {longDate(v.date)}
         {`: a named vote${voteOn(v.question)}`}
         {v.outcome ? `, ${v.outcome}` : ""}.
@@ -35,7 +35,7 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
             : "Each councillor’s party is the one the council recorded for them at the time."}
       </p>
       {v.partial && (
-        <p className="notice">
+        <p className="wts-note">
           Only one side of this vote could be read from the minutes. The others may be recorded in a form that couldn’t be
           read, or not at all.
         </p>
@@ -132,7 +132,7 @@ drawWhenLoaded(
   (message) => (
     <>
       <h1>Named vote</h1>
-      <p className="notice">{message}</p>
+      <p className="wts-note wts-note--error">{message}</p>
     </>
   ),
   "Getting the vote",

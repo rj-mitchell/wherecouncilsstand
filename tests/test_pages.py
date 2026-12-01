@@ -358,8 +358,11 @@ def test_the_pages_use_the_family_glossarys_words():
     """Decision 45 (1 December 2026): the words every Where They Stand site shares are the family glossary's (the
     charity's family/GLOSSARY.md, as revised that day)."""
     read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
-    header, footer = read("partials/header.html"), read("partials/footer.html")
-    assert '<a class="skip-link" href="#main">Skip to main content</a>' in header
+    header = read("partials/header.html")
+    # the footer is the family kit's footer.html (kit 2.5.0) with the site's licence sentence in its place
+    footer = read("partials/footer.html") + read("public/family/footer.html").replace(
+        "<!-- wts:notices -->", read("partials/notices.html").strip())
+    assert '<a class="wts-skip" href="#main">Skip to main content</a>' in header
     assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
             '<a href="/corrections#report">Report a problem</a>.</span>') in header
     assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
@@ -381,7 +384,7 @@ def test_the_pages_use_the_family_glossarys_words():
     assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
-    assert '<p class="lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
+    assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
     assert "Last updated 1 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")

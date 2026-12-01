@@ -93,7 +93,7 @@ def index_text(shown: Sequence[Shown]) -> str:
         f'<li><h2><a href="{e(s.topic.path)}">{e(s.topic.title)}</a></h2><p class="topic-q">{e(s.topic.question)}</p>'
         f'<p>{e(s.topic.description)}</p><p class="meta">{e(_status_line(s))}</p></li>' for s in shown)
     return ("<h1>Topics</h1>"
-            f'<p class="lede">Briefings on what councils across the UK keep returning to. {e(ABOUT)}</p>'
+            f'<p class="wts-lede">Briefings on what councils across the UK keep returning to. {e(ABOUT)}</p>'
             '<p class="small">Each briefing asks the same neutral question every week, of every council the site '
             "reads, and its evidence is balanced across councils run by different parties. "
             '<a href="/methodology#ai-briefings">How the briefings are checked</a>. For anything else, '
@@ -151,9 +151,9 @@ def topic_text(s: Shown, base: str) -> str:
     written yet; then its earlier versions."""
     t = s.topic
     head = (f'<p class="meta"><a href="/topics">Topics</a></p><h1>{e(t.title)}</h1>'
-            f'<p class="lede topic-q">{e(t.question)}</p>')
+            f'<p class="wts-lede topic-q">{e(t.question)}</p>')
     if s.instead:
-        return head + f'<p class="notice">{e(s.instead)}</p>' + _earlier(s)
+        return head + f'<p class="wts-note">{e(s.instead)}</p>' + _earlier(s)
     if not s.written:
         return (head + f"<p>{e(ABOUT)}</p><p>This topic’s first briefing has not been written yet. It is written with "
                 "the next weekly run.</p>")
@@ -165,7 +165,7 @@ def topic_text(s: Shown, base: str) -> str:
             + f'<p class="topic-about">{e(ABOUT)} This one was prepared on {e(long_date(s.prepared))}, from '
               f"{e(records_words(view))}.</p>"
             + f'<article class="briefing briefing--checked wts-cloth--councils" aria-label="The briefing, prepared '
-              f'{e(long_date(s.prepared))}"><div class="result-grid" id="topic-grid"><div class="result-main">'
+              f'{e(long_date(s.prepared))}"><div class="wts-briefing" id="topic-grid"><div class="wts-briefing__main">'
               '<p class="ai-label">Briefing written by AI</p>'
             + checked.check_strip(answer)
             + f'<div class="briefing-text" id="topic-text">{checked.briefing_text(answer.get("segments") or [], sources)}'

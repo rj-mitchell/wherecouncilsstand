@@ -18,6 +18,7 @@ export const SAID = {
     ` (quotation not found word for word in the minutes cited for it${n ? `, source ${n}` : ""})`,
   nosource: " (no source)",
   invalid: " (its citation did not match the minutes and was removed)",
+  loaded: " (flagged as a judgemental word)",
 };
 
 /** While the checks' results run up in the wait: quotations after ``upTo`` are not shown as found yet, and those of
@@ -99,7 +100,25 @@ function quoteNode(q: QuoteAt, seg: Segment, i: number, inner: ReactNode[], ctx:
   );
 }
 
-/** One piece of a segment's text, with its quotations and bold, as nodes. */
+type Run = { t: string; quote: number; bold: boolean; loaded: number };
+
+/** Runs of text as nodes, each judgemental word in the AI's own voice flagged in place, never changed (the family's
+ * wts-loaded, kit 2.5.0): underlined, and said in words to a screen reader. */
+function flaggedNodes(runs: Run[], ctx: Ctx): ReactNode[] {
+  const out: ReactNode[] = [];
+  for (let k = 0; k < runs.length;) {
+    const l = runs[k].loaded;
+    let j = k;
+    while (j < runs.length && runs[j].loaded === l) j++;
+    const inner = runs.slice(k, j).map((r) => (r.bold ? <strong key={`b${ctx.key++}`}>{r.t}</strong> : r.t));
+    if (l < 0) out.push(...inner);
+    else out.push(<span key={`l${ctx.key++}`} className="wts-loaded">{inner}<span className="wts-vh">{SAID.loaded}</span></span>);
+    k = j;
+  }
+  return out;
+}
+
+/** One piece of a segment's text, with its quotations, bold and flagged words, as nodes. */
 function pieceNodes(seg: Segment, i: number, start: number, end: number, quotes: QuoteAt[], ctx: Ctx): ReactNode[] {
   const text = seg.text.slice(start, end);
   const drop = new Set<number>();
@@ -110,29 +129,31 @@ function pieceNodes(seg: Segment, i: number, start: number, end: number, quotes:
   }
   const local = (a: number, b: number): [number, number] => [Math.max(a, start) - start, Math.min(b, end) - start];
   const qs = quotes.filter((q) => q.start < end && start < q.end).map((q) => ({ ...q, range: local(q.start, q.end) }));
+  const loaded = ((seg.loaded || []) as { start: number; end: number }[])
+    .filter((m) => m.start < end && start < m.end).map((m) => local(m.start, m.end));
   const cuts = new Set([0, text.length]);
-  for (const [a, b] of [...bold, ...qs.map((q) => q.range)]) {
+  for (const [a, b] of [...bold, ...qs.map((q) => q.range), ...loaded]) {
     cuts.add(Math.max(0, a));
     cuts.add(Math.min(text.length, b));
   }
   const at = [...cuts].sort((x, y) => x - y);
-  const runs: { t: string; quote: number; bold: boolean }[] = [];
+  const runs: Run[] = [];
   for (let k = 0; k + 1 < at.length; k++) {
     const a = at[k], b = at[k + 1];
     let t = "";
     for (let x = a; x < b; x++) if (!drop.has(x)) t += text[x];
     if (!t) continue;
     const q = qs.findIndex((r) => r.range[0] <= a && b <= r.range[1]);
-    runs.push({ t, quote: q, bold: bold.some(([s, e]) => s <= a && b <= e) });
+    runs.push({ t, quote: q, bold: bold.some(([s, e]) => s <= a && b <= e),
+      loaded: loaded.findIndex(([s, e]) => s <= a && b <= e) });
   }
   const out: ReactNode[] = [];
   for (let k = 0; k < runs.length;) {
     const q = runs[k].quote;
     let j = k;
     while (j < runs.length && runs[j].quote === q) j++;
-    const inner = runs.slice(k, j).map((r) => (r.bold ? <strong key={`b${ctx.key++}`}>{r.t}</strong> : r.t));
-    if (q < 0) out.push(...inner);
-    else out.push(quoteNode(qs[q], seg, i, inner, ctx));
+    if (q < 0) out.push(...flaggedNodes(runs.slice(k, j), ctx));
+    else out.push(quoteNode(qs[q], seg, i, runs.slice(k, j).map((r) => (r.bold ? <strong key={`b${ctx.key++}`}>{r.t}</strong> : r.t)), ctx));
     k = j;
   }
   return out;

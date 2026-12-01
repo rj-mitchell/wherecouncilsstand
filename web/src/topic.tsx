@@ -49,9 +49,11 @@ export function TopicRecord({ data, grid, text, svg }: {
   const sheetChip = useRef<HTMLElement | null>(null);
   const panel = wide && cited.length > 0;
 
-  // the grid takes the record's column only while there is a record beside it
+  // the grid takes the record's column only while there is a record beside it (the kit's wts-briefing leaves a hidden
+  // side column out)
   useLayoutEffect(() => {
-    grid.classList.toggle("has-record", panel);
+    const side = grid.querySelector<HTMLElement>(":scope > .wts-briefing__side");
+    if (side) side.hidden = !panel;
   }, [grid, panel]);
 
   const line = useCallback((chip: HTMLElement | null) => drawConnector(svg, grid, text, chip), [svg, grid, text]);
@@ -176,7 +178,7 @@ export function start() {
   const grid = document.getElementById("topic-grid");
   const text = document.getElementById("topic-text");
   const raw = document.getElementById("topic-data")?.textContent;
-  if (!grid || !text || !raw || grid.querySelector(":scope > .record-col")) return;
+  if (!grid || !text || !raw || grid.querySelector(":scope > .wts-briefing__side")) return;
   let data: Data;
   try {
     data = JSON.parse(raw) as Data;
@@ -184,7 +186,7 @@ export function start() {
     return;
   }
   const aside = document.createElement("aside");
-  aside.className = "record-col";
+  aside.className = "wts-briefing__side";
   aside.setAttribute("aria-label", "The record beside the briefing");
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");

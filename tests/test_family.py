@@ -105,13 +105,16 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     family's six in the family's order (the charity's family/GLOSSARY.md, "Header links" and "Footer links")."""
     partials = FAMILY.parents[1] / "partials"
     header = (partials / "header.html").read_text(encoding="utf-8")
-    assert '<header class="masthead wts-masthead">' in header and 'class="wrap wts-masthead__inner"' in header
+    assert '<header class="masthead wts-masthead">' in header and 'class="wts-wrap wts-masthead__inner"' in header
     assert 'class="phase-banner wts-phase"' in header and '<strong class="wts-phase__tag">Alpha</strong>' in header
     nav = re.search(r'<nav class="site-nav wts-nav" aria-label="Main">(.*?)</nav>', header, re.S).group(1)
     assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', nav) == [
         ("/", "Ask"), ("/topics", "Topics"), ("/councils", "Councils"), ("/about", "About")]
+    # the footer's links are the kit's footer.html (kit 2.5.0; decision 46), included under the shelf
     footer = (partials / "footer.html").read_text(encoding="utf-8")
-    links = re.search(r'<nav class="footer-nav"[^>]*>(.*?)</nav>', footer, re.S).group(1)
+    assert re.search(r"<!--#include family/shelf-->\s*<!--#include family/footer-->", footer)
+    links = re.search(r'<nav aria-label="About this site">(.*?)</nav>',
+                      (FAMILY / "footer.html").read_text(encoding="utf-8"), re.S).group(1)
     assert [name for _, name in re.findall(r'<a href="([^"]+)">([^<]+)</a>', links)] == [
         "About", "Methodology", "Corrections", "Accessibility", "Privacy", "Source code"]
     assert '<a href="/methodology">Methodology</a>' in links
@@ -119,5 +122,8 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     kit = (FAMILY / "family.css").read_text(encoding="utf-8")
     assert all(rule in kit for rule in (".wts-masthead__inner {", ".wts-nav {", ".wts-phase {"))
     css = (FAMILY.parents[1] / "src" / "styles.css").read_text(encoding="utf-8")
-    assert "--wts-band: var(--binding);" in css
+    # the band, the links and the focus ring take the cloth from the kit's class on <body> (kit 2.5.0; decision 46)
+    assert not re.search(r"--wts-(band|focus|link|gutter|shelf-width):", css)
+    for page in sorted((FAMILY.parents[1]).glob("*.html")):
+        assert '<body class="wts-base wts-headings wts-cloth--councils">' in page.read_text(encoding="utf-8"), page.name
     assert not re.search(r"^\.(masthead-inner|masthead-brand|home-link|wordmark|phase-banner|phase-tag)\b", css, re.M)
