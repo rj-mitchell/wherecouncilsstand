@@ -1,4 +1,4 @@
-/** Report a problem, ask for something to be taken down, or add a statement in your own words (docs/DECISIONS.md, 9
+/** Report a problem, ask for a private person’s details to be removed, or add a statement in your own words (docs/DECISIONS.md, 9
  * and 22): components/ReportForm.tsx. */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

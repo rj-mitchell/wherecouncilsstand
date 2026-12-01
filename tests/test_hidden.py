@@ -64,7 +64,7 @@ def test_the_corrections_log_starts_empty_and_says_so(site):
     assert c.get("/api/corrections").json() == {"corrections": []}
     page = c.get("/corrections")
     assert page.status_code == 200 and "<h2 id=\"log\">Corrections log</h2>" in page.text
-    assert "Nothing has been corrected or withdrawn so far." in page.text
+    assert "None so far." in page.text
     assert "can't be shown just now" not in page.text       # the line the page keeps for when the log can't be read
     assert 'name="kind"' not in page.text and '<div id="report"></div>' in page.text    # the form is still the app's
 

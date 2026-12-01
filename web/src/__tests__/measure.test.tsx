@@ -61,12 +61,12 @@ describe("a report sent", () => {
     (window as { wtsMeasure?: unknown }).wtsMeasure = { conversion };
     expect((await send(false)).textContent).toContain("couldn’t be sent");
     expect(conversion).not.toHaveBeenCalled();
-    expect((await send(true)).textContent).toContain("reference 7");
+    expect((await send(true)).textContent).toContain("Thank you. We have your report. Its reference is 7.");
     expect(conversion).toHaveBeenCalledTimes(1);
     expect(conversion).toHaveBeenCalledWith("report_sent");
   });
 
   it("is sent as before while measurement is off (no measure.js on the page)", async () => {
-    expect((await send(true)).textContent).toContain("reference 7");
+    expect((await send(true)).textContent).toContain("Thank you. We have your report. Its reference is 7.");
   });
 });

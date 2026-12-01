@@ -1,12 +1,15 @@
 /** The report form, and the form for a statement in your own words (docs/DECISIONS.md, 9 and 22). The routes are the
- * impartiality policy's (section 7.1), named as on every Where They Stand site; the option values are what the service
- * stores, and links such as ?kind=takedown rely on them. */
+ * impartiality policy's (section 7.1), and the choices, the button and the thank-you are worded as the family glossary
+ * gives them for every Where They Stand site. The option values are what the service stores: a request to remove a
+ * private person's details is stored as "takedown", and links ask for it as ?kind=remove (?kind=takedown still works). */
 import { useState, type FormEvent } from "react";
 import { sendReport, sendStatement } from "../api";
 
 const MAX_WORDS = 150;
 const KINDS = ["error", "unfair", "statement", "takedown", "other"];
 const TIMES = "We reply within 5 working days, and decide within 20 working days.";
+const FIRST =
+  "Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private person’s details come first.";
 
 const HINT: Record<string, string> = {
   error:
@@ -15,12 +18,12 @@ const HINT: Record<string, string> = {
     "The record is right, but the site’s own words, labels or groupings are unfair: a loaded word, a connection without published evidence, or a grouping that suggests something the minutes don’t show.",
   statement:
     "For a councillor, a council or someone acting for them: a short statement, shown beside the item, when the record is right but you see it differently.",
-  takedown: "For someone named on the site who isn’t a councillor, and wants something removed. Dealt with first.",
+  takedown: "For someone named on the site who isn’t a councillor, and wants their details removed. These requests come first.",
   other: "Anything else about the site, such as something hard to use.",
 };
 
 const QUESTION: Record<string, string> = {
-  error: "What is wrong?",
+  error: "What is the error?",
   unfair: "What’s unfair, and why?",
   takedown: "What would you like removed, and why?",
   other: "What’s the problem?",
@@ -66,7 +69,7 @@ function StatementFields({ page, setPage }: { page: string; setPage: (p: string)
   if (sent !== null)
     return (
       <p className="notice info" role="status">
-        Thank you. Your statement has been received (reference {sent}). We’ll write to you at the address you gave to
+        Thank you. We have your statement. Its reference is {sent}. We’ll write to you at the address you gave to
         confirm it’s you, then publish it as you wrote it or tell you why not. {TIMES}
       </p>
     );
@@ -132,7 +135,7 @@ function StatementFields({ page, setPage }: { page: string; setPage: (p: string)
       <p className="small">{TIMES}</p>
       <p>
         <button className="button" type="submit" disabled={busy || !ready}>
-          Send the statement
+          Send statement
         </button>
       </p>
     </form>
@@ -141,7 +144,7 @@ function StatementFields({ page, setPage }: { page: string; setPage: (p: string)
 
 export function ReportForm({ search }: { search: string }) {
   const params = new URLSearchParams(search);
-  const asked = params.get("kind") || "error";
+  const asked = (params.get("kind") || "error").replace(/^remove$/, "takedown");
   const [kind, setKind] = useState(KINDS.includes(asked) ? asked : "error");
   const [page, setPage] = useState(params.get("page") || "");
   const [message, setMessage] = useState("");
@@ -168,18 +171,18 @@ export function ReportForm({ search }: { search: string }) {
   if (sent !== null)
     return (
       <p className="notice info" role="status">
-        Thank you. Your report has been received (reference {sent}). Takedown requests are dealt with first. {TIMES}
+        Thank you. We have your report. Its reference is {sent}. {TIMES} {FIRST}
       </p>
     );
   const choose = (
     <div className="field">
-      <label htmlFor="kind">What is it about?</label>
+      <label htmlFor="kind">What is wrong?</label>
       {/* the options kept short enough to show whole in the closed box on a phone; the detail is in the hint */}
       <select id="kind" value={kind} onChange={(e) => setKind(e.target.value)} aria-describedby="kind-hint">
-        <option value="error">Something is wrong</option>
-        <option value="unfair">You’ve been characterised unfairly</option>
-        <option value="statement">Add a statement in your own words</option>
-        <option value="takedown">A takedown request</option>
+        <option value="error">An error</option>
+        <option value="unfair">An unfair description</option>
+        <option value="statement">A statement in your own words</option>
+        <option value="takedown">Remove a private person’s details</option>
         <option value="other">Something else</option>
       </select>
       <span className="muted" id="kind-hint">
@@ -215,7 +218,7 @@ export function ReportForm({ search }: { search: string }) {
       {error && <p className="notice">The report couldn’t be sent: {error}</p>}
       <p>
         <button className="button" type="submit" disabled={busy || message.trim().length < 5}>
-          Send the report
+          Send report
         </button>
       </p>
     </form>

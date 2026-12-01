@@ -406,9 +406,9 @@ logs app` says "no price for the-new-model".
 
 ### Reports and the corrections log
 
-Reports come in through the site's form on four routes (decision 22): `error` ("Something is wrong"), `unfair`
-("You've been characterised unfairly"), `takedown` (from someone who isn't a councillor: deal with these first) and
-`other`. Reply within 5 working days and decide within 20, and log the decision and its reasons for the trustees.
+Reports come in through the site's form on four routes (decisions 22 and 45): `error` ("An error"), `unfair`
+("An unfair description"), `takedown` ("Remove a private person's details", from someone who isn't a councillor: deal
+with these first) and `other` ("Something else"). Reply within 5 working days and decide within 20, and log the decision and its reasons for the trustees.
 
 ```bash
 docker compose run --rm -T app councils reports list           # open reports, takedown requests first (--all for every one)

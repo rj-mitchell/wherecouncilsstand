@@ -64,26 +64,29 @@ describe("ReportForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("offers the policy's three routes by their family names, and keeps the takedown request", () => {
+  it("offers the family glossary's five choices, by its legend, and stores them under the service's own names", () => {
     render(<ReportForm search="" />);
-    const options = [...(screen.getByLabelText("What is it about?") as HTMLSelectElement).options];
+    const options = [...(screen.getByLabelText("What is wrong?") as HTMLSelectElement).options];
     expect(options.map((o) => [o.value, o.textContent])).toEqual([
-      ["error", "Something is wrong"],
-      ["unfair", "You’ve been characterised unfairly"],
-      ["statement", "Add a statement in your own words"],
-      ["takedown", "A takedown request"],
+      ["error", "An error"],
+      ["unfair", "An unfair description"],
+      ["statement", "A statement in your own words"],
+      ["takedown", "Remove a private person’s details"],
       ["other", "Something else"],
     ]);
   });
 
-  it("preselects the route named in ?kind=, as links such as ?kind=takedown expect", () => {
+  it("preselects the route named in ?kind=, as links such as ?kind=remove expect (and ?kind=takedown, its older spelling)", () => {
     for (const kind of ["takedown", "unfair", "error", "other"]) {
       const { unmount } = render(<ReportForm search={`?kind=${kind}`} />);
-      expect((screen.getByLabelText("What is it about?") as HTMLSelectElement).value).toBe(kind);
+      expect((screen.getByLabelText("What is wrong?") as HTMLSelectElement).value).toBe(kind);
       unmount();
     }
+    const { unmount } = render(<ReportForm search="?kind=remove" />);
+    expect((screen.getByLabelText("What is wrong?") as HTMLSelectElement).value).toBe("takedown");
+    unmount();
     render(<ReportForm search="?kind=nonsense" />);
-    expect((screen.getByLabelText("What is it about?") as HTMLSelectElement).value).toBe("error");
+    expect((screen.getByLabelText("What is wrong?") as HTMLSelectElement).value).toBe("error");
   });
 
   it("shows the statement form for ?kind=statement, counts words and refuses more than 150", () => {
@@ -94,7 +97,7 @@ describe("ReportForm", () => {
     fireEvent.change(screen.getByLabelText("Your name, as it should be shown"), { target: { value: "A Councillor" } });
     fireEvent.change(screen.getByLabelText("Your role"), { target: { value: "Councillor" } });
     fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.gov.uk" } });
-    const send = screen.getByRole("button", { name: "Send the statement" }) as HTMLButtonElement;
+    const send = screen.getByRole("button", { name: "Send statement" }) as HTMLButtonElement;
     const text = screen.getByLabelText("Your statement");
     fireEvent.change(text, { target: { value: Array(150).fill("word").join(" ") } });
     expect(screen.getByText("150 of 150 words")).not.toBeNull();
@@ -118,7 +121,7 @@ describe("ReportForm", () => {
     fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.gov.uk" } });
     fireEvent.click(screen.getByLabelText(/I’m the councillor or council this is about/));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Send the statement" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send statement" }));
     });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/statements");
@@ -126,7 +129,7 @@ describe("ReportForm", () => {
       page: "/councils/E08000038", name: "A Councillor", role: "Councillor", text: "My view.", link: "",
       email: "a@b.gov.uk", acting: true,
     });
-    expect(screen.getByRole("status").textContent).toContain("reference 12");
+    expect(screen.getByRole("status").textContent).toContain("Thank you. We have your statement. Its reference is 12.");
     expect(screen.getByRole("status").textContent).toContain(
       "We reply within 5 working days, and decide within 20 working days.",
     );

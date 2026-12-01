@@ -23,7 +23,7 @@ Association, Civica or Northgate.
   data is brought up to date every night.
 - Reads attendance with each member's party on the date, named votes and declarations of interest from the minutes.
   Names of people who aren't councillors are removed before anything is indexed or shown.
-- Answers questions with streamed briefings written by an AI model from the minutes found, with every citation and
+- Answers questions with streamed briefings written by AI from the minutes found, with every citation and
   quotation checked against the source. Evidence is drawn in turn from councils under each party's control.
 - Gives every council, strategic authority and named vote its own page, readable without JavaScript.
 - Offers a corrections route, a right of reply for councillors and councils, and a public corrections log.
