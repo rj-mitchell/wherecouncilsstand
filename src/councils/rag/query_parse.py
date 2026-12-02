@@ -416,6 +416,9 @@ def parse_model(settings) -> str:
     return settings.answer.get("query_parse_model") or settings.answer.get("model", "claude-sonnet-5-5")
 
 
+_DECISIONS = re.compile(r"\bdecisions?\b", re.I)
+
+
 def parse_with_model(model: ModelClient, settings, question: str,
                      today: date | None = None) -> tuple[QueryPlan, Usage]:
     """The question read by the model into this site's filters, and what the reading cost."""
@@ -435,6 +438,19 @@ def parse_with_model(model: ModelClient, settings, question: str,
             unresolved.append(name)
         elif gss not in codes:
             codes.append(gss)
+    # a strategic authority the question names, where the model left it out: the confirming run of December 2026
+    # read "How did London Assembly members vote on the Mayor's budget" with no council again, as the audit had, and
+    # searched every council's budget. An authority is named by its own name, initials or alias, so the rules
+    # read it for certain. Its area's name alone ("Greater Manchester councils") and a council's name ("followed
+    # Birmingham's example") are left to the model.
+    for gss, words in councils_in(question) + councils_written_small(question):
+        c = councils()[gss]
+        if gss not in codes and c.is_authority and _key(words) != _key(c.short_name):
+            codes.append(gss)
+    # the mayor's published decisions only where the question asks for decisions: the audit and the confirming run
+    # both read "What has the West Yorkshire mayor decided about mass transit?" as them, against the instructions,
+    # and found nothing, as most of what a mayor decides is in the authority's meetings
+    kinds = [k for k in p.kinds if k != "mayor" or _DECISIONS.search(question)]
     regions = [r for r in dict.fromkeys(region_code(n) for n in p.regions) if r]
     date_to = _iso(p.date_to)
     plan = QueryPlan(
@@ -442,7 +458,7 @@ def parse_with_model(model: ModelClient, settings, question: str,
         filters=Filters(date_from=_iso(p.date_from), date_to=None if date_to and date_to >= today else date_to,
                         councils=codes, nations=list(p.nations), regions=[] if codes else regions,
                         council_types=list(p.council_types),
-                        kinds=list(p.kinds), control=list(p.control), parties=list(p.parties)),
+                        kinds=kinds, control=list(p.control), parties=list(p.parties)),
         wants_votes=p.wants_votes, interpretation=p.interpretation, parser="model", group_by=p.group_by,
         unresolved_councils=unresolved, out_of_scope=not p.in_scope)
     return plan, usage

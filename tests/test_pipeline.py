@@ -516,6 +516,34 @@ def test_the_model_reading_is_resolved_to_councils_and_regions(settings):
     assert plan.filters.councils == ["E08000035"] and plan.filters.regions == []
 
 
+def test_an_authority_the_question_names_is_kept_and_the_mayors_decisions_only_when_asked_for(settings):
+    """The confirming run of December 2026: the model read "London Assembly members" with no council, and "What has
+    the West Yorkshire mayor decided" as the mayor's published decisions, against its instructions, as the audit had;
+    both searched the wrong records. A strategic authority named by its own name, initials or alias is kept, and
+    "mayor" as a kind of meeting only where the question asks for decisions."""
+    from wts_core.ports import Usage
+
+    from councils.rag.query_parse import ParsedQuery, parse_with_model
+
+    def read(question, **given):
+        fields = {"search_text": "x", "date_from": None, "date_to": None, "councils": [], "control": [],
+                  "parties": [], "nations": [], "council_types": [], "kinds": [], "group_by": "control",
+                  "wants_votes": False, "interpretation": "x"} | given
+        model = NS(structured=lambda request, schema: (ParsedQuery(**fields), Usage()))
+        return parse_with_model(model, settings, question, TODAY)[0].filters
+
+    gla, wyca, gmca = "E12000007", "E47000003", "E47000001"
+    assert read("How did London Assembly members vote on the Mayor's budget in February 2026?").councils == [gla]
+    assert read("What has GMCA decided about buses?").councils == [gmca]
+    f = read("What has the West Yorkshire mayor decided about mass transit?", councils=["West Yorkshire Combined "
+                                                                                       "Authority"], kinds=["mayor"])
+    assert f.councils == [wyca] and f.kinds == []
+    assert read("What decisions has the West Yorkshire mayor published on buses?", kinds=["mayor"]).kinds == ["mayor"]
+    # the area's name alone, and a council's, are left to the model
+    assert read("What have Greater Manchester councils said about buses?").councils == []
+    assert read("Which councils have followed Birmingham's example on bin strikes?").councils == []
+
+
 def test_the_built_in_rules_read_regions():
     plan = parse_offline("What have councils in the North East said about child poverty?", TODAY)
     assert plan.filters.regions == ["E12000001"] and plan.filters.nations == []
