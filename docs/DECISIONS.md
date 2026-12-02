@@ -927,3 +927,57 @@ this site's copy):
   summary (AI)", "Detailed briefing (AI, longer)" and "Sources only (no AI)"; the menu has no groups.
 
 `tests/test_pages.py` (`test_the_pages_follow_the_owners_decisions_of_2_december`) checks the words.
+
+## 48. The privacy notices after the owner's privacy audit
+
+The privacy notices after the owner's privacy audit (the owner, 2 December 2026). The owner had the family's privacy
+notices audited, against the law, the providers' own terms and the code, and asked for the changes to be made now.
+Both notices change (`web/privacy.html`, and `web/privacy-measurement.html`, the draft for when measurement is on);
+they are written only from those files (the server serves the built page, and the draft in its place when
+measurement is on), and they still say "Last updated 2 December 2026".
+
+- **Your rights**: a copy, correction, deletion, and restriction of use, with the email address; the right to object
+  to what rests on legitimate interests in a paragraph of its own (UK GDPR Article 21(4)). The draft adds that
+  consent to measurement can be withdrawn at any time, without affecting measurement made before. The sentence about
+  needing a reader's help to find what is held stays; the separate "Contact:" line goes, as the address is now in
+  this section.
+- **Complaints** (new, after "Your rights"): to us first (we acknowledge within 30 days, keep the person told and
+  tell them the outcome, as the Data Protection Act 2018 now requires), then to the Information Commission (the
+  ICO), which replaces the old link to the "Information Commissioner's Office" so the regulator is named once.
+- **Outside the UK** (new, before "Legal basis"): Cloudflare and Anthropic are in the United States; Cloudflare's
+  certification under the UK Extension to the Data Privacy Framework and its data processing addendum; Anthropic's
+  data processing addendum, with the EU standard contractual clauses and the UK Addendum (Anthropic is not certified
+  under the framework, and the notice does not say it is); Backblaze's off-site copies in Amsterdam; email kept by
+  Google; and that a copy of the safeguards can be asked for.
+- **Visitors**: the server is rented from Hostkey, in a London data centre; requests still aren't logged (uvicorn's
+  access log is off: these are the server logs decision 47 says the site keeps none of), and errors are logged in logs
+  capped in size and overwritten as new entries come in (Docker keeps at most 3 × 10 MB per container,
+  `deploy/docker-compose.yml`; the server's journal is capped at 500 MB); email to admin@ goes through Cloudflare's
+  email routing to the charity's Gmail account; each nightly backup is also kept off site by Backblaze, in Amsterdam,
+  for up to two months; Anthropic's privacy policy is linked where Anthropic is named, as on Where MPs Stand and Where
+  Countries Stand.
+- **Where the minutes come from**: the councils' own websites and the systems they publish minutes on, Modern.gov,
+  CMIS and CoINS (the readers in `src/councils/sources/`), and Open Council Data's lists for a party the record
+  doesn't give (decision 37).
+- **Removing a missed name**: once put on the suppression list it is removed at once from everything the site shows,
+  saved briefings included, from search when the index is next rebuilt, and from backups within two months; the
+  site's own copy of the minutes keeps it, as the council's record does, but never shows it or gives it to the model.
+- **Legal basis for publishing** (in "Legal basis", replacing "processed in the public interest"): legitimate
+  interests, the public interest in seeing what councils and councillors do; councillors' parties, votes and what
+  they said in public meetings can reveal political opinions, a special category, and the condition is that they
+  made them public themselves (UK GDPR Article 9(2)(e)); other people's names are removed before anything is
+  indexed, shown or sent to the model, and one that is missed is shown, until it is removed, only as part of the
+  council's own published record, under the exemption for journalism and research (Data Protection Act 2018,
+  Schedule 2, paragraph 26).
+
+**The code changed so that the notice is true of saved briefings.** Before, a name put on the suppression list was
+left out of every briefing as it was shown, but the state database still held it: in the stored copies of saved
+and cached briefings, in a saved briefing's question and plan, and in the record of briefings. Now
+`councils suppress add` also rewrites them (`scrub.stored_briefings`): each saved and cached briefing as it would be
+shown, and its question and plan (with the suppression list only, for the councils it was written from: the
+automatic rules are for minutes, not a reader's words), in the package's tables and the site's old ones while they
+are kept; and it reminds the owner to run `councils index`. Only rows that change are written. It is the one place
+the site writes the package's tables (`state.py`).
+
+`tests/test_pages.py` (`test_the_privacy_notices_after_the_owners_privacy_audit`) checks the notices' words, and
+`tests/test_scrub.py` (`test_adding_a_name_rewrites_the_stored_copies_of_saved_and_cached_briefings`) the rewrite.
