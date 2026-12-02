@@ -385,7 +385,7 @@ def test_the_pages_use_the_family_glossarys_words():
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
     assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
-    assert "Last updated 1 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
+    assert "Last updated 2 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
     assert "There is no page at this address. It may have been mistyped, or the page may have moved.</p>" in lost
@@ -393,6 +393,32 @@ def test_the_pages_use_the_family_glossarys_words():
     for name in ("about", "accessibility", "corrections", "methodology", "named", "press", "privacy",
                  "privacy-measurement", "status", "terms", "404", "index"):
         assert not re.search(r"takedown|an AI model|a draft\b|new service", read(f"{name}.html")), name
+
+
+def test_the_pages_follow_the_owners_decisions_of_2_december(site):
+    """Decision 47: the owner's decisions of 2 December 2026, rows of the family glossary ("Home page title",
+    "The press page", "Impartiality", "Liability, in the Terms", "The legal basis, on the privacy page"; the charity's
+    family/GLOSSARY.md), in the built pages and in what the server sends."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    home_title = "Where Councils Stand: what councils have discussed and decided"
+    assert f"<title>{home_title}</title>" in read("index.html")
+    home = site.get("/").text
+    assert f"<title>{home_title}</title>" in home and f'<meta property="og:title" content="{home_title}" />' in home
+    press = read("press.html")
+    assert "<title>Press | Where Councils Stand</title>" in press and "<h1>Press</h1>" in press
+    assert '<a href="/press">Press</a>' in read("about.html") and "Press and" not in press
+    about = read("about.html")
+    assert '<span id="fair"></span>\n        <h2 id="impartiality">Impartiality</h2>' in about   # old links still land
+    assert "Fair to every party" not in about and 'href="/about#impartiality">Impartiality</a>' in read("partials/why.html")
+    assert ("To the extent the law allows, Where They Stand is not liable for any loss arising from use of, or reliance "
+            "on, the site or its briefings.") in read("terms.html")
+    for name in ("privacy.html", "privacy-measurement.html"):
+        notice = read(name)
+        assert "<h2>Legal basis</h2>" in notice and "on the basis of legitimate interests" in notice, name
+        assert notice.index("<h2>Legal basis</h2>") < notice.index("<h2>Your rights</h2>"), name
+        assert "Last updated 2 December 2026" in notice, name
+    assert "its legal basis is your consent" not in read("privacy.html")      # it measures nothing today
+    assert read("privacy-measurement.html").count("legal basis is your consent") == 2
 
 
 def test_the_privacy_notice_says_what_is_kept_in_the_sentences_the_owner_accepted():

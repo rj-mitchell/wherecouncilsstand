@@ -848,7 +848,7 @@ choices in decision 22, and the form's labels in decisions 9 and 22.
 
 Left as they were, for the owner: the home page's title, who is "not liable" in the Terms, "Fair to every party" as
 the About page's heading for impartiality, and the link to the charity's page at `wheretheystand.uk/right-of-reply`,
-which changes when that page is renamed.
+which changes when that page is renamed. (The first three were settled on 2 December 2026: decision 47.)
 
 `tests/test_pages.py` (`test_the_pages_use_the_family_glossarys_words`) and `web/src/__tests__/statements.test.tsx`
 check the words.
@@ -897,3 +897,33 @@ box; `scripts/a11y.mjs` checks the pages with axe, light and dark, at 1280px and
   back off the council's list of votes goes, and lists with a class (the footer's links, the shelf, the questions to
   try, the topics and latest votes, the party and seat lists) close up by 0.35em an item; a briefing's "How it was
   checked" link and the record's links are at least 24px tall.
+
+## 47. The owner's decisions of 2 December 2026
+
+Decided by the owner on 2 December 2026 for every Where They Stand site, as rows of the family glossary (the
+charity's `family/GLOSSARY.md`), and taken here with family kit 2.5.2 (synced; only the kit's version line changes in
+this site's copy):
+
+- **Home page title** ("Home page title"): "Where Councils Stand: what councils have discussed and decided", in the
+  home page's `<title>` (`web/index.html`) and in the title and `og:title` the server writes for it (`HOME_TITLE` in
+  `api/app.py`). Every other page keeps "Page | Where Councils Stand", and the site's name in its structured data
+  stays the bare name.
+- **Liability** ("Liability, in the Terms"): "To the extent the law allows, Where They Stand is not liable for any
+  loss arising from use of, or reliance on, the site or its briefings.", the same on every site, since a site is not
+  a legal person. The Terms say "Last updated 2 December 2026".
+- **Impartiality** ("Impartiality"): the About page's section on how the site stays fair to every party is headed
+  "Impartiality", at `/about#impartiality`; an empty element keeps the old `#fair` working, and the link to it in
+  "What the model is given" (on About and Methodology) is now "Impartiality". The About page's description still
+  says, in prose, "how it stays fair to every party".
+- **The press page** ("The press page"): "Press" as its link, title and heading (it was "Press and contact").
+- **The legal basis** ("The legal basis, on the privacy page"): the privacy page has a "Legal basis" section, before
+  "Your rights": legitimate interests, for what the site keeps to run itself (saved briefings and their notes, the
+  daily code made from an IP address, reports and statements and the email addresses sent with them, and backups).
+  The site keeps no server logs, so none are named. The notice for when measurement is on has the same section,
+  which points to its measurement section for the consent that section already gives as measurement's basis. Both
+  say "Last updated 2 December 2026".
+- **Already so**: the About page opens with one paragraph (`wts-lede`) before its first section; the mark in the
+  header is a link to the home page beside the name; the kinds of briefing beside the question box are "Executive
+  summary (AI)", "Detailed briefing (AI, longer)" and "Sources only (no AI)"; the menu has no groups.
+
+`tests/test_pages.py` (`test_the_pages_follow_the_owners_decisions_of_2_december`) checks the words.

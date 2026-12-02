@@ -78,6 +78,9 @@ TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", m
 SITEMAP_MAX = 45_000
 # the named votes on the home page, newest first across every council (decision 32)
 LATEST_VOTES = 20
+# the home page's title: the site's name, a colon and what it does (the family's glossary, "Home page title"; the
+# owner, 2 December 2026; decision 47)
+HOME_TITLE = "Where Councils Stand: what councils have discussed and decided"
 # How many visitors the per-minute limiter holds before it forgets the idle ones
 FORGET_IDLE_VISITORS_OVER = 10_000
 
@@ -678,7 +681,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                   "name": "Where Councils Stand", "url": base + "/", "inLanguage": "en-GB",
                   "description": "Sourced briefings on what councils across the UK have discussed, decided and voted "
                                  "on, from their own minutes."}
-            return (200, "Where Councils Stand",
+            return (200, HOME_TITLE,
                     "Sourced briefings on what councils across the UK have discussed, decided and voted on. Every "
                     "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text())
 
