@@ -358,8 +358,11 @@ def test_the_pages_use_the_family_glossarys_words():
     """Decision 45 (1 December 2026): the words every Where They Stand site shares are the family glossary's (the
     charity's family/GLOSSARY.md, as revised that day)."""
     read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
-    header, footer = read("partials/header.html"), read("partials/footer.html")
-    assert '<a class="skip-link" href="#main">Skip to main content</a>' in header
+    header = read("partials/header.html")
+    # the footer is the family kit's footer.html (kit 2.5.0) with the site's licence sentence in its place
+    footer = read("partials/footer.html") + read("public/family/footer.html").replace(
+        "<!-- wts:notices -->", read("partials/notices.html").strip())
+    assert '<a class="wts-skip" href="#main">Skip to main content</a>' in header
     assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
             '<a href="/corrections#report">Report a problem</a>.</span>') in header
     assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
@@ -381,7 +384,7 @@ def test_the_pages_use_the_family_glossarys_words():
     assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
-    assert '<p class="lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
+    assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
     assert "Last updated 1 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
@@ -471,6 +474,17 @@ def test_a_saved_briefing_is_never_listed_by_search_engines(site):
 
 
 def test_the_site_names_its_publisher_as_the_family_does(site):
+    """Kit 2.5.0: every page's head includes the kit's publisher.html, the charity as the site's publisher; the home
+    page's own description is of the same site, under the same id, and names no publisher of its own."""
+    head = (WEB / "partials" / "head.html").read_text(encoding="utf-8")
+    assert "<!--#include family/head-->\n<!--#include family/publisher-->" in head
+    kit = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',
+                               (WEB / "public" / "family" / "publisher.html").read_text(encoding="utf-8")).group(1))
+    org, website = kit["@graph"]
+    assert org == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org", "name": "Where They Stand",
+                   "url": "https://wheretheystand.uk/"}
+    assert website["@id"] == "https://wherecouncilsstand.com/#website" and website["publisher"] == {"@id": org["@id"]}
     data = ld(site.get("/").text)
-    assert data["publisher"] == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
-                                 "name": "Where They Stand", "url": "https://wheretheystand.uk/"}
+    assert data["@id"].endswith("/#website") and "publisher" not in data
+    # nor its own copies of the kit's link-preview tags (the site's name, locale and card size)
+    assert not re.search(r"og:site_name|og:locale|twitter:card", site.get("/").text)

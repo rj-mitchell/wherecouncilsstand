@@ -13,9 +13,9 @@ const meta = { totals: { meetings: 12, named_votes: 3, loaded: 3 }, start: "2018
 
 let asked: Record<string, unknown>[];
 const box = () => document.getElementById("question") as HTMLTextAreaElement;
-const button = () => document.querySelector<HTMLButtonElement>(".composer button[type=submit]")!;
+const button = () => document.querySelector<HTMLButtonElement>(".wts-ask button[type=submit]")!;
 const radio = (name: RegExp) =>
-  [...document.querySelectorAll<HTMLLabelElement>(".answer-kind label")].find((l) => name.test(l.textContent!))!
+  [...document.querySelectorAll<HTMLLabelElement>(".wts-ask__kind label")].find((l) => name.test(l.textContent!))!
     .querySelector("input")!;
 const tick = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
 const type = (text: string) => act(async () => fireEvent.change(box(), { target: { value: text } }));
@@ -54,18 +54,18 @@ afterEach(() => {
 
 describe("the question box", () => {
   it("is one labelled box in a search form, with the three choices as radios in a fieldset with a legend", () => {
-    const form = document.querySelector("form.composer")!;
+    const form = document.querySelector("form.wts-ask")!;
     expect(form.getAttribute("role")).toBe("search");
     expect(form.getAttribute("aria-label")).toBe("Ask a question");
     expect(document.querySelector('label[for="question"]')!.textContent).toBe("Your question");
     expect(box().placeholder).toBe("Ask a question about what councils have discussed or decided");
     expect(box().rows).toBe(2);
-    const set = form.querySelector("fieldset.answer-kind")!;
+    const set = form.querySelector("fieldset.wts-ask__kind")!;
     expect(set.querySelector("legend")!.textContent).toBe("What to show");
     const labels = [...set.querySelectorAll("label")];
     expect(labels.map((l) => l.textContent)).toEqual(["Executive summary (AI)", "Detailed briefing (AI, longer)",
       "Sources only (no AI)"]);
-    expect(labels.map((l) => l.querySelector(".muted")!.textContent)).toEqual(["(AI)", "(AI, longer)", "(no AI)"]);
+    expect(labels.map((l) => l.querySelector(".wts-ask__note")!.textContent)).toEqual(["(AI)", "(AI, longer)", "(no AI)"]);
     const radios = labels.map((l) => l.querySelector<HTMLInputElement>("input[type=radio]")!);
     expect(new Set(radios.map((r) => r.name))).toEqual(new Set(["kind"]));
     expect(radios.map((r) => r.checked)).toEqual([true, false, false]);
@@ -77,7 +77,7 @@ describe("the question box", () => {
   it("sits above the checking panel, with what the record holds and the questions to try after it", () => {
     const order = [...document.querySelectorAll("#app, #proof, #app-rest, #topics, #latest-votes")].map((e) => e.id);
     expect(order).toEqual(["app", "proof", "app-rest", "topics", "latest-votes"]);
-    expect(document.querySelector("#app form.composer")).not.toBeNull();
+    expect(document.querySelector("#app form.wts-ask")).not.toBeNull();
     const rest = document.getElementById("app-rest")!;
     expect(rest.innerHTML).not.toContain("12 meetings.</p><h2>"); // the server's text gave way to the app
     expect(rest.querySelector(".record")!.textContent).toMatch(/^The record holds 12 meetings and 3 named votes from 3 councils/);
@@ -97,13 +97,13 @@ describe("the question box", () => {
 
   it("sends each choice as the controls it replaced did", async () => {
     await type(Q);
-    await act(async () => fireEvent.submit(document.querySelector("form.composer")!));
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
     await tick();
     await act(async () => fireEvent.click(radio(/Detailed briefing/)));
-    await act(async () => fireEvent.submit(document.querySelector("form.composer")!));
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
     await tick();
     await act(async () => fireEvent.click(radio(/Sources only/)));
-    await act(async () => fireEvent.submit(document.querySelector("form.composer")!));
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
     await tick();
     expect(asked).toEqual([
       { question: Q, mode: "summary", sources_only: false },
@@ -136,7 +136,7 @@ describe("the question box", () => {
   it("says “Type a question first.” when asked with nothing typed: under the box, in the status region, and as the box's description", async () => {
     const status = () => document.querySelector('[role="status"]')!.textContent;
     expect(document.getElementById("q-hint")).toBeNull();
-    await act(async () => fireEvent.submit(document.querySelector("form.composer")!));
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
     expect(asked).toEqual([]);
     expect(document.getElementById("q-hint")!.textContent).toBe("Type a question first.");
     expect(box().getAttribute("aria-describedby")).toBe("q-hint");

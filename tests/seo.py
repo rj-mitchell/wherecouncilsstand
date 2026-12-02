@@ -15,7 +15,10 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
    there are and how many are covered, asserted in test_joint_committees.py.
 6. Surrey's two new councils are listed (decision 39, 29 November 2026), so there are 384 councils, not 382, and
    two more not yet read; and a council to be replaced says so, with its successors (``ends``; Guildford's page in
-   these scenarios), as a new one says what it takes over from. Asserted in test_joint_committees.py."""
+   these scenarios), as a new one says what it takes over from. Asserted in test_joint_committees.py.
+7. The family kit 2.5.0 (1 December 2026) writes ``og:site_name``, ``og:locale`` and ``twitter:card`` in every
+   page's head, so the server no longer adds its own; and the charity as publisher is the kit's publisher.html, not
+   the home page's structured data. Asserted in test_pages.py."""
 
 from __future__ import annotations
 
@@ -26,8 +29,8 @@ from typing import Any
 NEW_VOTE_KEYS = {"label", "n", "of", "derived", "heading", "title", "budget", "description", "siblings",
                  "same_meeting", "earlier", "later"}
 JOINT_KEYS = ("joint_committees", "joint_committees_loaded")
-_HEAD = re.compile(r'\s*<(?:title>[^<]*</title|meta name="(?:description|robots)"[^>]*|'
-                   r'meta property="og:(?:title|description)"[^>]*)>|\s*<script type="application/ld\+json">.*?</script>',
+_HEAD = re.compile(r'\s*<(?:title>[^<]*</title|meta name="(?:description|robots|twitter:card)"[^>]*|'
+                   r'meta property="og:(?:title|description|site_name|locale)"[^>]*)>|\s*<script type="application/ld\+json">.*?</script>',
                    re.S)
 _NEW_SECTIONS = re.compile(
     r"<h2>Budget and council tax votes, year by year</h2>.*?(?=<h2>Named votes)"

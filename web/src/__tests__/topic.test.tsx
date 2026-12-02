@@ -53,7 +53,7 @@ function page(wide: boolean) {
     removeEventListener() {},
   }));
   document.body.innerHTML = `<main><div id="app"><article class="briefing briefing--checked wts-cloth--councils">
-    <div class="result-grid" id="topic-grid"><div class="result-main"><div class="briefing-text" id="topic-text">
+    <div class="wts-briefing" id="topic-grid"><div class="wts-briefing__main"><div class="briefing-text" id="topic-text">
     </div></div></div></article><script type="application/json" id="topic-data"></script></div></main>`;
   document.getElementById("topic-text")!.innerHTML = server.slice(server.indexOf('<div class="answer">'),
     server.indexOf('<section class="check-details"'));
@@ -71,8 +71,8 @@ describe("the topic page's script", () => {
     const { start } = await import("../topic");
     await act(async () => start());
     const grid = document.getElementById("topic-grid")!;
-    expect(grid.classList.contains("has-record")).toBe(true);
-    const panel = grid.querySelector("aside.record-col #record-panel")!;
+    expect(grid.querySelector<HTMLElement>("aside.wts-briefing__side")!.hidden).toBe(false);
+    const panel = grid.querySelector("aside.wts-briefing__side #record-panel")!;
     expect(panel.querySelector(".wts-record__title")!.textContent).toBe("The record Source 2, 2 of 2");
     expect(panel.querySelector(".wts-slip__top")!.textContent).toMatch(/^Barnsley Metropolitan Borough Council/);
     expect(grid.querySelector("svg.wts-connector")!.getAttribute("aria-hidden")).toBe("true");
@@ -88,7 +88,7 @@ describe("the topic page's script", () => {
     const { start } = await import("../topic");
     await act(async () => start());
     const grid = document.getElementById("topic-grid")!;
-    expect(grid.classList.contains("has-record")).toBe(false);
+    expect(grid.querySelector<HTMLElement>("aside.wts-briefing__side")!.hidden).toBe(true);
     expect(grid.querySelector("#record-panel")).toBeNull();
     await act(async () => fireEvent.click(document.querySelector<HTMLElement>('.wts-chip[data-source="1"]')!));
     const sheet = document.getElementById("sheet")!;

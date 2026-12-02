@@ -34,7 +34,8 @@ NOTICE = "privacy-measurement"
 CHOICES = "Measurement choices"
 _TAG = re.compile(r"(?:AW|G|GT)-[A-Za-z0-9]+")
 _UNFINISHED = re.compile(r"NNNNNNN|\(draft\b")
-_LICENCE = re.compile(r'(<p class="licence">.*?</p>)', re.S)
+# the footer's notices (the family kit's footer.html, kit 2.5.0): "Measurement choices" is a further line after them
+_LICENCE = re.compile(r'(<p class="wts-foot__notices">.*?</p>)', re.S)
 
 
 def tag(settings: Settings) -> str:
@@ -67,7 +68,8 @@ def script(google_tag: str) -> str:
 
 def choices() -> str:
     """"Measurement choices", which opens the banner again; without the script, a link to the notice's section."""
-    return f'<p class="measure-choices"><a href="{PRIVACY}#measurement" data-wts-measure-open>{CHOICES}</a></p>'
+    return (f'<p class="wts-foot__notices measure-choices"><a href="{PRIVACY}#measurement" data-wts-measure-open>'
+            f"{CHOICES}</a></p>")
 
 
 def page(html: str, google_tag: str) -> str:
@@ -77,5 +79,5 @@ def page(html: str, google_tag: str) -> str:
         html = html.replace("</head>", script(google_tag) + "\n  </head>", 1)
     footer = html.rfind('<footer class="site-footer">')
     if footer >= 0 and "data-wts-measure-open" not in html:
-        html = html[:footer] + _LICENCE.sub(lambda m: m[1] + "\n      " + choices(), html[footer:], count=1)
+        html = html[:footer] + _LICENCE.sub(lambda m: m[1] + "\n    " + choices(), html[footer:], count=1)
     return html

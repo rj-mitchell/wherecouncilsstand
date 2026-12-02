@@ -51,8 +51,8 @@ SCANNED_VOTE = ("Read from a scanned document. The site read the words of these 
 _APP = '<div id="app"></div>'
 _NEEDS_JS = re.compile(r"\s*<noscript><p>This page needs JavaScript\..*?</noscript>", re.S)
 _HEAD_TAGS = re.compile(
-    r'\s*<(?:title>[^<]*</title|meta name="(?:description|robots|twitter:card)"[^>]*|link rel="canonical"[^>]*|'
-    r'meta property="og:(?:title|description|url|type|site_name|locale)"[^>]*)>', re.I)
+    r'\s*<(?:title>[^<]*</title|meta name="(?:description|robots)"[^>]*|link rel="canonical"[^>]*|'
+    r'meta property="og:(?:title|description|url|type)"[^>]*)>', re.I)
 
 
 def month_year(iso: str | None) -> str:
@@ -80,19 +80,17 @@ def with_text(page: str, fragment: str | None) -> str:
 def page_with_meta(page: str, *, title: str, description: str, url: str, noindex: bool = False,
                    data: dict[str, Any] | list[dict[str, Any]] | None = None) -> str:
     """The page with its own title, description (cut at a word to ``DESCRIPTION_MAX`` characters), canonical
-    address and link-preview text, and ``data`` (schema.org structured data, for search engines, one script for
+    address and link-preview text (the site's name, locale and card size are the family kit's, from the page's head,
+    kit 2.5.0), and ``data`` (schema.org structured data, for search engines, one script for
     each) if given. The link-preview image stays the family kit's card, from the page's head."""
     description = titles.shorten(description, titles.DESCRIPTION_MAX)
     tags = [f"<title>{e(title)}</title>",
             f'<meta name="description" content="{e(description)}" />',
             f'<link rel="canonical" href="{e(url)}" />',
-            f'<meta property="og:site_name" content="{SITE}" />',
             '<meta property="og:type" content="website" />',
-            '<meta property="og:locale" content="en_GB" />',
             f'<meta property="og:title" content="{e(title)}" />',
             f'<meta property="og:description" content="{e(description)}" />',
-            f'<meta property="og:url" content="{e(url)}" />',
-            '<meta name="twitter:card" content="summary_large_image" />']
+            f'<meta property="og:url" content="{e(url)}" />']
     if noindex:
         tags.append('<meta name="robots" content="noindex" />')
     for one in ([data] if isinstance(data, dict) else data or []):  # "</" escaped: the data cannot end the script
@@ -541,7 +539,7 @@ def hidden_text(heading: str, instead: str) -> str:
     """What stands in place of a page that is hidden while a concern about it is decided (the impartiality policy,
     7.3): the kind of page it is, and the note. Nothing of the record."""
     return (f'<p class="meta"><a href="/councils">Councils</a></p><h1>{e(heading)}</h1>'
-            f'<p class="notice">{e(instead)}</p>')
+            f'<p class="wts-note">{e(instead)}</p>')
 
 
 def statements_text(rows: list[dict[str, Any]], here: str) -> str:
@@ -749,7 +747,7 @@ def home_text() -> str:
     and the introduction, and in place of the question box, what a reader without scripts can do. The checking
     panel that follows is the page's own HTML (web/index.html), with the line on AI briefings in it."""
     return ("<h1>Council decisions, from the minutes</h1>"
-            '<p class="lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
+            '<p class="wts-lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
             "council and cabinet, and England’s strategic authorities and Wales’s corporate joint committees at their "
             "boards and scrutiny committees.</p>"
             "<p>Asking a question needs JavaScript. The rest of the site works without it: every council’s page, "

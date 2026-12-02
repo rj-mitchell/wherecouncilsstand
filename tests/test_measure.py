@@ -20,9 +20,10 @@ from councils.state import open_state
 
 WEB = REPO_ROOT / "web"
 TAG = "AW-123456789"
-FOOTER = ('<footer class="site-footer">\n  <div class="footer">\n    <div class="wrap">\n      <p class="licence">'
-          'Independent. Quotations link to <a href="https://example.org/">the council’s own record</a>.</p>\n'
-          "    </div>\n  </div>\n</footer>")
+# the footer as the pages are built: the family kit's footer.html (kit 2.5.0), with a notice in its place for one
+FOOTER = ('<footer class="site-footer">\n' + (WEB / "public" / "family" / "footer.html").read_text(encoding="utf-8")
+          .replace("<!-- wts:notices -->", 'Quotations link to <a href="https://example.org/">the council’s own record</a>.')
+          + "</footer>")
 SHELL = """<!doctype html>
 <html lang="en-GB">
   <head>
@@ -117,8 +118,8 @@ def test_on_every_page_loads_the_kit_and_offers_measurement_choices(settings, tm
         assert html.index(script) < html.index("</head>"), address
         # "Measurement choices" on a line of its own, straight after the footer's notice, a link to the notice's
         # section so that it leads somewhere without the script
-        assert re.search(r'</p>\n      <p class="measure-choices"><a href="/privacy#measurement" data-wts-measure-open>'
-                         r"Measurement choices</a></p>\n    </div>\n  </div>\n</footer>", html), address
+        assert re.search(r'</p>\n    <p class="wts-foot__notices measure-choices"><a href="/privacy#measurement" '
+                         r'data-wts-measure-open>Measurement choices</a></p>\n  </div>\n</div>\n</footer>', html), address
         assert html.count("Measurement choices") == 1, address
     # /privacy is the measurement notice, and it is still never at an address of its own
     assert 'id="measurement"' in site.get("/privacy").text and "1234567" in site.get("/privacy").text

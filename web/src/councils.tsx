@@ -136,7 +136,7 @@ function App({ all }: { all: CouncilRow[] }) {
   return (
     <>
       <h1>Councils</h1>
-      <p className="lede">
+      <p className="wts-lede">
         {number(rows.filter((r) => r.loaded).length)} of the {number(rows.length)} principal councils in the UK are
         covered: those whose minutes are published through a system we can read (Modern.gov, CMIS or CoINS), or on
         pages of their own website we can follow. Coverage starts in May 2018.
@@ -166,12 +166,12 @@ function App({ all }: { all: CouncilRow[] }) {
       </p>
       <div className="filters" role="search">
         <div className="field">
-          <label htmlFor="q">Council name</label>
-          <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: Barnsley" />
+          <label className="wts-label" htmlFor="q">Council name</label>
+          <input className="wts-field" id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: Barnsley" />
         </div>
         <div className="field">
-          <label htmlFor="nation">Nation</label>
-          <select id="nation" value={nation} onChange={(e) => setNation(e.target.value)}>
+          <label className="wts-label" htmlFor="nation">Nation</label>
+          <select className="wts-field" id="nation" value={nation} onChange={(e) => setNation(e.target.value)}>
             <option value="">All of the UK</option>
             <option value="england">England</option>
             <option value="wales">Wales</option>
@@ -180,8 +180,8 @@ function App({ all }: { all: CouncilRow[] }) {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="coverage">Coverage</label>
-          <select id="coverage" value={coverage} onChange={(e) => setCoverage(e.target.value)}>
+          <label className="wts-label" htmlFor="coverage">Coverage</label>
+          <select className="wts-field" id="coverage" value={coverage} onChange={(e) => setCoverage(e.target.value)}>
             <option value="">Any</option>
             <option value="full">Full</option>
             <option value="partial">Partial</option>
@@ -189,8 +189,8 @@ function App({ all }: { all: CouncilRow[] }) {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="control">In control now</label>
-          <select id="control" value={control} onChange={(e) => setControl(e.target.value)}>
+          <label className="wts-label" htmlFor="control">In control now</label>
+          <select className="wts-field" id="control" value={control} onChange={(e) => setControl(e.target.value)}>
             <option value="">Any</option>
             {controls.map((c) => (
               <option key={c}>{c}</option>
@@ -294,7 +294,7 @@ drawWhenLoaded(
   (message) => (
     <>
       <h1>Councils</h1>
-      <p className="notice">The list of councils couldn’t be loaded: {message}</p>
+      <p className="wts-note wts-note--error">The list of councils couldn’t be loaded: {message}</p>
     </>
   ),
   "Getting the list of councils",

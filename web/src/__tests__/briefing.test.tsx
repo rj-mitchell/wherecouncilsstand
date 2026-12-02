@@ -33,6 +33,22 @@ describe("BriefingText", () => {
     expect(container.textContent).toContain("<img src=x onerror=alert(1)> is shown as text");
   });
 
+  it("flags a judgemental word in the AI's own voice where it stands, never changing it (kit 2.5.0's wts-loaded)", () => {
+    const text = "The council called it a **fiasco** after it was debated.";
+    const at = text.indexOf("fiasco");
+    const { container } = render(
+      <BriefingText
+        sources={[card(1, "Barnsley Metropolitan Borough Council", "council", "Full Council", "2025-02-26")]}
+        segments={[{ text, sources: [1], status: "cited", loaded: [{ start: at, end: at + 6, word: "fiasco" }] }]}
+      />,
+    );
+    const flagged = [...container.querySelectorAll(".wts-loaded")];
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0].querySelector("strong")?.textContent).toBe("fiasco");
+    expect(flagged[0].querySelector(".wts-vh")?.textContent).toBe(" (flagged as a judgemental word)");
+    expect(container.textContent).toContain("The council called it a fiasco (flagged as a judgemental word) after it was");
+  });
+
   it("renders streaming text before the answer is checked, with a cursor", () => {
     const { container } = render(<BriefingText text={"**In brief**\n\n- First finding"} cursor />);
     expect(container.querySelector(".resolved li")?.textContent).toBe("First finding");

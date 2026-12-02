@@ -197,8 +197,27 @@ def _quote(q: QuoteAt, seg: Mapping[str, Any], i: int, inner: str, ctx: _Ctx) ->
 _BOLD = re.compile(r"\*\*([^*]+)\*\*")
 
 
+SAID_LOADED = " (flagged as a judgemental word)"
+
+
+def _flagged(runs: Sequence[tuple[str, int, bool, int]]) -> str:
+    """Runs of text, each judgemental word in the AI's own voice flagged in place, never changed (the family's
+    wts-loaded, kit 2.5.0): underlined, and said in words to a screen reader."""
+    out: list[str] = []
+    k = 0
+    while k < len(runs):
+        flag = runs[k][3]
+        j = k
+        while j < len(runs) and runs[j][3] == flag:
+            j += 1
+        inner = "".join(f"<strong>{e(t)}</strong>" if b else e(t) for t, _, b, _ in runs[k:j])
+        out.append(inner if flag < 0 else f'<span class="wts-loaded">{inner}<span class="wts-vh">{e(SAID_LOADED)}</span></span>')
+        k = j
+    return "".join(out)
+
+
 def _piece(seg: Mapping[str, Any], i: int, start: int, end: int, quotes: Sequence[QuoteAt], ctx: _Ctx) -> str:
-    """One piece of a segment's text, with its quotations and bold."""
+    """One piece of a segment's text, with its quotations, bold and flagged words."""
     text = str(seg.get("text") or "")[start:end]
     drop: set[int] = set()
     bold: list[tuple[int, int]] = []
@@ -206,19 +225,22 @@ def _piece(seg: Mapping[str, Any], i: int, start: int, end: int, quotes: Sequenc
         bold.append((m.start() + 2, m.start() + 2 + len(m.group(1))))
         drop.update((m.start(), m.start() + 1, m.end() - 2, m.end() - 1))
     qs = [(q, (max(q.start, start) - start, min(q.end, end) - start)) for q in quotes if q.start < end and start < q.end]
+    loaded = [(max(m["start"], start) - start, min(m["end"], end) - start) for m in seg.get("loaded") or []
+              if m["start"] < end and start < m["end"]]
     cuts = {0, len(text)}
-    for a, b in [*bold, *(r for _, r in qs)]:
+    for a, b in [*bold, *(r for _, r in qs), *loaded]:
         cuts.add(max(0, a))
         cuts.add(min(len(text), b))
     at = sorted(cuts)
-    runs: list[tuple[str, int, bool]] = []
+    runs: list[tuple[str, int, bool, int]] = []
     for k in range(len(at) - 1):
         a, b = at[k], at[k + 1]
         t = "".join(text[x] for x in range(a, b) if x not in drop)
         if not t:
             continue
         q = next((n for n, (_, r) in enumerate(qs) if r[0] <= a and b <= r[1]), -1)
-        runs.append((t, q, any(s <= a and b <= f for s, f in bold)))
+        flag = next((n for n, (s, f) in enumerate(loaded) if s <= a and b <= f), -1)
+        runs.append((t, q, any(s <= a and b <= f for s, f in bold), flag))
     out: list[str] = []
     k = 0
     while k < len(runs):
@@ -226,8 +248,11 @@ def _piece(seg: Mapping[str, Any], i: int, start: int, end: int, quotes: Sequenc
         j = k
         while j < len(runs) and runs[j][1] == q:
             j += 1
-        inner = "".join(f"<strong>{e(t)}</strong>" if b else e(t) for t, _, b in runs[k:j])
-        out.append(inner if q < 0 else _quote(qs[q][0], seg, i, inner, ctx))
+        if q < 0:
+            out.append(_flagged(runs[k:j]))
+        else:
+            inner = "".join(f"<strong>{e(t)}</strong>" if b else e(t) for t, _, b, _ in runs[k:j])
+            out.append(_quote(qs[q][0], seg, i, inner, ctx))
         k = j
     return "".join(out)
 
@@ -418,7 +443,7 @@ def loaded_notice(answer: Mapping[str, Any]) -> str:
     n = int(answer.get("loaded_words") or 0)
     if n <= 0:
         return ""
-    return (f'<p class="notice">{"One word" if n == 1 else f"{n} words"} in the briefing’s own voice may be loaded. '
+    return (f'<p class="wts-note wts-note--warn">{"One word" if n == 1 else f"{n} words"} in the briefing’s own voice may be loaded. '
             "Briefings are meant to report what the minutes record, in neutral words.</p>")
 
 
@@ -447,34 +472,36 @@ def sources_list(sources: Sequence[Mapping[str, Any]]) -> str:
         else:
             g[1].append(s)
     heading = "h4" if len(groups) > 1 else "h3"
-    parts = ['<section aria-labelledby="sources-heading" class="briefing">'
+    parts = ['<section aria-labelledby="sources-heading" class="briefing-sources">'
              f'<h2 id="sources-heading">Sources: the councils’ own minutes ({len(sources)})</h2>']
     for name, items in groups:
         parts.append("<div>" + (f'<h3 class="group-heading">{e(name)}</h3>' if len(groups) > 1 else "")
-                     + '<ol class="sources">')
+                     + '<ol class="wts-sources">')
         for s in items:
             kind = str(s.get("kind") or "")
             number = f"{s.get('item_number')} " if s.get("item_number") else ""
             named = s.get("named") or []
             votes = s.get("votes") or []
             parts.append(
-                f'<li id="source-{e(s.get("n"))}" class="source {e(kind)}"><span class="source-n">{e(s.get("n"))}</span>'
-                f'<div><{heading}><a href="{e(s.get("url") or "")}" rel="noreferrer" data-wts-conversion="source_opened">'
-                f'{e(number)}{e(s.get("item_title") or "")}'
-                f"</a></{heading}>"
-                f'<p class="meta"><a href="/councils/{e(s.get("gss") or "")}">{e(s.get("council_name") or "")}</a>, '
-                f'{e(KIND_LABEL.get(kind) or s.get("committee") or "")} ({e(s.get("committee") or "")}), '
+                # the family's source card (briefing.css's wts-source, kit 2.5.0), as the app writes it
+                f'<li id="source-{e(s.get("n"))}" class="wts-source {e(kind)}"><span class="wts-source__n">'
+                f'<span class="wts-vh">Source</span> {e(s.get("n"))}</span>'
+                f'<p class="wts-source__meta"><a href="/councils/{e(s.get("gss") or "")}">{e(s.get("council_name") or "")}'
+                f'</a>, {e(KIND_LABEL.get(kind) or s.get("committee") or "")} ({e(s.get("committee") or "")}), '
                 f'{e(long_date(s.get("date")))}</p>'
+                f'<{heading} class="wts-source__who"><a href="{e(s.get("url") or "")}" rel="noreferrer" '
+                f'data-wts-conversion="source_opened">{e(number)}{e(s.get("item_title") or "")}</a></{heading}>'
                 + (f'<p class="small named">People in this passage, with their party on the date: '
                    f'{e("; ".join(named))}.</p>' if named else "")
                 # read by OCR from a scanned document (decision 40): said beside the passage, as the app does
                 + (f'<p class="small scanned">{e(SCANNED_PASSAGE)}</p>' if s.get("scanned") else "")
                 + (f'<p class="small decision-record">{e(DECISION_PASSAGE)}</p>' if s.get("decision_record") else "")
-                + f'<details><summary>The passage</summary><blockquote>{e(s.get("text") or "")}</blockquote></details>'
-                + ('<p class="small">' + ", ".join(
+                + '<details><summary>The passage</summary><blockquote class="wts-source__quote">'
+                + f'{e(s.get("text") or "")}</blockquote></details>'
+                + ('<p class="wts-source__links">' + "".join(
                     f'<a href="/votes/{e(v.get("vote_id"))}">Named vote{f" {k + 1}" if len(votes) > 1 else ""}: who '
                     "voted which way</a>" for k, v in enumerate(votes)) + "</p>" if votes else "")
-                + "</div></li>")
+                + "</li>")
         parts.append("</ol></div>")
     parts.append("</section>")
     return "".join(parts)

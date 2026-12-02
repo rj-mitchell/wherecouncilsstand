@@ -475,9 +475,9 @@ function App() {
     <Pile ref={pileRef} sources={s.sources} dealt={wait.dealt} lit={s.lit} checked={wait.checked} />
   ) : null;
   const side = (wide && pile) || (panel && active) ? (
-    <aside className="record-col" aria-label="The record beside the briefing">
+    <aside className="wts-briefing__side" aria-label="The record beside the briefing">
       {wide && pile ? (
-        <div className="record-col__pile">
+        <div className="record-pile">
           <p className="wts-record__title">
             The records found <span aria-hidden="true">{wait.dealt}</span>
           </p>
@@ -503,7 +503,7 @@ function App() {
       )}
 
       {/* the one place the page says what it is doing, each stage once (family/BRIEFINGS.md, "The wait") */}
-      <p className="visually-hidden" role="status" aria-live="polite">{said}</p>
+      <p className="wts-visually-hidden" role="status" aria-live="polite">{said}</p>
 
       <div ref={resultRef} tabIndex={-1} className="result">
         {s.phase === "idle" && meta && (
@@ -538,8 +538,8 @@ function App() {
             </p>
             {s.plan && !wait.live && <PlanChips plan={s.plan} meta={meta} councilNames={names} />}
             {wait.live && <Stages stage={wait.stage} sourcesOnly={wait.sourcesOnly} />}
-            <div ref={gridRef} className={`result-grid${side ? " has-record" : ""}`}>
-              <div className="result-main">
+            <div ref={gridRef} className="wts-briefing">
+              <div className="wts-briefing__main">
                 {wait.live && (
                   <div className="wait">
                     {!s.plan && <Spines />}
@@ -569,12 +569,12 @@ function App() {
                   )}
                 </div>
                 {wait.live && wait.checking && <CheckingLine />}
-                {s.note && <p className="notice info">{s.note}</p>}
-                {s.error && <p className="notice">{s.error}</p>}
+                {s.note && <p className="wts-note">{s.note}</p>}
+                {s.error && <p className="wts-note wts-note--error">{s.error}</p>}
                 {answer && (
                   <>
                     {(answer.loaded_words || 0) > 0 && (
-                      <p className="notice">
+                      <p className="wts-note wts-note--warn">
                         {answer.loaded_words === 1 ? "One word" : `${answer.loaded_words} words`} in the briefing’s own voice
                         may be loaded. Briefings are meant to report what the minutes record, in neutral words.
                       </p>
@@ -613,15 +613,16 @@ function App() {
     <>
       <div className="home-top">
         <h1>Council decisions, from the minutes</h1>
-        <p className="lede">
+        <p className="wts-lede">
           Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
           England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
         </p>
-        <form className="composer" onSubmit={submit} role="search" aria-label="Ask a question">
-          <label htmlFor="question" className="visually-hidden">
+        {/* the family's question box (kit 2.5.0, briefing.css's wts-ask; decision 46) */}
+        <form className="wts-ask" onSubmit={submit} role="search" aria-label="Ask a question">
+          <label htmlFor="question" className="wts-visually-hidden">
             Your question
           </label>
-          <textarea id="question" ref={questionRef} value={question} rows={2} maxLength={500}
+          <textarea className="wts-field wts-ask__box" id="question" ref={questionRef} value={question} rows={2} maxLength={500}
             placeholder="Ask a question about what councils have discussed or decided"
             aria-describedby={hint ? "q-hint" : undefined}
             onChange={(e) => {
@@ -637,28 +638,28 @@ function App() {
                 submit();
               }
             }} />
-          <div className="composer-buttons">
-            <button className="button" type="submit" disabled={busy}>
-              {kind === "sources" ? "Find" : "Ask"}
-            </button>
+          <button className="wts-button wts-ask__go" type="submit" disabled={busy}>
+            {kind === "sources" ? "Find" : "Ask"}
+          </button>
+          <div className="wts-ask__under">
+            <fieldset className="wts-ask__kind">
+              <legend className="wts-visually-hidden">What to show</legend>
+              {KINDS.map(([k, label, note]) => (
+                <label key={k} className="wts-choice">
+                  <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+                  <span>
+                    {label} <span className="wts-ask__note">{note}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {/* said by the status region below as well, the page's one place for such messages */}
+            {hint && (
+              <p id="q-hint" className="wts-ask__hint">
+                {TYPE_FIRST}
+              </p>
+            )}
           </div>
-          <fieldset className="answer-kind">
-            <legend className="visually-hidden">What to show</legend>
-            {KINDS.map(([k, label, note]) => (
-              <label key={k}>
-                <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
-                <span>
-                  {label} <span className="muted">{note}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          {/* said by the status region below as well, the page's one place for such messages */}
-          {hint && (
-            <p id="q-hint" className="q-hint">
-              {TYPE_FIRST}
-            </p>
-          )}
         </form>
       </div>
       {rest ? createPortal(after, rest) : after}
