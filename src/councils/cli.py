@@ -739,8 +739,14 @@ def suppress_add(council: str = typer.Argument(..., help="the council: GSS code 
         raise typer.Exit(1) from None
     where = f" in {entry.item}" if entry.item else ""
     typer.echo(f'added: "{entry.text}" at {c.name}{where}. Pages, the sources of new briefings, and saved and cached '
-               f"briefings leave it out from now on. To take it out of the search index too, run: councils index "
-               f"{c.gss}")
+               "briefings leave it out from now on.")
+    # the stored copies of saved and cached briefings, so that the state database holds no more than is shown
+    from councils.scrub import stored_briefings
+
+    rewritten = stored_briefings(_state(), s.parquet_dir, s.data_dir)
+    copies = "1 stored copy" if rewritten == 1 else f"{rewritten} stored copies"
+    typer.echo(f"{copies} of saved or cached briefings rewritten without it. To take it out of the search index too, "
+               f"run: councils index {c.gss}")
 
 
 @suppress_app.command("list")
