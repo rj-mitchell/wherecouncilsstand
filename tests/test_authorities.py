@@ -174,6 +174,30 @@ def test_the_mayor_is_told_by_name_on_the_date():
     assert removed == [] and all(r["member_id"] for r in rows)
 
 
+def test_a_mayor_listed_after_leaving_office_keeps_their_name_in_the_minutes():
+    """The confirming run of December 2026: Greater Manchester's minutes of 2022 and 2023 read "The GM Mayor, [name
+    removed]". Andy Burnham left office on 18 June 2026; a meeting after that listed him with no title, so he was
+    taken for an appointed member there, and his name was removed from every meeting's minutes. The authority's
+    mayors, and anyone named as a councillor or the mayor at another of its meetings, keep their names."""
+    from councils import authority
+
+    meeting, items, att = _meeting_rows("greater_manchester", "E47000001", 5831, 136,
+                                        "Greater Manchester Combined Authority")
+    later = {**att[0], "meeting_id": "E47000001:9999", "date": date(2026, 7, 2), "name": "Andy Burnham",
+             "role": "Member", "representing": "", "party_label": "", "member_id": "1"}
+    business = {**later, "name": "Ann Other", "member_id": "2"}
+    rows, _ = authority.classify(att, get("E47000001"), Path("/nonexistent"))
+    after, removed = authority.classify([later, business], get("E47000001"), Path("/nonexistent"))
+    assert sorted(removed) == ["Andy Burnham", "Ann Other"]           # neither a councillor nor the mayor that day
+    names = authority.not_named(removed, rows + after, "E47000001")
+    assert names == ["Ann Other"]
+    text = "The GM Mayor, Andy Burnham, updated members. Ann Other reported on the Business Board."
+    assert authority.remove_names(text, names) == \
+        "The GM Mayor, Andy Burnham, updated members. [name removed] reported on the Business Board."
+    # a mayor of the authority keeps their name even where no attendance list names them
+    assert authority.not_named(["Andy Burnham"], [], "E47000001") == []
+
+
 def test_home_councils_are_found_from_the_body_named():
     from councils.authority import home_council
 

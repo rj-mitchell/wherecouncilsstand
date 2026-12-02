@@ -1010,6 +1010,10 @@ for the owner to confirm; it changes part of decision 12, which otherwise stands
 - **The model that reads the question gives an English region** ("councils in the North East", "in Yorkshire") as
   the `regions` filter the search and the filters on the page already had. It leaves the mayor's own decisions
   ("mayor") out unless they are asked for as such, and leaves the kind of meeting out for a planning committee.
+  After the confirming run (2 December 2026), where the model did neither for two questions, the reading is held to
+  it: a strategic authority the question names by its own name, initials or alias ("London Assembly", "GMCA", "West
+  Yorkshire mayor") is kept if the model leaves it out, and "mayor" is kept only where the question asks for
+  decisions.
 - **The test of how a question was read** (`councils evaluate`, and `councils eval` beside each briefing) no longer
   marks wrong a nation or kind of council that only restates the councils or regions expected ("england" for the
   North East; "strategic_authority" beside the West Midlands Combined Authority). Any other filter not expected is

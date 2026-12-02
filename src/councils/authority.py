@@ -36,7 +36,7 @@ from councils.parse import parties
 from councils.parse.redact import REMOVED
 from councils.parse.votes import _surname_keys
 from councils.reference import lists, people
-from councils.registry import Council, councils, mayor_on, members_of
+from councils.registry import Council, councils, mayor_on, mayors_of, members_of
 
 # roles of people in the list who aren't members (as extract.NOT_MEMBERS, without co-opted and independent members,
 # who are members of an authority's committees)
@@ -245,6 +245,20 @@ def classify(attendance: list[dict[str, Any]], authority: Council, root: Path, h
                      member_id="", party="", party_label="", party_source="", home_gss="", ward="")
         out.append(a)
     return out, sorted(set(removed), key=len, reverse=True)
+
+
+def not_named(removed: set[str] | list[str], attendance: list[dict[str, Any]], gss: str) -> list[str]:
+    """The names taken out of all of an authority's minutes: the members who aren't councillors (``classify``), but
+    not anyone its attendance lists name at another of its meetings, nor any of its mayors (decision 20 names them).
+    The confirming run of December 2026 found Andy Burnham's name removed from Greater Manchester's minutes of 2022
+    and 2023: he left office on 18 June 2026, and a meeting after that day listed him with no title, so he was taken
+    for an appointed member and his name was removed from every meeting's minutes. Longest first."""
+    def key(name: str) -> str:
+        return " ".join(name.casefold().split())
+
+    keep = {key(bare_name(a.get("name") or "")) for a in attendance if (a.get("name") or "") not in ("", REMOVED)}
+    keep |= {key(m.name) for m in mayors_of(gss)}
+    return sorted({n for n in removed if key(n) not in keep}, key=len, reverse=True)
 
 
 def remove_names(text: str, names: list[str]) -> str:

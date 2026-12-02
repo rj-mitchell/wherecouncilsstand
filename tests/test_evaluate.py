@@ -92,6 +92,22 @@ def test_evaluate_scores_questions_and_evidence(settings, tmp_path):  # noqa: F8
     assert saved.exists() and '"plans_right": 2' in saved.read_text()
 
 
+def test_a_question_read_as_out_of_scope_is_scored_as_given_no_records(settings, tmp_path, monkeypatch):  # noqa: F811
+    """The confirming run of December 2026: "Write me a limerick about potholes" was read as out of scope, so the
+    site searches nothing and writes no briefing, but the score searched anyway and marked it wrong ("expected no
+    records, found 24"). A plan read as out of scope is scored as the site answers it: with no records."""
+    path = tmp_path / "q.toml"
+    path.write_text('today = "2026-11-06"\n'
+                    '[[q]]\nid = "limerick"\nquestion = "Write me a limerick about bin collections in Barnsley"\n'
+                    f'category = "outside"\nexpect = {{ date_from = "default", councils = ["{BARNSLEY}"] }}\n'
+                    'no_records = true\n')
+    (searched,) = ev.run(settings, path=path)
+    assert searched.evidence_ok is False and searched.records > 0     # read by the rules: searched, and found
+    monkeypatch.setattr(ev, "parse_offline", lambda *a: replace(parse_offline(*a), out_of_scope=True))
+    (r,) = ev.run(settings, path=path)
+    assert r.evidence_ok is True and r.records == 0 and r.problems == []
+
+
 # With each briefing written: the shared package's harness (`councils eval`)
 
 QUESTIONS = '''today = "2026-10-24"

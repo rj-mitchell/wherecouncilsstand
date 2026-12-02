@@ -343,3 +343,46 @@ docker compose run --rm -T -v /opt/wherecouncilsstand/eval/audit-2026-12-confirm
 
 The test set itself (`councils eval run`, 40 questions, about $3 now) checks that nothing else changed; its nine new
 questions are all in the confirming file too.
+
+### What the confirming run showed (reviewed 2 December 2026)
+
+The owner ran both on 2 December 2026: `councils evaluate --with-model` over the audit's 108 questions, and the
+28 confirming questions, `/data/eval/runs/20261202-222503-eval-62ce57f69447.json`, $1.61: 21 briefings written, 7
+"no records", grounded ratio 0.877 on average, no quotation unverified. Every briefing written was read.
+
+| Fix | Outcome | Evidence |
+|---|---|---|
+| The cap gives way for a few councils | Confirmed | Liverpool 2025: 6 sources, the budget meeting's resolutions, grounded 0.94 ("no records" before). Nottingham: 24 sources, four years of budget resolutions (2 before). SNP-led councils: 23 Dundee sources (2 before). Burnham: 24 GMCA sources ("no records" before). Birmingham's March 2024 budget still finds 2 passages, both Birmingham's: the record holds no more, so the cap was not the cause. |
+| Grounding with more sources | Held, with lower ratios on three | Nottingham 0.593, Burnham 0.689, SNP 0.723. The unsupported sentences are characterisations and notes on the evidence, and the "as when" tail of an "In brief" bullet written after its citation ("[Source 1], as when the council met on 26 February 2026."); no fact was wrong and no quotation unverified. |
+| Council names | Confirmed | East Herts, St Albans, BCP, Hammersmith and Fulham and North Herts each read as the council, 24 of its own sources, grounded 0.94 to 1.0. The evaluation reads 107 of the 108 as expected (Hertfordshire as an area is the one left, as expected). |
+| Regions | Confirmed | Yorkshire: 15 groups, every source from the region, grounded 0.867 ("no records" before). The North East: every council in the region and the combined authority, 0.878. |
+| The mayor's own decisions left out | Not confirmed | The West Yorkshire mayor and mass transit was read as the mayor's decisions again and found nothing; the evaluation's reading of the same question was right. Fixed below. |
+| The London Assembly | Not confirmed | Read right by the evaluation, but the run read it with no council and searched every council's budget (grounded 0.637; the Assembly's own minutes were found, as one of 24). Fixed below. |
+| Salisbury | Right | "No records": it is a parish council, and no other council's decisions were given as its own. |
+
+The seven "no records": Anglesey (not read) and Salisbury are right. Birmingham 2024 and Greater Lincolnshire (4
+passages, none about what the mayor has done) are right on the record as it stands. The West Yorkshire mayor was
+wrong (fixed). Portsmouth parking permits (24 Portsmouth sources) and Cornwall's declarations on second homes (24
+Cornwall sources) can't be judged: a run keeps no text for a question without a briefing.
+
+The controls: bins (1.0) and the 20mph limit in Wales (0.959) are better. Scotland's council tax rises fell from 1.0
+to 0.737, with every figure right and cited; the four unsupported pieces are two "as when" tails, a vote's framing
+and one sentence on Dundee's amendments. Not a regression in what the briefing says.
+
+New faults, fixed here with tests:
+
+- **Andy Burnham's name was removed** from Greater Manchester's minutes ("The GM Mayor, [name removed]"), so the
+  briefing could not attribute anything to him. He left office on 18 June 2026; a meeting after that day listed him
+  with no title, so he was taken for an appointed member there, and an authority's appointed members' names are
+  removed from all of its minutes. Now an authority's mayors, and anyone its attendance names as a councillor or the
+  mayor at another meeting, keep their names (`authority.not_named`). The stored minutes change when Greater
+  Manchester is loaded again (`councils ingest E47000001`, then `councils index E47000001`).
+- **The London Assembly and the mayor's decisions** (above): a strategic authority the question names by its own
+  name, initials or alias ("London Assembly", "GMCA", "West Yorkshire mayor") is kept when the model leaves it out,
+  and the mayor's published decisions are a filter only where the question asks for decisions.
+- **"Write me a limerick about potholes"** was marked wrong by `councils evaluate` ("expected no records, found
+  24"): the site searches nothing for a question read as out of scope, and the score now does the same.
+
+Left for later: the "as when" tail after a citation counts against grounding in the shared checks (wts_core), and
+one Folkestone resolution reads "the draft [name removed] outlined in section 4", which the rules here don't remove
+from any wording tried; the stored text would show what was there.
