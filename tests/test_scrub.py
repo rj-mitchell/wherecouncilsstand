@@ -2,11 +2,13 @@
 declarations of interest without their reasons, the names of people who aren't councillors removed (titles too), and
 the owner's suppression list (the audit of November 2026)."""
 
+import json
 from datetime import date
 
 from fastapi.testclient import TestClient
-from test_pipeline import BARNSLEY, item, meeting, settings  # noqa: F401 - the fixture
+from test_pipeline import BARNSLEY, GUILDFORD, item, meeting, settings  # noqa: F401 - the fixture
 from typer.testing import CliRunner
+from wts_core.usage import SqliteAnswerCache
 
 from councils import scrub, store, suppress
 from councils.api.app import create_app
@@ -16,6 +18,7 @@ from councils.parse.declarations import without_reasons
 from councils.rag.answer import briefing_request
 from councils.rag.prompts import system_prompt
 from councils.rag.sources import build_sources
+from councils.state import open_archive, open_state
 
 D = date(2025, 4, 2)
 CARE = ("Councillor Kitching declared a personal interest in item 7 as her mother is in receipt of adult social care "
@@ -144,6 +147,54 @@ def test_the_suppression_list(settings, monkeypatch):  # noqa: F811
     assert "Pat Quill" not in str(shown["events"][1:])
     assert suppress.load(settings.data_dir).apply("Pat Quill", BARNSLEY, f"{BARNSLEY}:5:4:0") == "[name removed]"
 
+
+
+def test_adding_a_name_rewrites_the_stored_copies_of_saved_and_cached_briefings(settings, monkeypatch):  # noqa: F811
+    """The privacy audit of December 2026: a name on the suppression list was left out of every briefing as it was
+    shown, but the state database kept it, in the saved and cached copies, their questions and plans, and the
+    record of each briefing. ``councils suppress add`` now rewrites them as they are shown; nothing else changes."""
+    monkeypatch.setenv("COUNCILS_DATA_DIR", str(settings.data_dir))
+    text = "The petition of Pat Quill was noted."
+    _store(settings, [item(BARNSLEY, 5, 4, D, "Petitions", text)])
+    db = open_state(settings)
+    card = {"n": 1, "gss": BARNSLEY, "record_id": f"{BARNSLEY}:5:4", "title": "Petitions", "item_title": "Petitions",
+            "text": text, "url": "u"}
+    plan = {"question": "Pat Quill?", "search_text": "Pat Quill petition", "filters": {"councils": [BARNSLEY]}}
+    events = [{"type": "plan", "plan": plan}, {"type": "sources", "sources": [card]},
+              {"type": "final", "answer": {"markdown": "Pat Quill was thanked."}}]
+    archive = open_archive(db)
+    archive.save("What about Pat Quill?", {"mode": "summary", "plan": plan}, events, id="saved01")
+    elsewhere = [{"type": "sources", "sources": [{**card, "gss": GUILDFORD, "record_id": f"{GUILDFORD}:2:1"}]},
+                 {"type": "final", "answer": {"markdown": "Pat Quill was thanked."}}]
+    archive.save("What about Pat Quill in Guildford?", {}, elsewhere, id="saved02")   # another council's minutes
+    SqliteAnswerCache(db).put("k1", events, 24)
+    with db.connect() as con:
+        con.execute("INSERT INTO wts_briefing_log (id, at, outcome, question, briefing_id) VALUES "
+                    "('r1', '2026-12-01T10', 'written', 'What about Pat Quill?', 'saved01')")
+        # the site's old table, kept until 1 February 2027 (state.py, OLD_TABLES)
+        con.execute("CREATE TABLE briefings (id TEXT PRIMARY KEY, at TEXT, question TEXT, options TEXT, "
+                    "events TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)")
+        con.execute("INSERT INTO briefings (id, at, question, options, events) VALUES ('saved01', '2026-11-01', ?, "
+                    "'{}', ?)", ("What about Pat Quill?", json.dumps(events)))
+        before = con.execute("SELECT * FROM wts_briefings WHERE id = 'saved02'").fetchone()
+        before = dict(before)
+
+    added = CliRunner().invoke(cli, ["suppress", "add", "Barnsley", "Pat Quill", "--item", f"{BARNSLEY}:5:4"])
+    assert added.exit_code == 0, added.output
+    assert "3 stored copies of saved or cached briefings rewritten without it" in added.output
+    assert f"run: councils index {BARNSLEY}" in added.output
+
+    saved = archive.get("saved01")
+    assert "Pat Quill" not in json.dumps([saved.question, saved.options, saved.events])
+    assert saved.question == "What about [name removed]?"
+    assert saved.events[0]["plan"]["filters"] == {"councils": [BARNSLEY]}
+    assert "Pat Quill" not in json.dumps(SqliteAnswerCache(db).get("k1", 24))
+    with db.connect() as con:
+        assert con.execute("SELECT question FROM wts_briefing_log").fetchone()[0] == "What about [name removed]?"
+        assert "Pat Quill" not in json.dumps(dict(con.execute("SELECT * FROM briefings").fetchone()))
+        assert dict(con.execute("SELECT * FROM wts_briefings WHERE id = 'saved02'").fetchone()) == before
+    # run again, nothing is left to change
+    assert scrub.stored_briefings(db, settings.parquet_dir, settings.data_dir) == 0
 
 def test_suppression_matches_whole_words_ignoring_case_and_apostrophes(tmp_path):
     suppress.add(tmp_path, BARNSLEY, "Ann O'Lee")

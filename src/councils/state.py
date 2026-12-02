@@ -4,7 +4,9 @@ its backups are called.
 It is a small SQLite file opened through the Where They Stand sites' shared package (wts-core,
 ``wts_core.state``; its docs/adr/0005). The minutes themselves are in Parquet and the search index; nothing here is
 needed to rebuild them. Every table in it but two is the shared package's own, named ``wts_…``, and only the package
-reads or writes them:
+reads or writes them, with one exception: when a name is put on the suppression list, ``councils suppress add``
+rewrites the saved and cached briefings, and a saved one's question in the record of briefings, without it
+(``scrub.stored_briefings``):
 
 * spending against the caps, the answer cache and saved briefings (``wts_spending``, ``wts_answer_cache``,
   ``wts_briefings``; ``wts_core.usage``);

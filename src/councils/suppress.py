@@ -13,8 +13,10 @@ It is never in the repository, which is public: the list is itself a list of peo
 
 Each entry is applied wherever minutes text or an agenda item's title is shown or given to the model, as the page is
 served or the briefing written, so an entry takes effect at once: the sources of a briefing, the pages of named
-votes, and saved and cached briefings. The search index still holds the words until the council is indexed again
-(``councils index <council>``), which takes them out of what can be searched for; ``councils suppress add`` says so.
+votes, and saved and cached briefings. ``councils suppress add`` also rewrites the copies of saved and cached
+briefings kept in the state database, with their questions and plans, as they are shown (``scrub.stored_briefings``).
+The search index still holds the words until the council is indexed again (``councils index <council>``), which
+takes them out of what can be searched for; ``councils suppress add`` says so.
 
 Matching ignores case, runs of spaces and the kind of apostrophe, and only whole words are matched ("Ann Lee" is not
 found in "Joann Leeds"). Each match is replaced with "[name removed]", as parse/redact.py does.

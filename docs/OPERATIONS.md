@@ -517,8 +517,14 @@ item's. `--note` is for you and is never shown.
 
 The entry applies at once, without a restart, wherever the minutes are shown or given to the model: the sources of
 new briefings, the pages of named votes, and saved and cached briefings (each match becomes "[name removed]"). The
-search index still holds the words, so the name can still be searched for and can still bring up the passage, until
-the council is indexed again with `councils index <council>`, which the command reminds you of. Run it the same day.
+command also rewrites the copies of saved and cached briefings kept in the state database the same way, with the
+reader's question and the search plan (for the councils each briefing was written from), and the question in the
+record of briefings, and says how many it changed; the privacy notice says a name is removed from saved briefings.
+Copies in backups go as the backups age out, within two months. The council's minutes as the site stores them
+(`/data/parquet`, `/data/raw`) keep the words, as the council's own record does, but they are never shown or given to
+the model from there. The search index still holds the words, so the name can still be searched for and can still
+bring up the passage, until the council is indexed again with `councils index <council>`, which the command reminds
+you of. Run it the same day.
 If an update is running, it waits for it to finish ("Scheduling and alerts"), so leave it running.
 
 The list is `/data/suppress.csv` on the server, beside `settings.local.toml`. It is never committed: the repository

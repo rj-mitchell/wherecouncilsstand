@@ -421,6 +421,52 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
     assert read("privacy-measurement.html").count("legal basis is your consent") == 2
 
 
+
+def test_the_privacy_notices_after_the_owners_privacy_audit():
+    """Decision 48: the privacy notices after the owner's privacy audit of 2 December 2026, the same in today's
+    notice and the draft for when measurement is on: rights (restriction, and objection in its own paragraph),
+    complaints to us first and then the Information Commission, transfers outside the UK and their safeguards, the
+    hosting and email, the off-site backups, where the minutes come from, removing a missed name, and the legal
+    basis for publishing."""
+    for name in ("privacy.html", "privacy-measurement.html"):
+        notice = (WEB / name).read_text(encoding="utf-8")
+        headings = re.findall(r"<h2[^>]*>(.*?)</h2>", notice)
+        assert headings[-4:] == ["Outside the UK", "Legal basis", "Your rights", "Complaints"], name
+        assert headings[:2] == ["Data controller", "Visitors"], name
+        for words in (
+            "or ask us to restrict how it is used.",
+            "<p>You also have the right to object to our using information about you on the basis of legitimate "
+            "interests (see “Legal basis”). Tell us, and we will stop unless our reasons for carrying on outweigh "
+            "your interests, rights and freedoms.</p>",
+            "We acknowledge every complaint within 30 days, keep you told of progress and tell you the outcome.",
+            '<a href="https://ico.org.uk/make-a-complaint/">Information Commission (the ICO)</a>',
+            "Cloudflare and Anthropic are based in the United States",
+            '<a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing addendum</a>',
+            '<a href="https://www.anthropic.com/legal/data-processing-addendum">data processing addendum</a>',
+            '<a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a>',
+            "Under Anthropic’s commercial terms, they aren’t used to train its models.",
+            "kept by Backblaze in the EU (Amsterdam)", "kept off site by Backblaze, in Amsterdam, for up to two months",
+            "rented from Hostkey, in a London data centre", "Requests aren’t logged.",
+            "capped in size and overwritten as new entries come in",
+            "passes through Cloudflare’s email routing to the charity’s email account at Google (Gmail)",
+            "it may set a short-lived security cookie of its own for that purpose only",
+            "Modern.gov, CMIS and CoINS", "Open Council Data",
+            "and from search when the search index is next rebuilt; backups that hold it are deleted within two months",
+            "on the basis of legitimate interests: the public interest in seeing what councils and councillors do",
+            "(UK GDPR Article 9(2)(e))", "(Data Protection Act 2018, Schedule 2, paragraph 26)",
+        ):
+            assert words in notice, (name, words)
+        # each said once; nothing of what it replaces
+        assert notice.count("ico.org.uk") == 1 and notice.count("Information Commission") == 1, name
+        for old in ("Information Commissioner", "processed in the public interest", "in the public interest of",
+                    "Data Privacy Framework, and Anthropic", "Contact:", "hosting provider"):
+            assert old not in notice, (name, old)
+        assert "Anthropic is certified" not in notice and "Anthropic is also certified" not in notice
+    draft = (WEB / "privacy-measurement.html").read_text(encoding="utf-8")
+    assert ("You can withdraw your consent to measurement at any time, as above; this does not affect measurement "
+            "made before you withdrew it.") in draft
+    assert "withdraw your consent" not in (WEB / "privacy.html").read_text(encoding="utf-8")
+
 def test_the_privacy_notice_says_what_is_kept_in_the_sentences_the_owner_accepted():
     """The sentences of the shared package's decisions (wts-core docs/adr/0012 and 0008, accepted by the owner on
     13 November 2026), word for word, for what this site has turned on; and what the notice says is deleted is
