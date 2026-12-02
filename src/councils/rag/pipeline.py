@@ -26,7 +26,7 @@ from councils.rag.checks import LOADED_WORDS, VERIFIER
 from councils.rag.prompts import NO_RECORDS, OUT_OF_SCOPE
 from councils.rag.query_parse import QueryPlan, parse_model, parse_offline, parse_with_model
 from councils.rag.sources import build_sources
-from councils.registry import councils
+from councils.registry import REGION_NAMES, councils
 
 log = logging.getLogger(__name__)
 
@@ -77,9 +77,17 @@ def plan_note(plan: QueryPlan) -> str:
         bits.append("strategic authorities without a mayor")
     if f.parties:
         bits.append("passages naming councillors of: " + ", ".join(f.parties))
+    if f.regions:
+        bits.append("regions: " + ", ".join(REGION_NAMES.get(r, r) for r in f.regions))
     for label, values in (("nations", f.nations), ("kinds of council", f.council_types), ("meetings", f.kinds)):
         if values:
             bits.append(f"{label}: " + ", ".join(values))
+    if plan.unresolved_councils:
+        # a name the question gives that was not matched to one council (a town council, an abolished one, an
+        # area such as "councils in West Yorkshire", or not a council at all): the search was not limited to it,
+        # and the model is told so, so that other councils' minutes are not presented as its
+        bits.append("named in the question but not matched to a council or strategic authority the site lists, "
+                    "so the evidence is not limited to it: " + ", ".join(plan.unresolved_councils))
     if f.date_from or f.date_to:
         bits.append("dates: " + (f.date_from.isoformat() if f.date_from else "the start") + " to " +
                     (f.date_to.isoformat() if f.date_to else "today"))

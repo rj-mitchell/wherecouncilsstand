@@ -981,3 +981,36 @@ the site writes the package's tables (`state.py`).
 
 `tests/test_pages.py` (`test_the_privacy_notices_after_the_owners_privacy_audit`) checks the notices' words, and
 `tests/test_scrub.py` (`test_adding_a_name_rewrites_the_stored_copies_of_saved_and_cached_briefings`) the rewrite.
+
+## 49. After the audit of December 2026: the cap of two, council names and regions
+
+Made in the review of the audit run of 2 December 2026 (docs/EVALUATION.md, "The audit run of December 2026"),
+for the owner to confirm; it changes part of decision 12, which otherwise stands.
+
+- **The cap of two items from any council (decision 12) gives way when the councils found are too few to fill the
+  places.** Each may then give an equal share: one council, all of a briefing's places; two, half each; three, a
+  third. A question about councils in general, where the search finds more councils than places, is balanced as
+  before. In the audit every question that named one council had exactly two sources, whatever its record held
+  (Nottingham's budget briefing: "the records cover only two Executive Board (cabinet) items ... no final decision
+  on savings is shown"), and eight of the 32 answers of "No records found." came from two passages that didn't
+  answer the question (Birmingham's 2024 budget vote, Liverpool's 2025 budget meeting, Andy Burnham on the clean
+  air zone). One item a meeting (`max_per_meeting`) stays. `engine.per_council`; `web/methodology.html` says so.
+- **A council is found by the names people give it**, not only as the registry writes it: in any letter case,
+  "and" for "&", county abbreviations ("east herts", "Herts County Council"), a few names of their own ("BCP",
+  "Anglesey", "London Assembly"), and a near misspelling of a longer name ("portsmuth"). A strategic authority's
+  short name alone ("Greater Lincolnshire", "West Yorkshire") is the authority, except where it is a region's ("the
+  West Midlands") or the question asks about the councils in that area ("councils in West Yorkshire"), which the
+  site has no filter for. The built-in rules also read names of two words or more in lower case, as searches are
+  typed. `rag/query_parse.resolve_council` and `councils_written_small`. Before, five searches of the audit
+  ("east herts council tax", "st albans council tax", "bcp council tax" ...) matched no council and were answered
+  from the whole record, and "Greater Lincolnshire" was read as Lincolnshire County Council.
+- **A name the question gives that matches no council is told to the model that writes the briefing**, with the
+  fact that the evidence is not limited to it (a town council such as Salisbury, an abolished one such as
+  Northamptonshire), so that other councils' minutes are not given as its.
+- **The model that reads the question gives an English region** ("councils in the North East", "in Yorkshire") as
+  the `regions` filter the search and the filters on the page already had. It leaves the mayor's own decisions
+  ("mayor") out unless they are asked for as such, and leaves the kind of meeting out for a planning committee.
+- **The test of how a question was read** (`councils evaluate`, and `councils eval` beside each briefing) no longer
+  marks wrong a nation or kind of council that only restates the councils or regions expected ("england" for the
+  North East; "strategic_authority" beside the West Midlands Combined Authority). Any other filter not expected is
+  still marked wrong, as `eval/questions.toml` says.

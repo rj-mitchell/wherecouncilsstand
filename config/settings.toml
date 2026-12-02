@@ -61,6 +61,8 @@ recency_floor = 0.35
 min_half_life_years = 3.0
 default_recency = 0.4
 # Evidence selection for briefings: balance across councils and the groups chosen (rank/evidence.py).
+# max_per_council holds where the councils found can fill the places at that rate (decision 12); where they are
+# too few (a question that names one council, or two), each may give an equal share (decision 49, engine.per_council).
 max_per_council = 2
 max_per_meeting = 1
 min_relevance_ratio = 0.25

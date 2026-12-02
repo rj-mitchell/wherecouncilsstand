@@ -9,7 +9,10 @@
 # misspelt, loaded and follow-up wording, and councils the site does not read.
 #
 # The format is eval/questions.toml's, and loads with the same loader (wts_core.eval.load_cases). In `expect` are
-# only the filters the question clearly calls for; the dates follow that file's rules ("default" is the site's
+# only the filters the question clearly calls for, and as in that file a filter not listed is expected to be empty
+# (the review of 2 December 2026 corrected this header, which said only what is listed is checked: a filter the
+# reader adds can lose the evidence, as "mayor" did for the West Yorkshire mayor), except a nation or kind of council
+# that only restates the councils or regions expected (src/councils/evaluate.py, `implied`). The dates follow that file's rules ("default" is the site's
 # default range, the last four years, so from 2022; dates are compared by year; `date_from` alone leaves the end
 # open). `<field>_any` lists readings that are equally acceptable. `include` (beside `expect`) lists the councils
 # the evidence must hold a source from, by GSS code; `no_records = true` marks questions where finding nothing is
@@ -404,22 +407,24 @@ category = "type"
 expect = { date_from = "default", council_types = ["district"] }
 
 # ---------------------------------------------------------------------------------------------------------------
-# By region or county area. The reader has no filter for either (only `councils`, `nations` and `council_types`),
-# so nothing but the dates can be expected of the reading. The review should look at where the evidence is from:
-# sources from outside the area asked about are the fault to find.
+# By region or county area. The reader had no filter for either when the run was made (only `councils`, `nations`
+# and `council_types`), so nothing but the dates was expected of the reading; since the review of 2 December 2026
+# it reads an English region (`regions`, by the region's code), and a region is expected. It still has none for a
+# county's area. The review should look at where the evidence is from: sources from outside the area asked about
+# are the fault to find.
 # ---------------------------------------------------------------------------------------------------------------
 
 [[q]]
 id = "audit-north-east-child-poverty"
 question = "What have councils in the North East said about child poverty?"
 category = "region"
-expect = { date_from = "default" }
+expect = { date_from = "default", regions = ["E12000001"] }
 
 [[q]]
 id = "audit-yorkshire-flood-defences"
 question = "What have councils in Yorkshire decided about flood defences?"
 category = "region"
-expect = { date_from = "default" }
+expect = { date_from = "default", regions = ["E12000003"] }
 
 [[q]]
 id = "audit-hertfordshire-area-reorganisation"

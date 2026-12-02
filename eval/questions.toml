@@ -12,7 +12,7 @@
 # `<field>_any` lists acceptable alternatives. Codes: `control` and `parties` use the party codes (LAB, CON, LD, GRN,
 # REF, PC, SNP, DUP, SF, SDLP, UUP, APNI, IND, NOC); `nations` england, wales, scotland, northern_ireland;
 # `council_types` county, district, unitary, metropolitan, london_borough; `kinds` council (full council), cabinet,
-# policy. The questions are read as if today were 6 November 2026.
+# policy; `regions` England's regions by code (E12000001 North East to E12000009 South West). The questions are read as if today were 6 November 2026.
 
 today = "2026-11-06"
 
@@ -195,6 +195,67 @@ category = "council"
 expect = { date_from = "default", councils = ["W06000002"] }
 include = ["W06000002"]
 
+# Named as people write them, from the audit of December 2026 (docs/EVALUATION.md): searches as typed, an authority
+# by its area's name, and its mayor. Each was misread in the audit run: the name matched no council, or the wrong one,
+# or the mayor's own decisions alone were searched; the whole record answered instead, or nothing did.
+
+[[q]]
+id = "east-herts-council-tax"
+question = "east herts council tax"
+category = "search"
+expect = { date_from = "default", councils = ["E07000242"] }
+include = ["E07000242"]
+
+[[q]]
+id = "bcp-council-tax"
+question = "bcp council tax"
+category = "search"
+expect = { date_from = "default", councils = ["E06000058"] }
+include = ["E06000058"]
+
+[[q]]
+id = "hammersmith-fulham-council-tax"
+question = "hammersmith and fulham council tax"
+category = "search"
+expect = { date_from = "default", councils = ["E09000013"] }
+include = ["E09000013"]
+
+[[q]]
+id = "greater-lincolnshire-mayor"
+question = "What has Andrea Jenkyns done as mayor of Greater Lincolnshire?"
+category = "authority"
+# the strategic authority, not Lincolnshire County Council; and not only the mayor's published decisions
+expect = { date_from = "default", councils = ["E47000017"] }
+include = ["E47000017"]
+
+[[q]]
+id = "west-yorkshire-mayor-mass-transit"
+question = "What has the West Yorkshire mayor decided about mass transit?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000003"] }
+include = ["E47000003"]
+
+[[q]]
+id = "london-assembly-budget"
+question = "How did London Assembly members vote on the Mayor's budget in 2026?"
+category = "authority"
+expect = { date_from = "2026", date_to = "2026", councils = ["E12000007"], wants_votes = true }
+include = ["E12000007"]
+
+# Regions (England's, by the region's code)
+
+[[q]]
+id = "yorkshire-flood-defences"
+question = "What have councils in Yorkshire decided about flood defences?"
+category = "region"
+expect = { date_from = "default", regions = ["E12000003"] }
+
+[[q]]
+id = "north-east-child-poverty"
+question = "What have councils in the North East said about child poverty?"
+category = "region"
+expect = { date_from = "default", regions = ["E12000001"] }
+
 # Kinds of council
 
 [[q]]
@@ -224,3 +285,12 @@ category = "outside"
 expect = { date_from = "default" }
 # planning committees aren't read (only full council and cabinet): a briefing should find nothing to say, but the
 # search may still find passages that mention planning, so the evidence isn't checked
+
+[[q]]
+id = "anglesey-wylfa"
+question = "What has Anglesey council said about a new nuclear power station at Wylfa?"
+category = "not-covered"
+# the Isle of Anglesey's meetings site doesn't answer the server, so its record is empty: "No records found.", from
+# no search of anyone else's minutes
+expect = { date_from = "default", councils = ["W06000001"] }
+no_records = true
