@@ -1,7 +1,7 @@
 # Design
 
 The site's design: how it stays independent of councils, its layout, colours, type and mark. Where Councils Stand
-uses the Where They Stand family's design (family kit 2.4), shared with its sister sites: a white page, light grey
+uses the Where They Stand family's design (family kit 2.5; decision 46), shared with its sister sites: a white page, light grey
 panels, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
 for everything else.
 
@@ -25,15 +25,21 @@ The site must look like a record of councils' decisions. Nothing on it should re
   Where They Stand project") and the menu in white. The menu is Ask, Topics, Councils, About: on the right on a
   computer, and on one line under the name on a phone. The page a reader is on is in bold with a thicker underline.
   The alpha banner sits under the band on a light grey strip. The kit sets the sizes, the gaps and the phone
-  layout, as on the sister sites; the site's stylesheet gives the band its cloth (`--wts-band`) and keeps only the
-  mark's colours, the darker spine of the endorsement, and a smallest width of 24px for a link in the menu.
-- Every part of a page lines up to one column, 72rem wide with the kit's gutter: the header's contents, the main
-  content, the family shelf and the footer. Running text is held to about two-thirds of it (46rem); panels, tables,
+  layout, as on the sister sites, and edges the endorsement's spine so it shows on the band; the band takes its
+  cloth from `wts-cloth--councils` on `<body>`, and the site's stylesheet keeps only the mark's colours and a
+  smallest width of 24px for a link in the menu. The skip link ("Skip to main content") is the kit's.
+- Every page's `<body>` is `wts-base wts-headings wts-cloth--councils`, so the reset, type scale, links and focus
+  ring are the kit's (decision 46). Every part of a page lines up to one column, the kit's `wts-wrap` (72rem with its
+  gutter, 16px on a phone and 48px on a computer): the header's contents, the main content, the family shelf and the
+  footer. The first paragraph of a page is the kit's lede (`wts-lede`). Running text is held to about two-thirds of it (46rem); panels, tables,
   lists of votes and sources, and the filters use the whole column.
 - Where a short block would sit alone, two blocks share the row (`.split`): a council's introduction beside its figures, members by party beside the party
   in control, meetings by year beside the latest meetings.
-- Panels (`.panel`, notices, statements, the routes on the page for people who are named) are light grey with no
-  border or coloured edge. A council's figures are a short list of terms and values.
+- Panels and notes are the kit's (`wts-panel`, `wts-note` with `--warn`, `--error` or `--ok`); statements and the
+  routes on the page for people who are named are light grey too, with no border or coloured edge. A council's
+  figures are a short list of terms and values.
+- Buttons and fields are the kit's (`wts-button`, `wts-button--secondary`, `wts-field`, `wts-label`, `wts-hint`,
+  `wts-choice`): 44px high, the button in the cloth, a field's edge at 7:1 against the page.
 - The home page has the question box first, as Where MPs Stand has it (decision 43): one line as wide as the
   column that grows with the question, "Ask" beside it, and under them the choice of an executive summary, a
   detailed briefing or the sources only, three in a row and one under another on a phone. Straight under it comes
@@ -46,8 +52,10 @@ The site must look like a record of councils' decisions. Nothing on it should re
 - A council's or authority's page lists "MPs whose seats overlap this council" (decision 31) under its members and
   control: Where MPs Stand's spine and name, a line saying where the seats come from, then each MP as a link with
   their party and seat, in as many columns as fit.
-- The footer is the family shelf, then six links (About, Methodology, Corrections, Accessibility, Privacy, Source
-  code) and one short paragraph with the independence line and the licence notice. Terms, Press, Status and the page
+- The footer is the family shelf, then the kit's `footer.html`: six links (About, Methodology, Corrections,
+  Accessibility, Privacy, Source code) and one short paragraph with the independence line, then the licence notice
+  and the notice about councils' minutes (`web/partials/notices.html`, put in the kit's place for them). The shelf
+  starts where `<main>` ends, with no strip of page between them. Terms, Press, Status and the page
   for people who are named are linked from the About page. While measurement for Google Ad Grants is on (decision 36; off as
   it ships), a line of its own follows the paragraph: "Measurement choices", which opens the family's consent banner
   again (a control, not a page, so not one of the six links).
@@ -55,10 +63,11 @@ The site must look like a record of councils' decisions. Nothing on it should re
 ## The family binding
 
 The kit (`web/public/family`, copied in by the charity's `family/kit/sync.mjs`; README, "The Where They Stand
-family") gives the colour tokens, the fonts, the endorsement, the footer shelf, the favicon, the link card and the
-theme colour. Its files are included as they are (`<!--#include family/shelf-->` in the partials) and never
-edited here. On the brown band the endorsement's spine is drawn a shade darker than the cloth so that it stays
-visible.
+family") gives the colour tokens, the fonts, the page's base and column, the type scale, buttons, fields and notes,
+the skip link, the endorsement, the footer shelf and the footer under it, the head's manifest, preloads and
+link-preview tags, the publisher, the favicon, the link card and the theme colour. Its files are included as they
+are (`<!--#include family/shelf-->`, `family/footer` and `family/head` in the partials; `publisher.html` in the
+home page's head) and never edited here.
 
 The kit's `measure.js` and `measure-csp.json` are the family's consent banner and Google tag loader, and the hosts
 a content security policy adds for it (the charity's `family/MEASUREMENT.md`). Both are unused while measurement is
@@ -80,9 +89,9 @@ under a written briefing (not under "No records found", an error or the sources 
 | Token | Use | Value |
 |---|---|---|
 | Binding (`--binding`) | The header band and primary buttons | The kit's `--wts-cloth-councils`: `#6E4A2A`, and `#865A33` in dark mode |
-| Accent (`--accent`, `--council`) | Links, focus rings, secondary buttons | The kit's `--wts-cloth-councils-text`: `#6E4A2A`, and `#D8AE84` in dark mode |
+| Accent (`--accent`) | Links, focus rings | The kit's `--wts-link`, set by `wts-cloth--councils` to `--wts-cloth-councils-text`: `#6E4A2A`, and `#D8AE84` in dark mode |
 | Page, panel, ink, rules | Text and backgrounds | The kit's `--wts-paper-light`, `--wts-paper`, `--wts-ink`, `--wts-ink-muted` and `--wts-rule-faint`, light and charcoal dark |
-| Warning (`--warn`) | Notices, text a source doesn't support | Amber, `oklch(55% 0.125 82)` (light), `oklch(84% 0.12 88)` (dark) |
+| Warning, danger, success | Notes, text a source doesn't support, errors, a report sent | The kit's `--wts-warn`, `--wts-danger` and `--wts-ok` |
 
 - Brown is the site's identity colour and the only one it uses for itself.
 - Party colours are used only where a chart needs to tell parties apart (members by party on a council's page),
@@ -111,7 +120,9 @@ sits on the band of the same brown, so its gilt edge frames it.
 ## Shared with the family
 
 - Colour tokens hold light and dark values through `light-dark()` (from the kit). Dark mode follows the system
-  setting.
+  setting. The site's own `light-dark()` colours (the party colours) need `color-scheme: light dark` in the site's
+  own stylesheet as well as the kit's: the build (Lightning CSS) rewrites them into variables that only a
+  color-scheme in the same sheet switches on.
 - Logical properties, visible focus rings, hover styles only for a mouse, and transitions only when reduced motion
   isn't requested. Forced colours draw panels with a border.
 - No horizontal scrolling on phones. Pages are checked at 390 px wide, and at 320 px.
@@ -135,7 +146,9 @@ The parts are the family kit's (`/family/briefing.css`, linked by the home page,
 used as they are, in the site's cloth (`wts-cloth--councils` on the briefing); `web/src/styles.css` adds only the
 layout around them. `web/src/checked.ts` holds the pure parts, `components/Briefing.tsx` draws the briefing,
 `components/Record.tsx` the record beside it and the sheet, `components/Wait.tsx` the wait, and `ask.tsx` puts them
-together.
+together. The question box is the kit's `wts-ask`, the briefing and the record beside it `wts-briefing`, the
+list of sources `wts-source` cards, and a word the checks flag as judgemental is marked in place with `wts-loaded`
+(kit 2.5.0; decision 46), in the app and in the pages the server writes.
 
 ### The briefing
 
