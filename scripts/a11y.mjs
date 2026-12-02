@@ -65,9 +65,9 @@ pages.push(`/b/${SAMPLE}`, SAVED);
 
 // what each page must show once its script has drawn it, so a page that never loads isn't passed as accessible
 // (the made-up record has a statement beside Barnsley's vote, so the vote's page and Barnsley's wait for it: decision 22)
-const ready = { "/": ".answer-kind", "/councils": "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
+const ready = { "/": ".wts-ask__kind", "/councils": "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
   "/councils/E47000002": ".facts", "/corrections?kind=statement": "#st-text",
-  [VOTE]: ".statement", "/status": ".status-list", "/corrections": ".corrections-log", [HIDDEN]: ".notice",
+  [VOTE]: ".statement", "/status": ".status-list", "/corrections": ".corrections-log", [HIDDEN]: ".wts-note",
   [`/b/${SAMPLE}`]: ".wts-check", [SAVED]: ".wts-check", "/topics": ".topic-list", [TOPIC]: ".wts-check" };
 
 const browser = await chromium.launch();
@@ -100,11 +100,11 @@ for (const scheme of ["light", "dark"]) {
       if (path === "/") {
         // the question box (decision 43): its button and each of its three choices is a target of 24px or more, and
         // asked with nothing typed it says so, in words that pass like everything else
-        const small = await page.evaluate(() => [...document.querySelectorAll(".composer button, .answer-kind label")]
+        const small = await page.evaluate(() => [...document.querySelectorAll(".wts-ask button, .wts-ask__kind label")]
           .filter((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height) < 24).length);
-        const choices = await page.locator(".answer-kind input[type=radio]").count();
+        const choices = await page.locator(".wts-ask__kind input[type=radio]").count();
         if (choices !== 3 || small) fail(`${scheme} ${width}px ${path}: the question box's choices are missing or too small to press`);
-        await page.click(".composer button[type=submit]");
+        await page.click(".wts-ask button[type=submit]");
         await page.waitForSelector("#q-hint", { timeout: 5_000 }).catch(() => fail(`${scheme} ${width}px ${path}: no hint when asked with nothing typed`));
         const hinted = await page.evaluate(async () =>
           window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
