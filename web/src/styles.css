@@ -723,10 +723,6 @@ body.has-sheet {
   padding-block: var(--space-s);
 }
 
-.vote-item + .vote-item {
-  margin-block-start: 0;
-}
-
 .vote-item__n {
   font-weight: 600;
   color: var(--ink-soft);
