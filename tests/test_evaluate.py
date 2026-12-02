@@ -1,5 +1,6 @@
 """The briefing test set (eval/questions.toml) and `councils evaluate`, on the synthetic store (no model)."""
 
+import re
 from dataclasses import replace
 from datetime import date
 
@@ -40,6 +41,12 @@ def test_the_audit_questions_and_the_confirming_run_are_well_formed():
     confirm = load_cases(ev.REPO_ROOT / "eval" / "audit-2026-12-confirm.toml")
     assert 20 <= len(confirm) <= 40
     assert all(dict(c.expect) == dict(audit[c.id].expect) and c.question == audit[c.id].question for c in confirm)
+    # the second confirming run: the audit's questions again, some asked more than once ("--2", "--3")
+    again = load_cases(ev.REPO_ROOT / "eval" / "confirm-2-2026-12.toml")
+    assert len(again) == len({c.id for c in again}) == 9
+    for c in again:
+        first = audit[re.sub(r"--\d+$", "", c.id)]
+        assert dict(c.expect) == dict(first.expect) and c.question == first.question, c.id
 
 
 def test_compare_reads_defaults_years_and_alternatives():

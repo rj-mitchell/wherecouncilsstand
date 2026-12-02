@@ -1,0 +1,91 @@
+# Where Councils Stand: the second confirming run after the audit of December 2026 (docs/EVALUATION.md, "What the
+# confirming run showed").
+#
+# The questions the first confirming run (eval/audit-2026-12-confirm.toml) left open, copied from it with their
+# expectations: the two the model read wrong again, each asked three times to see whether the reading is now the
+# same every time, Andy Burnham's name once Greater Manchester's minutes are loaded again, and the two "no records"
+# the first run kept no text for. Most informative first, so that a run cut short by its limit has asked the ones
+# that matter most. An id ending "--2" or "--3" asks the same question again. About $0.70 for all nine.
+#
+# It is given to `eval run` in place of the test set for that run only. The line before each question says what it
+# tests.
+
+today = "2026-12-01"
+
+# 1. the mayor's decisions left out unless asked for (parse_with_model): 0 sources in both runs before
+[[q]]
+id = "audit-authority-west-yorkshire-mayor-mass-transit"
+question = "What has the West Yorkshire mayor decided about mass transit?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000003"] }
+include = ["E47000003"]
+
+# 2. a strategic authority named outright is kept: no council in both runs before, 24 councils' budgets
+[[q]]
+id = "audit-votes-london-assembly-budget-2026"
+question = "How did London Assembly members vote on the Mayor's budget in February 2026?"
+category = "votes"
+# the Greater London Authority, keyed by London's region code
+expect = { date_from = "2026", date_to = "2026", councils = ["E12000007"], wants_votes = true }
+include = ["E12000007"]
+
+# 3. the mayor's name kept in the GMCA minutes (authority.not_named), once Greater Manchester is loaded and indexed
+# again: "The GM Mayor, [name removed]" before, grounded 0.689
+[[q]]
+id = "audit-authority-burnham-clean-air-zone"
+question = "What did Andy Burnham say about the clean air zone at Greater Manchester Combined Authority?"
+category = "authority"
+# one named person: the sister site's fault was two sources for a question like this. The authority, not
+# Manchester City Council ("Greater Manchester" alone matches the city council)
+expect = { date_from = "default", councils = ["E47000001"] }
+include = ["E47000001"]
+
+# 4. as 1, again: is the reading now the same each time?
+[[q]]
+id = "audit-authority-west-yorkshire-mayor-mass-transit--2"
+question = "What has the West Yorkshire mayor decided about mass transit?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000003"] }
+include = ["E47000003"]
+
+# 5. as 2, again
+[[q]]
+id = "audit-votes-london-assembly-budget-2026--2"
+question = "How did London Assembly members vote on the Mayor's budget in February 2026?"
+category = "votes"
+# the Greater London Authority, keyed by London's region code
+expect = { date_from = "2026", date_to = "2026", councils = ["E12000007"], wants_votes = true }
+include = ["E12000007"]
+
+# 6. as 1, a third time
+[[q]]
+id = "audit-authority-west-yorkshire-mayor-mass-transit--3"
+question = "What has the West Yorkshire mayor decided about mass transit?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000003"] }
+include = ["E47000003"]
+
+# 7. as 2, a third time
+[[q]]
+id = "audit-votes-london-assembly-budget-2026--3"
+question = "How did London Assembly members vote on the Mayor's budget in February 2026?"
+category = "votes"
+# the Greater London Authority, keyed by London's region code
+expect = { date_from = "2026", date_to = "2026", councils = ["E12000007"], wants_votes = true }
+include = ["E12000007"]
+
+# 8. 'no records' from 24 Portsmouth sources: right or wrong? Only a briefing written keeps its text
+[[q]]
+id = "audit-misspelt-portsmouth-parking"
+question = "portsmuth parking permits"
+category = "vague"
+expect = { date_from = "default", councils = ["E06000044"] }
+include = ["E06000044"]
+
+# 9. 'no records' from 24 Cornwall sources: are declarations on second homes in the record?
+[[q]]
+id = "audit-record-cornwall-declarations-second-homes"
+question = "Which councillors declared an interest when Cornwall Council discussed second homes?"
+category = "record"
+expect = { date_from = "default", councils = ["E06000052"] }
+include = ["E06000052"]

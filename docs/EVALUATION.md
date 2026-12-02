@@ -386,3 +386,30 @@ New faults, fixed here with tests:
 Left for later: the "as when" tail after a citation counts against grounding in the shared checks (wts_core), and
 one Folkestone resolution reads "the draft [name removed] outlined in section 4", which the rules here don't remove
 from any wording tried; the stored text would show what was there.
+
+### The second confirming run
+
+`eval/confirm-2-2026-12.toml`: the West Yorkshire mayor and the London Assembly three times each (is the reading
+now the same every time?), Burnham once his name is back, and Portsmouth and Cornwall with their text kept if a
+briefing is written. About $0.70. On the server, once this is merged into `main`, in order:
+
+```bash
+# 1. the new code
+bash /opt/wherecouncilsstand/deploy/update.sh
+cd /opt/wherecouncilsstand/deploy
+# 2. Greater Manchester's minutes again, with its mayors' names kept. Not while the nightly update runs (check
+#    `systemctl is-active councils-update.service` says "inactive"). No paid calls: the authority's own web service,
+#    one request a second at most, with local OCR for any scanned minutes. Roughly 10 to 40 minutes.
+docker compose run --rm -T app councils ingest E47000001
+# Its passages indexed again (waits for the update lock; a few minutes, as the word index is rebuilt), then
+# embedded for meaning search (the local model; a few minutes). Neither makes a paid call.
+docker compose run --rm -T app councils index E47000001
+docker compose run --rm -T app councils embed
+# 3. the run (stops at $0.80), packed with the briefings it kept
+mkdir -p /root/confirm-2026-12
+docker compose run --rm -T --name confirm-2-councils \
+  -v /opt/wherecouncilsstand/eval/confirm-2-2026-12.toml:/app/eval/questions.toml:ro \
+  app councils eval run --max-cost 0.8 --record-fixtures /data/eval/confirm-2-fixtures
+docker compose run --rm -T --no-deps app sh -c \
+  'cd /data/eval && tar -cz confirm-2-fixtures $(ls -t runs/*.json | head -1)' > /root/confirm-2026-12/councils-confirm-2.tgz
+```
