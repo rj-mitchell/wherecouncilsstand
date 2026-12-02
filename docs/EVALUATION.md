@@ -6,7 +6,7 @@ contain. Every change to how questions are read or how the minutes are searched 
 change that helps one kind of question but breaks another is caught. Where MPs Stand and Where Countries Stand keep
 sets like it, and `councils evaluate` is adapted from Where Countries Stand's.
 
-It is a starter set of 31 questions. Add to it whenever a real question is read badly or finds the wrong evidence:
+It is a starter set of 40 questions (31, and nine from [the audit of December 2026](#the-audit-run-of-december-2026)). Add to it whenever a real question is read badly or finds the wrong evidence:
 the question as asked, and what it should have produced.
 
 ## Scoring
@@ -15,8 +15,10 @@ Nothing is written: no briefing, and no cost unless `--with-model` is given.
 
 1. Reading the question. Each filter chosen is compared with `expect` in `eval/questions.toml`: the councils
    named, nations, kinds of council (county, district, unitary, metropolitan, London borough), kinds of meeting (full
-   council, cabinet, policy committee), the party in overall control, councillors' parties, the dates (by year), and
-   whether the question is about how councillors voted. A filter not listed is expected to be empty. "default" dates
+   council, cabinet, policy committee), the party in overall control, councillors' parties, England's regions, the
+   dates (by year), and whether the question is about how councillors voted. A filter not listed is expected to be
+   empty, except a nation or kind of council that only restates the councils or regions expected ("england" beside
+   councils in the North East), which narrows nothing. "default" dates
    mean the site's default range, the last four years. `<field>_any` lists readings that are equally acceptable.
 2. The evidence. For questions marked `no_records` (for example, a year before the record starts in May 2018),
    nothing should be found, so the briefing says "No records found." For questions with `include`, the sources found
@@ -48,7 +50,7 @@ small made-up record (three councils and a strategic authority) that the questio
 councils in `include` are mostly not in it.
 
 `--with-model` makes one call per question to the model that reads questions (the `query_parse_model` in
-`config/settings.toml`), about 31 small calls. It is never run in CI.
+`config/settings.toml`), about 40 small calls. It is never run in CI.
 
 ## With each briefing written: `councils eval`
 
@@ -232,8 +234,112 @@ at low effort from 1 December 2026 (`[answer] summary_effort`).
 Once, with the owner's promotional credit: 108 realistic questions of the kinds the test set covers least (a named
 council on everyday subjects, searches typed as people type them, comparisons, party control, council types and
 nations, named votes, dates, combined authorities and mayors, vague and misspelt questions, loaded questions,
-follow-ups asked cold, councils the site does not read, matters councils do not decide), in
-`eval/audit-2026-12.toml`, put to the real pipeline with every briefing kept, for review. Its `expect` lists only
-what a question plainly asks for (and `date_from`, as the test set does), and only that is checked; the file is not
-the test set. Where MPs Stand's `deploy/audit-2026-12.sh` runs it, mounted over `eval/questions.toml` for that run
-only.
+follow-ups asked cold, councils the site does not read, matters councils do not decide), in `eval/audit-2026-12.toml`,
+put to the real pipeline with every briefing kept, for review. Its `expect` lists only what a question plainly asks
+for (and `date_from`, as the test set does), and, as in the test set, a filter it doesn't list is expected to be empty
+(the file first said otherwise: see below); the file is not the test set. Where MPs Stand's `deploy/audit-2026-12.sh`
+runs it, mounted over `eval/questions.toml` for that run only.
+
+### The run, and what it showed (reviewed 2 December 2026)
+
+The owner ran it on 2 December 2026: `/data/eval/runs/20261202-083210-eval-62ce57f69447.json` (configuration
+`62ce57f69447`), with the 76 briefings written kept in `/data/eval/audit-fixtures/`. Every question was read and
+reviewed (each briefing's text where it was doubtful or faulty), and the faults are summed up here.
+
+| Figure | Result |
+|---|---|
+| Questions asked | 108; 76 briefings written, 32 answers of "No records found.", no errors |
+| Met every expectation | 85.2% (92 of 108) |
+| Grounded ratio (mean) | 0.836; every citation found in its source |
+| Briefings with a sentence marked unsupported | 86.8% (147 sentences; 62 of them notes about the evidence, "The extract does not say who moved it", which this site's strict rule marks on purpose) |
+| Quotations not found word for word | 2 of 225, both the checks' mistakes (below) |
+| Sources for a briefing (mean) | 9.93, from 3.93 groups; 63.5% from the largest group |
+| Cost | $4.05, or $0.037 a question: $0.018 for a briefing from two sources, $0.083 for one from 24 |
+
+**The run says less about quality than its figures suggest.** 48 of the 76 briefings were written from two, four or
+six sources, because of the cap of two items per council (below): they are cheap and look balanced on paper, but
+Nottingham's says of itself "the records cover only two Executive Board (cabinet) items ... no final decision on
+savings is shown". The largest group's share (63.5%) is high for the same reason: a briefing about one council has
+one group. Of the 32 answers of "No records found.", 16 are right (four councils the site can't read, a town council,
+an abolished county, a year before the record, a planning committee, Lambeth's scrutiny committee, two follow-ups
+asked cold and four questions not about councils) and 16 are faults.
+
+**Faults found**, by kind (a question can have more than one):
+
+- **Search: the cap of two items per council** (decision 12) applied even when the question named the council, or
+  when a filter left only a few councils: 48 briefings written from two to six sources, and 7 answers of "No records
+  found." from two passages that didn't answer the question: Birmingham's 2024 budget vote, Liverpool's 2025 budget
+  meeting, Andy Burnham on the clean air zone, the West Midlands Combined Authority's scrutiny of the budget, "portsmuth
+  parking permits", declarations at Cornwall, Hampshire's pay policy. The weakest grounding of the run came from
+  these (Folkestone and Hythe 0.50, Derbyshire 0.54, Sheffield 0.57: "both passages are fragments").
+- **Reading: a council named as people write it was not found**, so the whole record was searched and the briefing
+  said "No records found." at full cost: "east herts", "st albans" (the registry's short name was "St Albans City
+  and"), "north herts", "bcp", "hammersmith and fulham" (the registry has "&"); "London Assembly" (answered from 1
+  relevant source of 24); "Anglesey" (the right answer, by searching everyone else). "Greater Lincolnshire" was read
+  as Lincolnshire County Council.
+- **Reading: filters added that lost the evidence.** "What has the West Yorkshire mayor decided about mass transit?"
+  was read as the mayor's published decisions alone, and found nothing; likewise for Greater Lincolnshire, and the
+  mayor's decisions narrowed "authorities with a Labour mayor". A planning committee was read as a kind of meeting.
+- **Reading: no filter for a region.** "Councils in the North East" searched all England (2 of 24 sources in the
+  region; the briefing kept to those two), and "councils in Yorkshire" ended in "No records found." from 24 sources
+  across England. "Councils in Hertfordshire" was read as the county council alone: the site has no filter for a
+  county's area, and still hasn't.
+- **The expectations' check.** The audit file's header said only what `expect` lists is checked; the check has
+  always treated a filter not listed as expected empty, as the test set does. Of the 16 questions that missed an
+  expectation, 4 were the reader adding a filter that did harm (kinds, above), and 3 a filter that did none:
+  "england" beside the North East and Yorkshire, "strategic_authority" beside the West Midlands Combined Authority.
+  The check now lets those through (`evaluate.implied`), and the header says what is checked.
+- **The checks of quotations** marked two quotations wrongly, both in the shared package (`wts_core.checks`), so not
+  changed here: one quoted the question's own words to reject them ("None of them says any council was 'bankrupted
+  by Tory austerity'"), and in the other the text between two quoted abbreviations, `("WCC") ... ("PCC")`, was taken
+  for a quotation.
+- **Writing**: nothing loaded, no citation that doesn't hold. Sentences without a citation are as common as in the
+  test set (1.9 a briefing), and many restate a cited resolution in the model's own words (Folkestone and Hythe's
+  three "as when it resolved" sentences).
+- Not confirmed here: "How did Conservative councillors vote on the budget at Hertfordshire County Council in
+  February 2025?" was read right and found nothing; whether that meeting's minutes or its councillors' parties are
+  missing from the record can only be seen on the server.
+
+### What changed
+
+Decision 49 has the reasons.
+
+- The cap of two items per council gives way where the councils found are too few to fill the places at two each:
+  each then gives an equal share (`engine.per_council`). A question about councils in general is balanced as before.
+- Council names are found as people write them (`rag/query_parse.resolve_council`, `councils_written_small`), and
+  "St Albans", "Isles of Scilly" and "City of London" are the registry's short names. A name that matches no council
+  is told to the model writing the briefing.
+- The model reading the question gives an English region (`regions`, which the search and the page's filters
+  already had), leaves the mayor's own decisions out unless asked for, and leaves a planning committee out; the
+  built-in rules read regions too.
+- Nine of the audit's questions are in the test set (`east-herts-council-tax` to `anglesey-wylfa`); all nine were
+  misread in the audit run, and the built-in rules now read all nine as expected (one of them before). The audit
+  file expects the region for its two regional questions.
+
+Checked without a model: the unit tests (`tests/test_pipeline.py`, `tests/test_evaluate.py`); `councils eval replay`
+over the 76 kept briefings, which the checks judge exactly as before; the built-in rules over the audit's questions,
+82 of 108 read as expected (72 before); and the eight council names the audit's misread questions give, each now
+matched to the right council (none was before).
+
+### The confirming run
+
+First, for a fraction of a penny (the model reads each question, nothing is written), how the audit's questions are
+read and how many sources each finds on the full record:
+
+```bash
+cd /opt/wherecouncilsstand/deploy
+docker compose run --rm -T -v /opt/wherecouncilsstand/eval/audit-2026-12.toml:/app/eval/questions.toml:ro \
+  app councils evaluate --with-model
+```
+
+Then the questions only a briefing can settle, in `eval/audit-2026-12-confirm.toml`, most informative first, so that
+any limit cuts the least useful: about $0.08 a question now that a named council can fill a briefing, so $2.25 for
+all 28 (the first ten about $0.80):
+
+```bash
+docker compose run --rm -T -v /opt/wherecouncilsstand/eval/audit-2026-12-confirm.toml:/app/eval/questions.toml:ro \
+  app councils eval run --max-cost 2.5 --record-fixtures /data/eval/confirm-fixtures
+```
+
+The test set itself (`councils eval run`, 40 questions, about $3 now) checks that nothing else changed; its nine new
+questions are all in the confirming file too.

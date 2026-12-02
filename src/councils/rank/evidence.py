@@ -4,7 +4,8 @@ A briefing that says "councils under Labour control did X, councils under no ove
 each, not the twelve best-scoring items (often six from one council). Selection is deterministic:
 
 1. drop candidates far weaker than the best match (``min_relevance_ratio``);
-2. cap items per council and per meeting (``max_per_council``, ``max_per_meeting``);
+2. cap items per council and per meeting (``max_per_council``, ``max_per_meeting``; the engine raises the council
+   cap where too few councils were found to fill the places at that rate: ``engine.per_council``, decision 49);
 3. take the best remaining item from each group in turn (groups ordered by their best score), then fill any remaining
    places by score.
 

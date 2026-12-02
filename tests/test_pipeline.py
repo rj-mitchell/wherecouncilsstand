@@ -399,3 +399,144 @@ def test_lancedb_logs_only_errors_unless_told_otherwise(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], env={**env, "LANCEDB_LOG": "debug"}, capture_output=True,
                          text=True, check=True)
     assert out.stdout.strip() == "debug"
+
+
+# The audit of December 2026 (docs/EVALUATION.md): a question about one council had at most two sources, and names
+# as people write them ("east herts", "bcp", "Hammersmith and Fulham") were not matched to their councils, so the
+# whole record answered instead and the briefing said "No records found."
+
+def test_a_council_the_question_names_gives_more_than_two_sources(settings):
+    """Barnsley's budget at eight meetings and Guildford's at three. Where the councils found can fill the places
+    at two each, two from each (decision 12); asked about Barnsley, all eight (decision 49)."""
+    root = settings.parquet_dir
+    days = [date(2025, m, 3) for m in range(1, 9)]
+    store.parquet.write(root, "meetings", BARNSLEY, [meeting(BARNSLEY, n, d) for n, d in enumerate(days, 1)])
+    store.parquet.write(root, "items", BARNSLEY, [item(
+        BARNSLEY, n, 100 + n, d, f"Budget update {n}",
+        f"The council considered the revenue budget and council tax, and savings of £{n}m.\nRESOLVED that the "
+        "budget report be noted.") for n, d in enumerate(days, 1)])
+    store.parquet.write(root, "attendance", BARNSLEY, [member(BARNSLEY, n, d, "2", "Councillor Sir Steve Houghton",
+                                                              "LAB") for n, d in enumerate(days, 1)])
+    store.parquet.write(root, "meetings", GUILDFORD, [meeting(GUILDFORD, n, d) for n, d in enumerate(days[:3], 1)])
+    store.parquet.write(root, "items", GUILDFORD, [item(
+        GUILDFORD, n, 200 + n, d, f"Budget {n}", "The council considered the revenue budget, council tax and "
+        "savings.\nRESOLVED that the budget be agreed.") for n, d in enumerate(days[:3], 1)])
+    store.parquet.write(root, "attendance", GUILDFORD, [member(GUILDFORD, n, d, "7", "Councillor Julia McShane",
+                                                               "LD") for n, d in enumerate(days[:3], 1)])
+    idx = Indexer(settings)
+    idx.index_all()
+    embed_pending(settings, idx.index, idx.state, HashingEmbedder(64))
+    eng = Engine(settings, HashingEmbedder(64), TODAY)
+    wide = eng.search("revenue budget council tax savings", Filters(), limit=4)
+    assert sorted(r["gss"] for r in wide.records) == sorted([BARNSLEY, BARNSLEY, GUILDFORD, GUILDFORD])
+    # too few councils to fill 24 places at two each: no place is left empty for the cap's sake
+    assert len(eng.search("revenue budget council tax savings", Filters(), limit=24).records) == 11
+    named = eng.search("revenue budget council tax savings", Filters(councils=[BARNSLEY]), limit=24)
+    assert len(named.records) == 8 and {r["gss"] for r in named.records} == {BARNSLEY}
+    # one meeting still gives one item
+    assert len({r["record_id"].rsplit(":", 1)[0] for r in named.records}) == len(named.records)
+
+
+def test_the_cap_is_lifted_only_where_too_few_councils_were_found_to_fill_the_places():
+    from councils.engine import per_council
+
+    ranking = {"max_per_council": 2}
+    assert per_council(ranking, 40, 24) == 2 and per_council(ranking, 12, 24) == 2
+    assert per_council(ranking, 1, 24) == 24 and per_council(ranking, 2, 24) == 12
+    assert per_council(ranking, 3, 24) == 8 and per_council(ranking, 11, 24) == 3
+    assert per_council(ranking, 0, 24) == 2
+
+
+@pytest.mark.parametrize(("written", "gss"), [
+    ("east herts", "E07000242"), ("East Herts", "E07000242"), ("St Albans", "E07000240"), ("st. albans", "E07000240"),
+    ("North Herts Council", "E07000099"), ("bcp", "E06000058"), ("BCP Council", "E06000058"),
+    ("Hammersmith and Fulham", "E09000013"), ("hammersmith & fulham", "E09000013"), ("Anglesey", "W06000001"),
+    ("brighton and hove", "E06000043"), ("stoke-on-trent", "E06000021"), ("Telford and Wrekin", "E06000020"),
+    ("Greater Lincolnshire", "E47000017"), ("West Yorkshire", "E47000003"), ("the West Yorkshire mayor", "E47000003"),
+    ("London Assembly", "E12000007"), ("Mayor of London", "E12000007"), ("City of London", "E09000001"),
+    ("portsmuth", "E06000044"), ("sheffeild", "E08000039"), ("Isles of Scilly", "E06000053"),
+    ("Lancashire", "E10000017"), ("Birmingham City Council", "E08000025"), ("Camden", "E09000007"),
+    # not a council the site lists: a town council, an abolished county, a region, a person, two Kingstons
+    ("Salisbury City Council", None), ("Northamptonshire County Council", None), ("London", None),
+    ("West Midlands", None), ("North East", None), ("Andy Burnham", None), ("Kingston", None),
+])
+def test_council_names_as_people_write_them(written, gss):
+    from councils.rag.query_parse import resolve_council
+
+    assert resolve_council(written) == gss
+
+
+def test_every_alias_is_a_council_in_the_registry():
+    from councils.rag.query_parse import ALIASES
+    from councils.registry import councils
+
+    assert set(ALIASES.values()) <= set(councils())
+
+
+def test_short_names_lose_only_the_kind_of_council():
+    from councils.registry import councils
+
+    assert councils()["E07000240"].short_name == "St Albans"
+    assert councils()["E06000053"].short_name == "Isles of Scilly"
+    assert councils()["E09000001"].short_name == "City of London"
+
+
+def test_the_model_reading_is_resolved_to_councils_and_regions(settings):
+    from wts_core.ports import Usage
+
+    from councils.rag.pipeline import plan_note
+    from councils.rag.query_parse import ParsedQuery, parse_with_model
+
+    def reading(**given):
+        fields = {"search_text": "council tax", "date_from": "2022-01-01", "date_to": None, "councils": [],
+                  "control": [], "parties": [], "nations": [], "council_types": [], "kinds": [],
+                  "group_by": "control", "wants_votes": False, "interpretation": "x"} | given
+        model = NS(structured=lambda request, schema: (ParsedQuery(**fields), Usage()))
+        return parse_with_model(model, settings, "q", TODAY)[0]
+
+    plan = reading(councils=["east herts", "Salisbury City Council"])
+    assert plan.filters.councils == ["E07000242"] and plan.unresolved_councils == ["Salisbury City Council"]
+    assert "not matched to a council or strategic authority the site lists" in plan_note(plan)
+    assert "Salisbury City Council" in plan_note(plan)
+    plan = reading(regions=["Yorkshire and the Humber"], nations=["england"])
+    assert plan.filters.regions == ["E12000003"] and "regions: Yorkshire and the Humber" in plan_note(plan)
+    # an authority's name for its area is not the authority
+    from councils.rag.query_parse import parse_with_model as read
+
+    model = NS(structured=lambda request, schema: (ParsedQuery(**{
+        "search_text": "buses", "date_from": None, "date_to": None, "councils": ["West Yorkshire"], "control": [],
+        "parties": [], "nations": [], "council_types": [], "kinds": [], "group_by": "control", "wants_votes": False,
+        "interpretation": "x"}), Usage()))
+    plan = read(model, settings, "What have councils in West Yorkshire said about buses?", TODAY)[0]
+    assert plan.filters.councils == [] and plan.unresolved_councils == ["West Yorkshire"]
+    plan = read(model, settings, "What has the West Yorkshire mayor said about buses?", TODAY)[0]
+    assert plan.filters.councils == ["E47000003"]
+    # a council named wins over a region: the council is in it
+    plan = reading(councils=["Leeds"], regions=["Yorkshire and the Humber"])
+    assert plan.filters.councils == ["E08000035"] and plan.filters.regions == []
+
+
+def test_the_built_in_rules_read_regions():
+    plan = parse_offline("What have councils in the North East said about child poverty?", TODAY)
+    assert plan.filters.regions == ["E12000001"] and plan.filters.nations == []
+    assert parse_offline("What have councils in Yorkshire decided about flood defences?", TODAY).filters.regions \
+        == ["E12000003"]
+    assert parse_offline("What has the North East Combined Authority decided about buses?", TODAY).filters.regions \
+        == []
+    assert parse_offline("What have London councils said about temporary accommodation?", TODAY).filters.regions \
+        == []
+
+
+@pytest.mark.parametrize(("question", "councils"), [
+    ("east herts council tax", ["E07000242"]), ("bcp council tax", ["E06000058"]),
+    ("hammersmith and fulham council tax", ["E09000013"]), ("stoke-on-trent council tax", ["E06000021"]),
+    ("What has Andrea Jenkyns done as mayor of Greater Lincolnshire?", ["E47000017"]),
+    ("What has the West Yorkshire mayor decided about mass transit?", ["E47000003"]),
+    # an authority's name for its area is not the authority, and a one-word name in lower case is not read
+    ("What have councils in West Yorkshire said about buses?", []), ("the council tax in reading", []),
+])
+def test_the_built_in_rules_read_council_names_as_searches_are_typed(question, councils):
+    plan = parse_offline(question, TODAY)
+    assert plan.filters.councils == councils
+    if councils:
+        assert "herts" not in plan.search_text and "bcp" not in plan.search_text

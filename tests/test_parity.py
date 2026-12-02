@@ -1449,6 +1449,37 @@ def read_for_scope(was: dict) -> dict:
     return was
 
 
+_REGIONS_AFTER = '- councils: councils the question names ("Barnsley", "Manchester City Council").'
+_REGIONS_RULE = (
+    '- councils: councils the question names ("Barnsley", "Manchester City Council"), as written.\n'
+    '- regions: only when the question asks about the councils of an English region ("councils in the North East",\n'
+    '  "in Yorkshire" is Yorkshire and the Humber). A county\'s or a city\'s name is a council, not a region; "London\n'
+    '  councils" are the London boroughs (council_types).')
+_MAYOR_BEFORE = ("  scrutiny = its overview and scrutiny committees, mayor = its mayor's decisions): only when asked.")
+_MAYOR_RULE = (
+    "  scrutiny = its overview and scrutiny committees, mayor = the mayor's decisions published as such): only when\n"
+    "  asked. Leave kinds empty for what a mayor has said, done or decided: most of it is in the authority's meetings, so\n"
+    "  \"mayor\" is only for a question about the mayor's published decisions as such. A council's planning, licensing or\n"
+    "  other regulatory committee is none of these kinds: leave kinds empty. When the question names councils, leave\n"
+    "  nations and council_types empty.")
+
+
+def reads_regions_and_mayors(was: dict) -> dict:
+    """Changed on purpose after the audit of December 2026 (docs/EVALUATION.md): the model that reads a question
+    gives the region a question asks about ("councils in the North East", which it had no way to say), leaves the
+    mayor's decisions out unless they are asked for as such (it had read "What has the West Yorkshire mayor
+    decided" as the mayor's decision notices alone, and found nothing), leaves out a planning committee, and sets no
+    nation or kind of council beside councils it names."""
+    import copy
+
+    was = copy.deepcopy(was)
+    for block in was["system"]:
+        for before, after in ((_REGIONS_AFTER, _REGIONS_RULE), (_MAYOR_BEFORE, _MAYOR_RULE)):
+            assert block["text"].count(before) == 1
+            block["text"] = block["text"].replace(before, after)
+    return was
+
+
 def test_the_model_is_sent_what_it_was_sent(tmp_path):
     """Every request the real pipeline makes of the model's SDK, argument for argument, through the shared
     package's model client: the instructions (as one cacheable block), the sources as documents, the question as
@@ -1466,7 +1497,7 @@ def test_the_model_is_sent_what_it_was_sent(tmp_path):
     assert len(now["briefings"]) == len(golden["briefings"]) == 5
     for got, was in zip(now["briefings"], golden["briefings"], strict=True):
         assert got == reads_decision_records(cites_the_quotation(attributed(deliberately_changed(was))))
-    assert now["questions_read"] == [read_for_scope(was) for was in golden["questions_read"]]
+    assert now["questions_read"] == [reads_regions_and_mayors(read_for_scope(was)) for was in golden["questions_read"]]
     assert len(now["questions_read"]) == 2
 
 

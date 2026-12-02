@@ -103,9 +103,12 @@ class Council:
         """The name without "Council" and its kind: "Babergh", "Mid Suffolk", "West Yorkshire"."""
         if self.is_authority:
             return re.sub(r"\s+(?:Mayoral\s+)?Combined(?:\s+County)?\s+Authority$", "", self.name).strip()
-        n = re.sub(r"\b(London Borough of|Royal Borough of|Borough Council of|City of|Metropolitan Borough Council|"
-                   r"Metropolitan District Council|County Borough Council|Borough Council|District Council|"
-                   r"County Council|City Council|Council)\b", "", self.name)
+        if self.name == "City of London Corporation":
+            return "City of London"
+        n = re.sub(r"\b(London Borough of|Royal Borough of|Borough Council of|Council of the|City of|"
+                   r"Metropolitan Borough Council|Metropolitan District Council|County Borough Council|"
+                   r"City and District Council|Borough Council|District Council|County Council|City Council|"
+                   r"Council)\b", "", self.name)
         return re.sub(r"\s+", " ", n).strip()
 
 
