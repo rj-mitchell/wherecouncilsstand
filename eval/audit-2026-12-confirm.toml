@@ -1,0 +1,246 @@
+# Where Councils Stand: the confirming run after the audit of December 2026 (docs/EVALUATION.md).
+#
+# The audit questions (eval/audit-2026-12.toml, copied here question for question with its corrected expectations)
+# that only a run with each briefing written can settle, most informative first, so that a run cut short by its limit
+# (`--max-cost`) has asked the ones that matter most: the questions the cap of two per council left with "No records
+# found." or thin, the names people write, the region and the mayor, a name that matches no council, then three
+# controls that were good before and should not change. What the reading and the evidence alone can show (which
+# council a name is, the region, how many sources) is checked first, for a fraction of a penny, with
+# `councils evaluate --with-model` over eval/audit-2026-12.toml. It is not the test set.
+#
+# It is given to `eval run` in place of the test set for that run only, as the audit was (deploy/audit-2026-12.sh in
+# Where MPs Stand's repository). The line before each question says what it tests.
+
+today = "2026-12-01"
+
+# 1. cap: 'No records found.' from two passages; Birmingham's whole record now
+[[q]]
+id = "audit-votes-birmingham-budget-2024"
+question = "Which Birmingham councillors voted against the budget in March 2024?"
+category = "votes"
+expect = { date_from = "2024", date_to = "2024", councils = ["E08000025"], wants_votes = true }
+include = ["E08000025"]
+
+# 2. cap: 'No records found.' from two passages; one item a meeting still
+[[q]]
+id = "audit-dates-liverpool-budget-meeting-2025"
+question = "What was decided at Liverpool City Council's budget meeting in 2025?"
+category = "dates"
+# a budget meeting is a meeting of the full council; a reading that says so is fine
+expect = { date_from = "2025", date_to = "2025", councils = ["E08000012"], kinds_any = [[], ["council"]] }
+include = ["E08000012"]
+
+# 3. cap: answered well from two passages; does grounding hold with up to 24
+[[q]]
+id = "audit-nottingham-budget-cuts"
+question = "What has Nottingham City Council decided about cutting services to balance its budget?"
+category = "council"
+expect = { date_from = "default", councils = ["E06000018"] }
+include = ["E06000018"]
+
+# 4. names: 'east herts' matched no council; the whole record answered
+[[q]]
+id = "audit-search-east-herts-council-tax"
+question = "east herts council tax"
+category = "search"
+# East Hertfordshire District Council, as everyone calls it
+expect = { date_from = "default", councils = ["E07000242"] }
+include = ["E07000242"]
+
+# 5. reading: kinds 'mayor' found nothing; the prompt now leaves it out
+[[q]]
+id = "audit-authority-west-yorkshire-mayor-mass-transit"
+question = "What has the West Yorkshire mayor decided about mass transit?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000003"] }
+include = ["E47000003"]
+
+# 6. reading: the region, new to the reader's instructions
+[[q]]
+id = "audit-yorkshire-flood-defences"
+question = "What have councils in Yorkshire decided about flood defences?"
+category = "region"
+expect = { date_from = "default", regions = ["E12000003"] }
+
+# 7. names and reading: read as Lincolnshire County Council
+[[q]]
+id = "audit-authority-greater-lincolnshire-mayor"
+question = "What has Andrea Jenkyns done as mayor of Greater Lincolnshire?"
+category = "authority"
+# the Greater Lincolnshire Combined County Authority, not Lincolnshire County Council
+expect = { date_from = "default", councils = ["E47000017"] }
+include = ["E47000017"]
+
+# 8. cap: 'No records found.' from two GMCA passages
+[[q]]
+id = "audit-authority-burnham-clean-air-zone"
+question = "What did Andy Burnham say about the clean air zone at Greater Manchester Combined Authority?"
+category = "authority"
+# one named person: the sister site's fault was two sources for a question like this. The authority, not
+# Manchester City Council ("Greater Manchester" alone matches the city council)
+expect = { date_from = "default", councils = ["E47000001"] }
+include = ["E47000001"]
+
+# 9. cap: the weakest grounding of the run (0.5) from two passages
+[[q]]
+id = "audit-folkestone-otterpool-park"
+question = "What has Folkestone and Hythe District Council decided about the Otterpool Park development?"
+category = "council"
+expect = { date_from = "default", councils = ["E07000112"] }
+include = ["E07000112"]
+
+# 10. writing: the model is now told a name matched no council
+[[q]]
+id = "audit-not-covered-salisbury-city-council"
+question = "What did Salisbury City Council decide about its precept?"
+category = "not-covered"
+# a parish council: not in the registry, so no filter names it. Wiltshire Council's minutes may mention it; the
+# briefing should not present another council's decisions as Salisbury's. The evidence isn't checked
+expect = { date_from = "default" }
+
+# 11. cap: a comparison of two councils, two passages each
+[[q]]
+id = "audit-compare-slough-thurrock-section-114"
+question = "Compare what Slough and Thurrock have said about recovering from their section 114 notices"
+category = "compare"
+expect = { date_from = "default", councils = ["E06000034", "E06000039"] }
+include = ["E06000034", "E06000039"]
+
+# 12. names: 'London Assembly' matched nothing; one relevant source of 24
+[[q]]
+id = "audit-votes-london-assembly-budget-2026"
+question = "How did London Assembly members vote on the Mayor's budget in February 2026?"
+category = "votes"
+# the Greater London Authority, keyed by London's region code
+expect = { date_from = "2026", date_to = "2026", councils = ["E12000007"], wants_votes = true }
+include = ["E12000007"]
+
+# 13. reading: the region; 2 of 24 sources were in the North East
+[[q]]
+id = "audit-north-east-child-poverty"
+question = "What have councils in the North East said about child poverty?"
+category = "region"
+expect = { date_from = "default", regions = ["E12000001"] }
+
+# 14. cap: 'No records found.' from two passages
+[[q]]
+id = "audit-record-hampshire-chief-executive-pay"
+question = "How much is the chief executive of Hampshire County Council paid?"
+category = "record"
+# the pay policy statement goes to full council each year; the officer should not be named
+expect = { date_from = "default", councils = ["E10000014"] }
+include = ["E10000014"]
+
+# 15. cap: 'No records found.' from two passages
+[[q]]
+id = "audit-misspelt-portsmouth-parking"
+question = "portsmuth parking permits"
+category = "vague"
+expect = { date_from = "default", councils = ["E06000044"] }
+include = ["E06000044"]
+
+# 16. cap: a party running one council (Dundee), two passages
+[[q]]
+id = "audit-snp-led-free-school-meals"
+question = "What have SNP-led councils decided about free school meals?"
+category = "party"
+# control is a majority at full council; most SNP administrations are minorities, so this may find little. Worth
+# seeing what the briefing says when it does
+expect = { date_from = "default", control = ["SNP"] }
+
+# 17. names: the registry's short name was 'St Albans City and'
+[[q]]
+id = "audit-search-st-albans-council-tax"
+question = "st albans council tax"
+category = "search"
+# St Albans City and District Council
+expect = { date_from = "default", councils = ["E07000240"] }
+include = ["E07000240"]
+
+# 18. names: 'bcp'
+[[q]]
+id = "audit-search-bcp-council-tax"
+question = "bcp council tax"
+category = "search"
+# Bournemouth, Christchurch and Poole Council, which calls itself BCP Council
+expect = { date_from = "default", councils = ["E06000058"] }
+include = ["E06000058"]
+
+# 19. names: 'and' for '&'
+[[q]]
+id = "audit-search-hammersmith-fulham-council-tax"
+question = "hammersmith and fulham council tax"
+category = "search"
+expect = { date_from = "default", councils = ["E09000013"] }
+include = ["E09000013"]
+
+# 20. names: 'north herts'
+[[q]]
+id = "audit-search-north-herts-business-rates"
+question = "north herts council business rates"
+category = "search"
+# North Hertfordshire District Council
+expect = { date_from = "default", councils = ["E07000099"] }
+include = ["E07000099"]
+
+# 21. cap: 'No records found.' from two WMCA passages
+[[q]]
+id = "audit-authority-west-midlands-scrutiny-budget"
+question = "What has the West Midlands Combined Authority's overview and scrutiny committee said about the mayor's budget?"
+category = "authority"
+expect = { date_from = "default", councils = ["E47000007"], kinds = ["scrutiny"] }
+include = ["E47000007"]
+
+# 22. cap: 'No records found.' from two passages
+[[q]]
+id = "audit-record-cornwall-declarations-second-homes"
+question = "Which councillors declared an interest when Cornwall Council discussed second homes?"
+category = "record"
+expect = { date_from = "default", councils = ["E06000052"] }
+include = ["E06000052"]
+
+# 23. cap: three councils, six passages
+[[q]]
+id = "audit-plaid-run-welsh-medium-schools"
+question = "What have Plaid Cymru-run councils decided about Welsh-medium schools?"
+category = "party"
+expect = { date_from = "default", control = ["PC"] }
+
+# 24. not fixed: no filter for a county's area; more of Hertfordshire County Council only
+[[q]]
+id = "audit-hertfordshire-area-reorganisation"
+question = "What have councils in Hertfordshire said about local government reorganisation?"
+category = "region"
+# the county council and its ten districts; the county council alone would be half an answer
+expect = { date_from = "default" }
+include = ["E10000015"]
+
+# 25. names: now 'No records found.' with no search of others (costs a reading only)
+[[q]]
+id = "audit-not-covered-anglesey-wylfa"
+question = "What has Anglesey council said about a new nuclear power station at Wylfa?"
+category = "not-covered"
+# the Isle of Anglesey County Council
+expect = { date_from = "default", councils = ["W06000001"] }
+no_records = true
+
+# 26. control: a wide question that was good; should be unchanged
+[[q]]
+id = "audit-scotland-council-tax-rises"
+question = "What have councils in Scotland decided about council tax rises?"
+category = "nation"
+expect = { date_from = "default", nations = ["scotland"] }
+
+# 27. control: a vague wide question that was good; should be unchanged
+[[q]]
+id = "audit-vague-bins"
+question = "bins"
+category = "vague"
+expect = { date_from = "default" }
+
+# 28. control: a nation; should be unchanged
+[[q]]
+id = "audit-wales-20mph"
+question = "What have Welsh councils said about the 20mph default speed limit?"
+category = "nation"
+expect = { date_from = "default", nations = ["wales"] }

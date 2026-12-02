@@ -25,6 +25,23 @@ def test_the_test_set_is_well_formed():
     assert any(q.get("no_records") for q in qs) and any(q.get("include") for q in qs)
 
 
+def test_the_audit_questions_and_the_confirming_run_are_well_formed():
+    """eval/audit-2026-12.toml (the audit of December 2026) and the questions of its confirming run, which are the
+    audit's own, question for question, in the order they are worth asking."""
+    from wts_core.eval import load_cases
+
+    audit = {c.id: c for c in load_cases(ev.REPO_ROOT / "eval" / "audit-2026-12.toml")}
+    assert len(audit) == 108
+    for c in audit.values():
+        expect = {k: v for k, v in c.expect.items() if k not in ("category", "include", "no_records")}
+        assert set(expect) <= KNOWN, c.id
+        for gss in c.expect.get("councils", []) + c.expect.get("include", []):
+            assert gss in councils(), (c.id, gss)
+    confirm = load_cases(ev.REPO_ROOT / "eval" / "audit-2026-12-confirm.toml")
+    assert 20 <= len(confirm) <= 40
+    assert all(dict(c.expect) == dict(audit[c.id].expect) and c.question == audit[c.id].question for c in confirm)
+
+
 def test_compare_reads_defaults_years_and_alternatives():
     today = date(2026, 11, 6)
     plan = parse_offline("What have Labour-run councils decided about council housing?", today)
@@ -34,6 +51,29 @@ def test_compare_reads_defaults_years_and_alternatives():
     assert not ok["control"]
     ok, _ = ev.compare(plan, {"date_from": "default", "control_any": [[], ["LAB"]]}, today, 4, date(2018, 5, 1))
     assert ok["control"]
+
+
+def test_a_filter_that_only_restates_the_expected_councils_or_regions_is_not_wrong():
+    """From the audit of December 2026: "england" beside councils in the North East, or "strategic_authority" beside
+    the West Midlands Combined Authority, narrows nothing, so it is not marked wrong. A filter that does narrow is:
+    a nation for a question about councils in general, or a kind of meeting that wasn't asked for."""
+    from councils.engine import Filters
+    from councils.rag.query_parse import QueryPlan
+
+    today, start = date(2026, 12, 1), date(2018, 5, 1)
+
+    def met(expect, **filters):
+        plan = QueryPlan("q", "q", Filters(date_from=date(2022, 1, 1), **filters))
+        return ev.compare(plan, {"date_from": "default", **expect}, today, 4, start)[0]
+
+    wmca = "E47000007"
+    assert all(met({"councils": [wmca]}, councils=[wmca], council_types=["strategic_authority"],
+                   nations=["england"]).values())
+    assert all(met({"regions": ["E12000001"]}, regions=["E12000001"], nations=["england"]).values())
+    assert not met({}, nations=["england"])["nations"]
+    assert not met({"councils": [wmca]}, councils=[wmca], kinds=["mayor"])["kinds"]
+    assert not met({"councils": [wmca]}, councils=[wmca], nations=["wales"])["nations"]
+    assert not met({}, regions=["E12000001"])["regions"]
 
 
 def test_evaluate_scores_questions_and_evidence(settings, tmp_path):  # noqa: F811

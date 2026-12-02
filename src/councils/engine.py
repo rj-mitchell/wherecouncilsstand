@@ -84,6 +84,17 @@ def build_where(f: Filters) -> str:
     return " AND ".join(clauses)
 
 
+def per_council(ranking: dict[str, Any], councils: int, limit: int) -> int:
+    """How many items one council may give a briefing, when the search found ``councils`` councils relevant enough
+    to be heard. The cap (``max_per_council``, decision 12) keeps a question about councils in general from being
+    answered by a few. Where the councils found are too few to fill the places at that rate (a question that names
+    one council or two, or one about councils run by a party that runs few), each may give an equal share of the
+    places instead (decision 49): before, a question about one council had at most two sources, whatever its record
+    held, and the rest of the places were left empty (the audit of December 2026)."""
+    cap = int(ranking.get("max_per_council", 2))
+    return max(cap, -(-limit // councils)) if councils else cap
+
+
 class Engine:
     def __init__(self, settings: Settings, embedder: Embedder | None = None, today: date | None = None,
                  index: Any = None):
@@ -189,11 +200,15 @@ class Engine:
             semantic_ceiling=r.get("semantic_ceiling", ceiling), **({"today": self.today} if self.today else {}))
         scored = rank(list(cands.values()), params)
         if diversify and scored:
-            top = select_evidence(scored[:max(limit * 8, 150)], limit,
+            pool = scored[:max(limit * 8, 150)]
+            ratio = float(r.get("min_relevance_ratio", 0.25))
+            heard = max(s.relevance for s in pool) * ratio      # as select_evidence drops the far weaker
+            found = len({s.candidate.data.get("gss") or "" for s in pool if s.relevance >= heard})
+            top = select_evidence(pool, limit,
                                   group_by=group_by if group_by in GROUP_BY else "control",
-                                  max_per_council=int(r.get("max_per_council", 2)),
+                                  max_per_council=per_council(r, found, limit),
                                   max_per_meeting=int(r.get("max_per_meeting", 1)),
-                                  min_relevance_ratio=float(r.get("min_relevance_ratio", 0.25)))
+                                  min_relevance_ratio=ratio)
         else:
             top = scored[:limit]
         records = self.records_for(top) if top else []

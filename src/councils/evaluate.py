@@ -45,9 +45,10 @@ from wts_core.events import Event
 from councils.config import REPO_ROOT, Settings
 from councils.rag.pipeline import AskRequest, Pipeline
 from councils.rag.query_parse import QueryPlan, parse_offline
+from councils.registry import councils
 
 QUESTIONS = REPO_ROOT / "eval" / "questions.toml"
-LISTS = ("councils", "nations", "council_types", "kinds", "control", "parties")
+LISTS = ("councils", "nations", "regions", "council_types", "kinds", "control", "parties")
 FIELDS = (*LISTS, "date_from", "date_to", "wants_votes")
 
 
@@ -91,7 +92,23 @@ def compare(plan: QueryPlan, expect: dict[str, Any], today: date, default_years:
     for k in FIELDS:  # `<field>_any`: acceptable alternatives
         if f"{k}_any" in expect:
             ok[k] = any(got[k] == (sorted(v) if isinstance(v, list) else v) for v in expect[f"{k}_any"])
+    for k, values in implied(want).items():
+        # a filter that only restates what the expected councils or regions already are ("england" for councils
+        # in the North East; "strategic_authority" beside the West Midlands Combined Authority) narrows nothing
+        if not ok[k] and not want[k] and values and got[k] == values:
+            ok[k] = True
     return ok, got
+
+
+def implied(want: Mapping[str, Any]) -> dict[str, list[str]]:
+    """The nations and kinds of council that the expected councils, or the expected regions, already are."""
+    named = [councils()[g] for g in want.get("councils") or [] if g in councils()]
+    if named:
+        return {"nations": sorted({c.nation for c in named}), "council_types": sorted({c.type for c in named})}
+    regions = want.get("regions") or []
+    if regions:
+        return {"nations": sorted({"england" if r.startswith("E12") else r for r in regions})}
+    return {}
 
 
 def run(settings: Settings, with_model: bool = False, ids: set[str] | None = None,
