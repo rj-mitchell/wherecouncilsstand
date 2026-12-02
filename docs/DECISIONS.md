@@ -892,3 +892,8 @@ The site's stylesheet went from 1,770 lines to about 1,330. `tests/test_family.p
 page, the footer's links and that the stylesheet no longer sets the kit's tokens; `tests/test_pages.py`,
 `tests/test_checked_briefings.py` and the app's tests check the source cards, the judgemental words and the question
 box; `scripts/a11y.mjs` checks the pages with axe, light and dark, at 1280px and 390px.
+
+- **Kit 2.5.1** (2 December 2026): the kit spaces the items of plain lists only, so the site's rule that took that space
+  back off the council's list of votes goes, and lists with a class (the footer's links, the shelf, the questions to
+  try, the topics and latest votes, the party and seat lists) close up by 0.35em an item; a briefing's "How it was
+  checked" link and the record's links are at least 24px tall.
