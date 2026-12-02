@@ -124,6 +124,10 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     css = (FAMILY.parents[1] / "src" / "styles.css").read_text(encoding="utf-8")
     # the band, the links and the focus ring take the cloth from the kit's class on <body> (kit 2.5.0; decision 46)
     assert not re.search(r"--wts-(band|focus|link|gutter|shelf-width):", css)
+    # the build turns the sheet's light-dark() party colours into variables that only a color-scheme in the same
+    # sheet switches on; the kit's own color-scheme doesn't reach them, and without it the party bar has no colours
+    if "light-dark(" in css:
+        assert re.search(r":root \{[^}]*color-scheme: light dark;", css)
     for page in sorted((FAMILY.parents[1]).glob("*.html")):
         assert '<body class="wts-base wts-headings wts-cloth--councils">' in page.read_text(encoding="utf-8"), page.name
     assert not re.search(r"^\.(masthead-inner|masthead-brand|home-link|wordmark|phase-banner|phase-tag)\b", css, re.M)

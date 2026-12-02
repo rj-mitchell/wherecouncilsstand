@@ -69,6 +69,11 @@ button {
   --binding: var(--wts-cloth-councils);
   --accent: var(--wts-link);
 
+  /* The kit's base already sets this; it is said again here because the build (Lightning CSS) turns the light-dark()
+     colours below into variables that only a color-scheme written in this sheet switches on: without it the party
+     bar and its swatches lose their colours. */
+  color-scheme: light dark;
+
   /* party colours, for charts only (docs/DESIGN.md) */
   --party-LAB: light-dark(#c8102e, #ff7a85);
   --party-CON: light-dark(#0063a8, #6fb8f0);
