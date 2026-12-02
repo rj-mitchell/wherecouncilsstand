@@ -672,13 +672,12 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         base = site_url(request)
 
         def build():
-            ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Where Councils Stand",
-                  "url": base + "/", "inLanguage": "en-GB",
+            # the site's description, under the id the family kit's publisher.html gives the site (in every page's
+            # head, with the charity as its publisher: kit 2.5.0), so the two say one thing about one site
+            ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": base + "/#website",
+                  "name": "Where Councils Stand", "url": base + "/", "inLanguage": "en-GB",
                   "description": "Sourced briefings on what councils across the UK have discussed, decided and voted "
-                                 "on, from their own minutes.",
-                  # the charity, as the footer names it, under the one id the family's sites give it
-                  "publisher": {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
-                                "name": "Where They Stand", "url": "https://wheretheystand.uk/"}}
+                                 "on, from their own minutes."}
             return (200, "Where Councils Stand",
                     "Sourced briefings on what councils across the UK have discussed, decided and voted on. Every "
                     "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text())

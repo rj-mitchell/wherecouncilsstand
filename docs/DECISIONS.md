@@ -852,3 +852,43 @@ which changes when that page is renamed.
 
 `tests/test_pages.py` (`test_the_pages_use_the_family_glossarys_words`) and `web/src/__tests__/statements.test.tsx`
 check the words.
+
+## 46. The family kit's page, controls and footer (kit 2.5.0)
+
+Decided 1 December 2026, by the owner, after a review of where the six sites' look had drifted apart: the parts every
+Where They Stand site shares are the family kit's (2.5.0: the charity's `family/README.md`, "The page, type, buttons
+and fields", and `family/BRIEFINGS.md`), and each site deletes its own copies of them. Where the kit's value differs
+from the site's, the kit's is used. The site keeps its cloth, its mark, its content and what only it has.
+
+- **The page.** Every page's `<body>` is `wts-base wts-headings wts-cloth--councils`: the kit's reset, type scale,
+  links, focus ring and the footer held to the foot of a short page. The header's contents, the phase banner's
+  sentence and `<main>` are in the kit's column (`wts-wrap`, 72rem with its gutter); the first paragraph of a page
+  is `wts-lede`. The skip link is the kit's (`wts-skip`), and text for screen readers only is `wts-visually-hidden`.
+- **What a reader sees change.** The gutter is the kit's: 16px on a phone (it was 21.65px at 390px wide) and 48px
+  on a computer (it was 40px). Small text is 15px at every width (it was 14.4px to 16px); a third-level heading is
+  20.8px (it was up to 24px). Body text (17px to 18px), the first two heading levels and the reading measure (46rem)
+  were the kit's values already. In dark mode the site's buttons are the kit's: a light button with dark words.
+- **Buttons, fields and notes** are `wts-button` (and `--secondary`), `wts-field`, `wts-label`, `wts-hint` and
+  `wts-choice`, 44px high, with a field's edge at 7:1 against the page (8.7:1 in dark mode); notes and panels are
+  `wts-note` (`--warn`, `--error`, `--ok`) and `wts-panel`, in the kit's warning, danger and success colours, so the
+  site's own amber (`--warn`) goes.
+- **The footer** is the shelf, then the kit's `footer.html` (the six links, labelled "About this site" for screen
+  readers, and the short independence line), with the licence sentence and the notice about councils' minutes
+  (`web/partials/notices.html`) in the kit's place for them. The white strip that sat between the page and the shelf
+  inside the footer, and the doubled gutter of the footer's links on a phone, go with the site's footer styles.
+- **The head** is the kit's `head.html` (the web manifest, the two typefaces preloaded, `og:site_name`, `og:locale`
+  and `twitter:card`) and `publisher.html`, in place of the site's preloads, the server's copies of those tags and the
+  home page's hand-written publisher.
+- **The briefing's parts** are `briefing.css`'s: the question box is `wts-ask`, the briefing and the record beside it
+  `wts-briefing`, the list of sources `wts-source` cards (the rule beside each passage goes), and a word the checks
+  flag as judgemental is marked in place with `wts-loaded` and said in words to a screen reader, in the app and in
+  the pages the server writes for readers without scripts. The site had no style for them before.
+- **Kept as the site's own:** Buckram brown and the mark, the party colours (for charts only), the coverage and vote
+  marks, the tables, the wait, the proof of the checking on the home page, the statements, and the print styles.
+  The site's stylesheet repeats the kit's `color-scheme: light dark`, because the build turns its `light-dark()`
+  party colours into variables that only a color-scheme in the same sheet switches on.
+
+The site's stylesheet went from 1,770 lines to about 1,330. `tests/test_family.py` checks the kit's classes on every
+page, the footer's links and that the stylesheet no longer sets the kit's tokens; `tests/test_pages.py`,
+`tests/test_checked_briefings.py` and the app's tests check the source cards, the judgemental words and the question
+box; `scripts/a11y.mjs` checks the pages with axe, light and dark, at 1280px and 390px.

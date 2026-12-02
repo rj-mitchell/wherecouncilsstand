@@ -14,7 +14,8 @@ const versionKit = (html: string) =>
 
 /** Pages share one head, header and footer: <!--#include header--> pulls in partials/header.html, and
  * <!--#include family/shelf--> the Where They Stand family kit's public/family/shelf.html (README, "The Where They
- * Stand family"). */
+ * Stand family"). The kit's footer.html leaves <!-- wts:notices --> for the site's licence sentence, which is
+ * partials/notices.html. */
 function partials(): Plugin {
   const file = (name: string) =>
     name.startsWith("family/") ? here(`./public/${name}.html`) : here(`./partials/${name}.html`);
@@ -26,6 +27,7 @@ function partials(): Plugin {
         for (let depth = 0; depth < 5 && html.includes("<!--#include "); depth++) {
           html = html.replace(/<!--#include ((?:family\/)?[\w-]+)-->/g, (_m, name: string) => readFileSync(file(name), "utf8"));
         }
+        html = html.replace("<!-- wts:notices -->", () => readFileSync(file("notices"), "utf8").trim());
         return versionKit(html);
       },
     },

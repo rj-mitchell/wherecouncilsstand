@@ -68,7 +68,7 @@ function StatementFields({ page, setPage }: { page: string; setPage: (p: string)
 
   if (sent !== null)
     return (
-      <p className="notice info" role="status">
+      <p className="wts-note wts-note--ok" role="status">
         Thank you. We have your statement. Its reference is {sent}. We’ll write to you at the address you gave to
         confirm it’s you, then publish it as you wrote it or tell you why not. {TIMES}
       </p>
@@ -81,60 +81,60 @@ function StatementFields({ page, setPage }: { page: string; setPage: (p: string)
         <a href="/named">The rules in full</a>.
       </p>
       <div className="field">
-        <label htmlFor="st-page">Address of the page it’s about</label>
-        <input id="st-page" value={page} onChange={(e) => setPage(e.target.value)} maxLength={500} required
+        <label className="wts-label" htmlFor="st-page">Address of the page it’s about</label>
+        <input className="wts-field" id="st-page" value={page} onChange={(e) => setPage(e.target.value)} maxLength={500} required
           aria-describedby="st-page-hint" />
-        <span className="muted" id="st-page-hint">
+        <span className="wts-hint" id="st-page-hint">
           A named vote, a council’s page or a briefing on this site: copy it from your browser’s address bar.
         </span>
       </div>
       <div className="field">
-        <label htmlFor="st-name">Your name, as it should be shown</label>
-        <input id="st-name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={200} required
+        <label className="wts-label" htmlFor="st-name">Your name, as it should be shown</label>
+        <input className="wts-field" id="st-name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={200} required
           autoComplete="name" />
       </div>
       <div className="field">
-        <label htmlFor="st-role">Your role</label>
-        <input id="st-role" value={role} onChange={(e) => setRole(e.target.value)} minLength={2} maxLength={200} required
+        <label className="wts-label" htmlFor="st-role">Your role</label>
+        <input className="wts-field" id="st-role" value={role} onChange={(e) => setRole(e.target.value)} minLength={2} maxLength={200} required
           aria-describedby="st-role-hint" autoComplete="organization-title" />
-        <span className="muted" id="st-role-hint">
+        <span className="wts-hint" id="st-role-hint">
           Shown under your name: “Councillor, Barnsley Metropolitan Borough Council”, say, or “For the council’s
           Labour group”.
         </span>
       </div>
       <div className="field">
-        <label htmlFor="st-text">Your statement</label>
-        <textarea id="st-text" required rows={8} value={text} onChange={(e) => setText(e.target.value)}
+        <label className="wts-label" htmlFor="st-text">Your statement</label>
+        <textarea className="wts-field" id="st-text" required rows={8} value={text} onChange={(e) => setText(e.target.value)}
           aria-describedby="st-text-count" aria-invalid={over || undefined} />
-        <span className="muted word-count" id="st-text-count" data-over={over || undefined}>
+        <span className="wts-hint word-count" id="st-text-count" data-over={over || undefined}>
           {n} of {MAX_WORDS} words{over ? `: ${n - MAX_WORDS} too many` : ""}
         </span>
       </div>
       <div className="field">
-        <label htmlFor="st-link">A link to the record it points to (optional)</label>
-        <input id="st-link" type="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={500}
+        <label className="wts-label" htmlFor="st-link">A link to the record it points to (optional)</label>
+        <input className="wts-field" id="st-link" type="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={500}
           aria-describedby="st-link-hint" />
-        <span className="muted" id="st-link-hint">The council’s minutes or a published statement, starting https://</span>
+        <span className="wts-hint" id="st-link-hint">The council’s minutes or a published statement, starting https://</span>
       </div>
       <div className="field">
-        <label htmlFor="st-email">Your email address, to confirm it’s you</label>
-        <input id="st-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={300}
+        <label className="wts-label" htmlFor="st-email">Your email address, to confirm it’s you</label>
+        <input className="wts-field" id="st-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={300}
           required autoComplete="email" aria-describedby="st-email-hint" />
-        <span className="muted" id="st-email-hint">
+        <span className="wts-hint" id="st-email-hint">
           An address at your council is quickest. Never shown. Used only to confirm who you are and to let you update or
           withdraw the statement; deleted three months after it is withdrawn, declined or removed.
         </span>
       </div>
-      <div className="ask-options">
-        <label>
+      <div>
+        <label className="wts-choice">
           <input type="checkbox" checked={acting} onChange={(e) => setActing(e.target.checked)} required /> I’m the
           councillor or council this is about, or I act for them
         </label>
       </div>
-      {error && <p className="notice" role="alert">The statement couldn’t be sent: {error}</p>}
+      {error && <p className="wts-note wts-note--error" role="alert">The statement couldn’t be sent: {error}</p>}
       <p className="small">{TIMES}</p>
       <p>
-        <button className="button" type="submit" disabled={busy || !ready}>
+        <button className="wts-button" type="submit" disabled={busy || !ready}>
           Send statement
         </button>
       </p>
@@ -170,22 +170,22 @@ export function ReportForm({ search }: { search: string }) {
 
   if (sent !== null)
     return (
-      <p className="notice info" role="status">
+      <p className="wts-note wts-note--ok" role="status">
         Thank you. We have your report. Its reference is {sent}. {TIMES} {FIRST}
       </p>
     );
   const choose = (
     <div className="field">
-      <label htmlFor="kind">What is wrong?</label>
+      <label className="wts-label" htmlFor="kind">What is wrong?</label>
       {/* the options kept short enough to show whole in the closed box on a phone; the detail is in the hint */}
-      <select id="kind" value={kind} onChange={(e) => setKind(e.target.value)} aria-describedby="kind-hint">
+      <select className="wts-field" id="kind" value={kind} onChange={(e) => setKind(e.target.value)} aria-describedby="kind-hint">
         <option value="error">An error</option>
         <option value="unfair">An unfair description</option>
         <option value="statement">A statement in your own words</option>
         <option value="takedown">Remove a private person’s details</option>
         <option value="other">Something else</option>
       </select>
-      <span className="muted" id="kind-hint">
+      <span className="wts-hint" id="kind-hint">
         {HINT[kind]}
       </span>
     </div>
@@ -201,23 +201,23 @@ export function ReportForm({ search }: { search: string }) {
     <form className="form-grid" onSubmit={submit}>
       {choose}
       <div className="field">
-        <label htmlFor="page">Address of the page or briefing (if there is one)</label>
-        <input id="page" value={page} onChange={(e) => setPage(e.target.value)} maxLength={500} />
+        <label className="wts-label" htmlFor="page">Address of the page or briefing (if there is one)</label>
+        <input className="wts-field" id="page" value={page} onChange={(e) => setPage(e.target.value)} maxLength={500} />
       </div>
       <div className="field">
-        <label htmlFor="message">{QUESTION[kind]}</label>
-        <textarea id="message" required minLength={5} maxLength={5000} rows={6} value={message}
+        <label className="wts-label" htmlFor="message">{QUESTION[kind]}</label>
+        <textarea className="wts-field" id="message" required minLength={5} maxLength={5000} rows={6} value={message}
           onChange={(e) => setMessage(e.target.value)} />
       </div>
       <div className="field">
-        <label htmlFor="contact">Your email address, if you’d like a reply (optional)</label>
-        <input id="contact" type="email" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={300}
+        <label className="wts-label" htmlFor="contact">Your email address, if you’d like a reply (optional)</label>
+        <input className="wts-field" id="contact" type="email" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={300}
           aria-describedby="contact-hint" />
-        <span className="muted" id="contact-hint">Used only to reply, and deleted when the report is dealt with.</span>
+        <span className="wts-hint" id="contact-hint">Used only to reply, and deleted when the report is dealt with.</span>
       </div>
-      {error && <p className="notice">The report couldn’t be sent: {error}</p>}
+      {error && <p className="wts-note wts-note--error">The report couldn’t be sent: {error}</p>}
       <p>
-        <button className="button" type="submit" disabled={busy || message.trim().length < 5}>
+        <button className="wts-button" type="submit" disabled={busy || message.trim().length < 5}>
           Send report
         </button>
       </p>

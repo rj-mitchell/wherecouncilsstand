@@ -275,9 +275,29 @@ def test_the_question_box_offers_three_choices_sources_only_among_them_and_the_w
     assert sends == {"summary": '{ mode: "summary", sources_only: false }',
                      "detailed": '{ mode: "comprehensive", sources_only: false }',
                      "sources": '{ mode: "summary", sources_only: true }'}
-    assert '<fieldset className="answer-kind">' in app and '<legend className="visually-hidden">What to show</legend>' in app
+    # the family's question box since kit 2.5.0 (briefing.css's wts-ask; decision 46), with the same markup inside
+    assert '<form className="wts-ask" onSubmit={submit} role="search" aria-label="Ask a question">' in app
+    assert 'className="wts-field wts-ask__box"' in app and '<button className="wts-button wts-ask__go"' in app
+    assert '<fieldset className="wts-ask__kind">' in app and '<legend className="wts-visually-hidden">What to show</legend>' in app
     assert 'type="radio" name="kind"' in app and 'type="checkbox"' not in app and app.count('type="submit"') == 1
     assert 'placeholder="Ask a question about what councils have discussed or decided"' in app
     assert '{kind === "sources" ? "Find" : "Ask"}' in app
     assert app.count('role="status"') == 1 and "aria-live" not in app.replace('role="status" aria-live="polite"', "")
     assert 'const TYPE_FIRST = "Type a question first.";' in app and "setSaid(TYPE_FIRST)" in app
+
+
+def test_a_judgemental_word_in_the_ais_own_voice_is_flagged_where_it_stands():
+    """Kit 2.5.0 (family/BRIEFINGS.md, "flagged words"; decision 46): a loaded word the checks marked is shown in place,
+    never changed, as the family's wts-loaded, and said in words to a screen reader; a quotation's words are the
+    record's and are never flagged. The app does the same (web/src/__tests__/briefing.test.tsx)."""
+    from councils.api import checked
+
+    text = "The council called it a **fiasco** after “a shambles of a scheme” was debated."
+    s = {**seg(text, "cited", [1]), "loaded": [{"start": text.index("fiasco"), "end": text.index("fiasco") + 6,
+                                                "word": "fiasco"}]}
+    html = checked.briefing_text([s], [{"n": 1, "council_name": "Barnsley", "kind": "council"}])
+    assert ('a <span class="wts-loaded"><strong>fiasco</strong><span class="wts-vh"> (flagged as a judgemental word)'
+            '</span></span> after') in html
+    assert html.count("wts-loaded") == 1 and "shambles" in html
+    styles = (ROOT / "web" / "public" / "family" / "briefing.css").read_text(encoding="utf-8")
+    assert ".wts-loaded {" in styles

@@ -1,43 +1,25 @@
 /*
  * Where Councils Stand: styles (docs/DESIGN.md).
  *
- * The Where They Stand family kit 2.0 (public/family/family.css) gives the colours, the fonts (Source Serif 4 for
- * headings, Source Sans 3 for everything else) and the footer shelf. The site's cloth, Buckram brown, is the header
- * band and the colour of its buttons, and its text shade colours the links.
+ * The Where They Stand family kit (public/family/family.css and briefing.css, kit 2.5.0; decision 46) gives the page:
+ * the colours and fonts, the column (wts-wrap), the type scale, links and the focus ring (wts-base on <body>), the
+ * site's cloth (wts-cloth--councils on <body>: Buckram brown for the header band, the links, buttons and the focus
+ * ring), buttons, fields, notes and panels, the skip link, the header, the shelf and the footer under it, the question
+ * box, the briefing's two columns and the source cards. What follows is only this site's own. The kit's base has no
+ * weight, so anything written here for the same element wins: write here only what the kit doesn't do.
  */
 
-/* Reset */
+/* Reset: what the kit's base doesn't do */
 
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
   min-width: 0;
 }
 
 :root {
-  scrollbar-gutter: stable;
   text-wrap: pretty;
   overflow-wrap: break-word;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-}
-
-body > footer {
-  margin-block-start: auto;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  text-wrap: balance;
 }
 
 img,
@@ -71,29 +53,26 @@ button {
   opacity: 1;
 }
 
-/* Tokens */
+/* Tokens: the site's names for the kit's */
 
 :root {
-  color-scheme: light dark;
-
   --paper: var(--wts-paper-light);
-  --paper-raised: var(--wts-paper-light);
   --panel: var(--wts-paper);
   --ink: var(--wts-ink);
   --ink-soft: var(--wts-ink-muted);
   --ink-faint: var(--wts-ink-muted);
   --rule: var(--wts-rule-faint);
+  /* rules under a table's head and a briefing's, and the edge of the party bar */
   --rule-strong: color-mix(in oklab, var(--ink) 55%, var(--paper));
 
   /* the cloth: Buckram brown (#6E4A2A; in dark mode #865A33 as a fill and #D8AE84 for text) */
   --binding: var(--wts-cloth-councils);
-  --on-binding: var(--wts-on-cloth);
-  --council: var(--wts-cloth-councils-text);
+  --accent: var(--wts-link);
 
-  --accent: var(--council);
-  --accent-subtle: color-mix(in oklab, var(--accent) 10%, var(--paper));
-  --warn: light-dark(oklch(55% 0.125 82), oklch(84% 0.12 88));
-  --warn-subtle: color-mix(in oklab, var(--warn) 13%, var(--paper));
+  /* The kit's base already sets this; it is said again here because the build (Lightning CSS) turns the light-dark()
+     colours below into variables that only a color-scheme written in this sheet switches on: without it the party
+     bar and its swatches lose their colours. */
+  color-scheme: light dark;
 
   /* party colours, for charts only (docs/DESIGN.md) */
   --party-LAB: light-dark(#c8102e, #ff7a85);
@@ -106,92 +85,28 @@ button {
 
   --serif: var(--wts-serif);
   --sans: var(--wts-sans);
-  --wide: 72rem;
-  --gutter: clamp(1rem, 0.5rem + 3.5vw, 2.5rem);
-  --measure: 46rem;
+  --measure: var(--wts-reading);
 
-  --step--1: clamp(0.9rem, 0.87rem + 0.15vw, 1rem);
-  --step-0: clamp(1.0625rem, 1.03rem + 0.15vw, 1.125rem);
-  --step-1: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
-  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem);
-  --step-3: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  --step--1: var(--wts-text-small);
+  --step-0: var(--wts-text);
+  --step-1: var(--wts-h3);
   --space-xs: 0.375rem;
   --space-s: 0.75rem;
   --space-m: 1.25rem;
   --space-l: 2rem;
   --space-xl: 3rem;
 
-  --wts-focus: var(--accent);
-  --focus-ring: var(--wts-focus-width, 3px) solid var(--accent);
-  --focus-offset: var(--wts-focus-offset, 3px);
-  --target-min: var(--wts-target-min, 24px);
-  --target: var(--wts-target, 44px);
-  --ease-out: var(--wts-ease-out, ease-out);
-  --duration: var(--wts-duration, 150ms);
-  /* the kit's header band (wts-masthead) is this site's cloth */
-  --wts-band: var(--binding);
-  /* the footer shelf lines up with the header and main column */
-  --wts-gutter: var(--gutter);
-  --wts-shelf-width: calc(var(--wide) - 2 * var(--gutter));
+  --focus-ring: var(--wts-focus-width) solid var(--wts-focus);
+  --focus-offset: var(--wts-focus-offset);
+  --target-min: var(--wts-target-min);
+  --target: var(--wts-target);
 }
 
 /* Page */
 
-body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: var(--step-0);
-  line-height: 1.55;
-}
-
-a {
-  color: var(--accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  a:hover {
-    text-decoration-thickness: 2px;
-  }
-}
-
-a:active {
-  text-decoration-thickness: 2px;
-}
-
-:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
-.skip-link {
-  position: absolute;
-  z-index: 10;
-  inset-inline-start: var(--space-s);
-  inset-block-start: -10rem;
-  background: var(--paper);
-  color: var(--ink);
-  padding: var(--space-xs) var(--space-s);
-  font-weight: 600;
-  border: 2px solid var(--ink);
-}
-
-.skip-link:focus {
-  inset-block-start: var(--space-s);
-}
-
-.wrap,
+/* wts-base gives <main> its space below, before the shelf */
 main {
-  width: 100%;
-  max-width: var(--wide);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-main {
-  padding-block: var(--space-l) var(--space-xl);
+  padding-block-start: var(--space-l);
 }
 
 /* running text is held to about two-thirds of the column; panels, tables and lists use all of it */
@@ -199,36 +114,6 @@ main {
 main p,
 main blockquote {
   max-width: var(--measure);
-}
-
-h1,
-h2,
-h3,
-h4 {
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-h1 {
-  font-size: var(--step-3);
-  margin-block: 0 var(--space-s);
-}
-
-h2 {
-  font-size: var(--step-2);
-  margin-block: var(--space-xl) var(--space-s);
-}
-
-h3 {
-  font-size: var(--step-1);
-  margin-block: var(--space-l) var(--space-xs);
-}
-
-.lede {
-  font-size: var(--step-1);
-  line-height: 1.45;
-  max-width: var(--measure);
-  margin-block: 0 var(--space-m);
 }
 
 .meta,
@@ -245,19 +130,6 @@ blockquote {
   margin: var(--space-s) 0;
   padding-inline-start: var(--space-m);
   border-inline-start: 2px solid var(--rule-strong);
-}
-
-.panel {
-  background: var(--panel);
-  padding: var(--space-m) clamp(1rem, 0.8rem + 1vw, 1.5rem);
-}
-
-.panel > :first-child {
-  margin-block-start: 0;
-}
-
-.panel > :last-child {
-  margin-block-end: 0;
 }
 
 /* two blocks side by side, the first wider, so the row fills the column */
@@ -289,13 +161,8 @@ blockquote {
 }
 
 /* Header: the family's (the kit's wts-masthead, wts-nav and wts-phase, kit 2.4.0; decision 44). The kit sets the
-   band, the brand, the menu, its phone layout and the phase banner; the band takes this site's cloth from
-   --wts-band (Tokens, above). What follows is only this site's own. */
-
-/* the endorsement's spine is the site's own cloth, so on the band it is drawn a shade darker to stay visible */
-.masthead .wts-endorse .wts-spine__cloth {
-  fill: color-mix(in srgb, var(--binding) 62%, #000);
-}
+   band, the brand, the menu, its phone layout and the phase banner, and edges the endorsement's spine on the band;
+   the band takes this site's cloth from wts-cloth--councils on <body>. What follows is only this site's own. */
 
 /* "Ask" is narrower than the smallest target at the kit's phone size (23.7px), so no link is narrower than it */
 .site-nav a {
@@ -325,50 +192,6 @@ blockquote {
     fill: Canvas;
   }
 }
-
-/* Footer: the family shelf, then the site's own links */
-
-.site-footer .wts-shelf {
-  margin-block-start: var(--space-xl);
-}
-
-.footer {
-  background: var(--panel);
-  color: var(--ink-soft);
-  font-size: var(--step--1);
-}
-
-.footer .wrap {
-  padding-block: 0 var(--space-l);
-}
-
-.footer p {
-  margin: 0;
-  max-width: var(--measure);
-}
-
-.footer-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-m);
-  margin: 0 0 var(--space-s);
-  padding: 0;
-  list-style: none;
-}
-
-.footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target-min);
-  color: inherit;
-}
-
-@media (pointer: coarse) {
-  .footer-nav a {
-    min-block-size: var(--target);
-  }
-}
-
 
 /* The status page */
 
@@ -413,210 +236,24 @@ blockquote {
   }
 }
 
-/* Controls */
+/* Controls: the kit's buttons and fields (wts-button, wts-field, wts-label, wts-hint, wts-choice), and the question
+   box (briefing.css's wts-ask: decisions 43 and 46). Here only how this site's forms are laid out. */
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-block-size: var(--target);
-  font-family: var(--sans);
-  font-weight: 600;
-  line-height: 1.3;
-  padding: 0.55em 1.1em;
-  border: 1px solid var(--binding);
-  background: var(--binding);
-  color: var(--on-binding);
-  cursor: pointer;
-  border-radius: 3px;
-  text-decoration: none;
-}
-
-.button.secondary {
-  background: transparent;
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .button:not(:disabled):hover {
-    background: color-mix(in oklab, var(--binding) 82%, #000);
-  }
-
-  .button.secondary:not(:disabled):hover {
-    background: var(--accent-subtle);
-  }
-}
-
-.button:not(:disabled):active {
-  background: color-mix(in oklab, var(--binding) 72%, #000);
-}
-
-.button.secondary:not(:disabled):active {
-  background: var(--accent-subtle);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .button {
-    transition: background-color var(--duration) var(--ease-out);
-  }
-}
-
-.button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* The question box (decision 43), as Where MPs Stand has it: one wide line that grows with the question, "Ask"
-   beside it, and under them the choice of what to show. */
-.composer {
-  /* the question's type, and the box's height with one line in it (the line, the padding above and below it, and
-     the border): the button's height too */
-  --composer-font: max(16px, var(--step-0));
-  --composer-min: calc(2.85 * var(--composer-font) + 2px);
-
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start; /* the question box level with Ask, however many lines the question takes */
-  gap: var(--space-xs);
-}
-
-.composer textarea,
-.field input,
-.field select,
-.field textarea {
-  width: 100%;
-  padding: var(--space-s);
-  border: 1px solid var(--rule-strong);
-  background: var(--paper-raised);
-  color: var(--ink);
-  border-radius: 3px;
-}
-
-/* a box that grows with what is typed, where the browser can, up to a dozen lines */
-.field textarea {
+/* a statement or report grows with what is typed, where the browser can, from six lines to a dozen */
+.field textarea.wts-field {
   field-sizing: content;
-  max-block-size: 12lh;
+  min-block-size: calc(6lh + 1rem + 2px);
+  max-block-size: calc(12lh + 1rem + 2px);
 }
 
-/* the question box grows with the question to nine lines at most (where the browser can't, it is two lines high and
-   scrolls) */
-.composer textarea {
-  flex: 1;
-  width: auto;
-  field-sizing: content;
-  min-block-size: var(--composer-min);
-  max-block-size: 9lh;
-  resize: none;
-  font-size: var(--composer-font);
-  line-height: 1.45;
-  padding-block: 0.7em;
-  padding-inline: 1.1em;
-}
-
-.composer textarea:focus-visible {
-  outline-offset: 0;
-}
-
-.composer-buttons {
-  display: flex;
-  flex: none;
-}
-
-.composer-buttons .button {
-  min-block-size: var(--composer-min);
-  min-inline-size: 4.25rem; /* "Ask" and "Find" in a button of one width, so the box doesn't move between them */
-}
-
-/* what to show: an executive summary, a detailed briefing or the sources only, as a choice under the box */
-.answer-kind {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-m);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: var(--step--1);
-}
-
-.answer-kind label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  min-block-size: var(--target); /* a comfortable target for a finger or a pointer */
-  cursor: pointer;
-}
-
-.answer-kind input {
-  flex: none;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-/* on a phone the three choices sit one under another, each with its note */
-@media (width < 30rem) {
-  .answer-kind {
-    flex-direction: column;
-    align-items: start;
-  }
-
-  .answer-kind label {
-    min-block-size: 2.25rem;
-  }
-}
-
-/* "Type a question first.", under the choices */
-.q-hint {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--step--1);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.field textarea {
-  min-block-size: 6lh;
-}
-
-.ask-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-m);
-  align-items: center;
-  font-size: var(--step--1);
-}
-
-.ask-options label {
-  display: inline-flex;
-  gap: 0.4em;
-  align-items: center;
-  min-block-size: var(--target-min);
-  cursor: pointer;
-}
-
-/* the check boxes a little larger than the browser's own, and in the site's colour */
-input[type="checkbox"] {
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-@media (pointer: coarse) {
-  .ask-options label {
-    min-block-size: var(--target);
-  }
-}
-
+/* a field's name, the field, and its line of help under it */
 .field {
   display: grid;
-  gap: var(--space-xs);
-  font-size: var(--step--1);
+  align-content: start;
+}
+
+.field > .wts-hint {
+  margin-block: 0.3rem 0;
 }
 
 .filters {
@@ -780,21 +417,8 @@ input[type="checkbox"] {
   padding-inline-start: 1.2em;
 }
 
-.notice {
-  background: var(--warn-subtle);
-  padding: var(--space-s) var(--space-m);
-  font-size: var(--step--1);
-  max-width: var(--measure);
-}
-
-.notice.info {
-  background: var(--panel);
-}
-
 @media (forced-colors: active) {
-  .notice,
   .statement,
-  .panel,
   .routes > li,
   .answer .resolved {
     border: 1px solid CanvasText;
@@ -937,39 +561,15 @@ input[type="checkbox"] {
   margin-block: var(--space-m) var(--space-s);
 }
 
-.result-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-l);
-}
-
-.result-main {
-  min-width: 0;
+/* the briefing's own column, held to the reading measure where the record isn't beside it (the kit's wts-briefing
+   gives the columns, and the record's 24rem from 64rem) */
+.wts-briefing__main {
   max-width: var(--measure);
 }
 
-.record-col {
-  display: none;
-  min-width: 0;
-}
-
-.wts-connector {
-  display: none;
-}
-
+/* the cards in the pile while the records are found, held beside the briefing as it is written */
 @media (min-width: 64rem) {
-  .result-grid.has-record {
-    grid-template-columns: minmax(0, 1fr) 24rem;
-    column-gap: var(--space-xl);
-  }
-
-  .record-col,
-  .wts-connector {
-    display: block;
-  }
-
-  .record-col__pile {
+  .record-pile {
     position: sticky;
     top: 1rem;
     display: grid;
@@ -982,17 +582,6 @@ input[type="checkbox"] {
   .briefing--checked > .wts-stages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* a council's long name gives way to the date on a card, rather than run under it */
-.wts-card__top > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wts-card__top > span:last-child {
-  flex: none;
 }
 
 /* and a long meeting and item give way to "Cited", which would otherwise be cut off at the end of the line */
@@ -1012,11 +601,6 @@ input[type="checkbox"] {
 .wait__only {
   color: var(--ink);
   font-weight: 600;
-}
-
-/* a chip that wraps reads from its start, as the text around it does */
-.briefing-text .wts-chip {
-  text-align: start;
 }
 
 .briefing-text .answer {
@@ -1094,51 +678,21 @@ body.has-sheet {
   color: var(--ink-soft);
 }
 
-/* Sources: minutes, numbered as the briefing cites them */
+/* Sources: minutes, numbered as the briefing cites them, on the kit's source cards (briefing.css's wts-source); here
+   only what this site's cards hold besides the kit's parts: the item's heading, in the body face as the card's who,
+   and the passage, folded */
 
-.sources {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.briefing-sources {
+  margin-block-start: var(--space-l);
 }
 
-.source {
-  display: grid;
-  grid-template-columns: minmax(2.6rem, max-content) 1fr;
-  gap: 0 var(--space-s);
-  border-block-start: 1px solid var(--rule);
-  padding-block: var(--space-s);
-  scroll-margin-block-start: var(--space-l);
+.wts-source > :is(h3, h4) {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
-.source:target {
-  background: var(--accent-subtle);
-}
-
-.source-n {
-  font-weight: 600;
-  color: var(--ink-soft);
-  text-align: end;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.source h3,
-.source h4 {
-  font-size: var(--step-0);
-  margin: 0;
-  font-weight: 600;
-}
-
-.source .meta {
-  margin: 0.15em 0 var(--space-xs);
-}
-
-.source > div > * {
-  max-width: var(--measure);
-}
-
-.source details summary {
+.wts-source details summary {
   font-size: var(--step--1);
   cursor: pointer;
   color: var(--accent);
@@ -1147,19 +701,52 @@ body.has-sheet {
   padding-block: 0.15em;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .source details summary:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 0.07em;
-    text-underline-offset: 0.18em;
-  }
+.wts-source details .wts-source__quote {
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  border: 0;
 }
 
-.source blockquote {
-  margin: var(--space-xs) 0 0;
-  padding-inline-start: var(--space-s);
-  border-inline-start: 2px solid var(--rule);
-  white-space: pre-line;
+/* A council's latest named votes, numbered, each with its tally (council.tsx) */
+
+.vote-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vote-item {
+  display: grid;
+  grid-template-columns: minmax(2.6rem, max-content) 1fr;
+  gap: 0 var(--space-s);
+  border-block-start: 1px solid var(--rule);
+  padding-block: var(--space-s);
+}
+
+.vote-item + .vote-item {
+  margin-block-start: 0;
+}
+
+.vote-item__n {
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vote-item h3 {
+  font-size: var(--step-0);
+  margin: 0;
+  font-weight: 600;
+}
+
+.vote-item .meta {
+  margin: 0.15em 0 var(--space-xs);
+}
+
+.vote-item > div > * {
+  max-width: var(--measure);
 }
 
 .group-heading {
@@ -1638,15 +1225,6 @@ td:last-child {
   white-space: nowrap;
 }
 
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Printed: the site's name and address, and its independence statement, stay on the page, so a printout can't pass
    for a council document (docs/DESIGN.md). */
 @media print {
@@ -1659,25 +1237,16 @@ td:last-child {
     background: #fff;
   }
 
-  .masthead {
-    background: none;
-    color: #000;
-  }
-
-  .skip-link,
-  .phase-banner,
-  .site-nav,
-  .footer-nav,
+  /* the kit prints the header in black on white without its menu or phase banner, and hides the question box */
   .wts-shelf,
-  .composer,
   .why,
   .examples,
   .proof,
-  .record-col {
+  .wts-briefing__side {
     display: none;
   }
 
-  .result-main {
+  .wts-briefing__main {
     max-width: none;
   }
 
@@ -1685,11 +1254,6 @@ td:last-child {
     content: " (wherecouncilsstand.com)";
     font-weight: 400;
     font-size: var(--step-0);
-  }
-
-  .footer {
-    background: none;
-    border-block-start: 1px solid #999;
   }
 }
 

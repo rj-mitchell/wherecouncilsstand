@@ -94,10 +94,10 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
       ) : (
         <>
           {c.votes.length > LATEST && <p className="small">The latest {LATEST}, then every named vote by year.</p>}
-          <ol className="sources">
+          <ol className="vote-list">
             {c.votes.slice(0, LATEST).map((v) => (
-              <li key={v.vote_id} className={`source ${v.kind}`}>
-                <span className="source-n">{v.number}</span>
+              <li key={v.vote_id} className={`vote-item ${v.kind}`}>
+                <span className="vote-item__n">{v.number}</span>
                 <div>
                   <h3>
                     <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>
@@ -310,7 +310,7 @@ function Authority({ c }: { c: CouncilPage }) {
       {others.length > 0 && <p>Non-constituent councils: {councilList(others)}.</p>}
       {!c.loaded ? (
         <>
-          <p className="notice">
+          <p className="wts-note">
             This {noun} isn’t covered yet. {c.reasons.join(" ")}{" "}
             {c.joint ? "Corporate joint committees" : "Strategic authorities"} are covered when their minutes are
             published through a system the site can read and their site can be read.
@@ -323,7 +323,7 @@ function Authority({ c }: { c: CouncilPage }) {
         <>
           <div className="split">
             <div>
-              <p className="lede">
+              <p className="wts-lede">
                 {c.joint
                   ? "The committee’s own meetings, and its overview and scrutiny committee’s, from "
                   : "Board, and overview and scrutiny committee meetings from "}
@@ -331,12 +331,12 @@ function Authority({ c }: { c: CouncilPage }) {
                 {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
               <p>
-                <a className="button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
+                <a className="wts-button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
                   Ask about {short}
                 </a>
               </p>
             </div>
-            <dl className="facts panel">
+            <dl className="facts wts-panel">
               {!c.joint && (
                 <>
                   <dt>Mayor</dt>
@@ -464,7 +464,7 @@ function Council({ c }: { c: CouncilPage }) {
       <Succession c={c} />
       {!c.loaded ? (
         <>
-          <p className="notice">
+          <p className="wts-note">
             This council isn’t covered yet. {c.reasons.join(" ")} Councils are covered when their minutes are published
             through a system the site can read (Modern.gov, CMIS or CoINS), or on pages of their own website it can
             follow, and their site can be read.
@@ -477,18 +477,18 @@ function Council({ c }: { c: CouncilPage }) {
         <>
           <div className="split">
             <div>
-              <p className="lede">
+              <p className="wts-lede">
                 Full council and cabinet meetings from {monthYear(c.from)} to {monthYear(c.to)}, read from the
                 council’s {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
               <p>
-                <a className="button" href={`/?q=${encodeURIComponent(`What has ${short} council decided about `)}`}>
+                <a className="wts-button" href={`/?q=${encodeURIComponent(`What has ${short} council decided about `)}`}>
                   Ask about {short}
                 </a>
               </p>
               {landlords}
             </div>
-            <dl className="facts panel">
+            <dl className="facts wts-panel">
               <dt>In overall control</dt>
               <dd>
                 {c.control?.name || "Not recorded"}
@@ -581,7 +581,7 @@ drawWhenLoaded(
   (message) => (
     <>
       <h1>Council</h1>
-      <p className="notice">{message}</p>
+      <p className="wts-note wts-note--error">{message}</p>
     </>
   ),
   "Getting the council’s record",
