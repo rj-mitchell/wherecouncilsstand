@@ -126,20 +126,22 @@ def run(settings: Settings, with_model: bool = False, ids: set[str] | None = Non
         else:
             plan = parse_offline(q["question"], today, default_years, settings.start_date)
         fields, got = compare(plan, q.get("expect", {}), today, default_years, settings.start_date)
-        result, _ = p.find(plan, req)
+        # a question read as plainly not about councils is not searched when it is asked (pipeline.run), so it is
+        # given no records here either (the confirming run of December 2026 found "outside-limerick" marked wrong)
+        records = [] if plan.out_of_scope else p.find(plan, req)[0].records
         problems = [f"{k}: chose {got[k]!r}" for k, ok in fields.items() if not ok]
         evidence_ok: bool | None = None
         if q.get("no_records"):
-            evidence_ok = not result.records
+            evidence_ok = not records
             if not evidence_ok:
-                problems.append(f"expected no records, found {len(result.records)}")
+                problems.append(f"expected no records, found {len(records)}")
         elif q.get("include"):
-            found = {r.get("gss") for r in result.records}
+            found = {r.get("gss") for r in records}
             missing = [c for c in q["include"] if c not in found]
             evidence_ok = not missing
             if missing:
                 problems.append("no source from " + ", ".join(missing))
-        out.append(Result(q["id"], q.get("category", ""), q["question"], fields, got, len(result.records),
+        out.append(Result(q["id"], q.get("category", ""), q["question"], fields, got, len(records),
                           evidence_ok, problems))
     return out
 

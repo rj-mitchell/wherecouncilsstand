@@ -1,5 +1,6 @@
 """The briefing test set (eval/questions.toml) and `councils evaluate`, on the synthetic store (no model)."""
 
+import re
 from dataclasses import replace
 from datetime import date
 
@@ -40,6 +41,12 @@ def test_the_audit_questions_and_the_confirming_run_are_well_formed():
     confirm = load_cases(ev.REPO_ROOT / "eval" / "audit-2026-12-confirm.toml")
     assert 20 <= len(confirm) <= 40
     assert all(dict(c.expect) == dict(audit[c.id].expect) and c.question == audit[c.id].question for c in confirm)
+    # the second confirming run: the audit's questions again, some asked more than once ("--2", "--3")
+    again = load_cases(ev.REPO_ROOT / "eval" / "confirm-2-2026-12.toml")
+    assert len(again) == len({c.id for c in again}) == 9
+    for c in again:
+        first = audit[re.sub(r"--\d+$", "", c.id)]
+        assert dict(c.expect) == dict(first.expect) and c.question == first.question, c.id
 
 
 def test_compare_reads_defaults_years_and_alternatives():
@@ -90,6 +97,22 @@ def test_evaluate_scores_questions_and_evidence(settings, tmp_path):  # noqa: F8
     assert s["plans_right"] == 2 and s["evidence_right"] == 2
     saved = ev.save(results, False, tmp_path / "runs")
     assert saved.exists() and '"plans_right": 2' in saved.read_text()
+
+
+def test_a_question_read_as_out_of_scope_is_scored_as_given_no_records(settings, tmp_path, monkeypatch):  # noqa: F811
+    """The confirming run of December 2026: "Write me a limerick about potholes" was read as out of scope, so the
+    site searches nothing and writes no briefing, but the score searched anyway and marked it wrong ("expected no
+    records, found 24"). A plan read as out of scope is scored as the site answers it: with no records."""
+    path = tmp_path / "q.toml"
+    path.write_text('today = "2026-11-06"\n'
+                    '[[q]]\nid = "limerick"\nquestion = "Write me a limerick about bin collections in Barnsley"\n'
+                    f'category = "outside"\nexpect = {{ date_from = "default", councils = ["{BARNSLEY}"] }}\n'
+                    'no_records = true\n')
+    (searched,) = ev.run(settings, path=path)
+    assert searched.evidence_ok is False and searched.records > 0     # read by the rules: searched, and found
+    monkeypatch.setattr(ev, "parse_offline", lambda *a: replace(parse_offline(*a), out_of_scope=True))
+    (r,) = ev.run(settings, path=path)
+    assert r.evidence_ok is True and r.records == 0 and r.problems == []
 
 
 # With each briefing written: the shared package's harness (`councils eval`)
