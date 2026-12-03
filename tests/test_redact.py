@@ -202,3 +202,18 @@ def test_members_listed_with_their_party_keep_their_names():
     assert "Hill" not in out and "Peter Grant (Lab)" in out
     assert redact("the review, to be led by Peter Harcourt, be received", set())[0] == \
         f"the review, to be led by {REMOVED}, be received"
+
+
+def test_a_question_from_the_public_in_an_agenda_items_title():
+    """Wokingham's agenda items for questions from the public name the person asking: "has asked", "had asked"
+    (found by the UX audit of December 2026). A councillor asking is kept, as before."""
+    for text in ["Becky Sterndale has asked the Executive Member for Active Travel, Transport and Highways the "
+                 "following question:",
+                 "Jan Hurst has asked the Executive Member for Planning and Local Plan the following question:",
+                 "Colin Wicks had asked the Executive Member for Neighbourhood and Communities the following question "
+                 "but as he was unable to attend the meeting the following written answer was provided:"]:
+        out = r(text)
+        assert out.startswith(f"{REMOVED} ha") and "the following question" in out, out
+    for text in ["Kate Hollingsbee has asked the Leader of the Council the following question:",
+                 "Councillor Ann Other has asked the Leader of the Council the following question:"]:
+        assert r(text) == text
