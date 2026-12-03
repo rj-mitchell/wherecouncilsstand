@@ -401,10 +401,12 @@ cd /opt/wherecouncilsstand/deploy
 #    `systemctl is-active councils-update.service` says "inactive"). No paid calls: the authority's own web service,
 #    one request a second at most, with local OCR for any scanned minutes. Roughly 10 to 40 minutes.
 docker compose run --rm -T app councils ingest E47000001
-# Its passages indexed again (waits for the update lock; a few minutes, as the word index is rebuilt), then
-# embedded for meaning search (the local model; a few minutes). Neither makes a paid call.
+# Its passages indexed again (waits for the update lock; a few minutes, as the word index is rebuilt). No paid
+# call. Leave embedding them for meaning search to the nightly update: `councils embed` has no way to embed one
+# authority, and with no `--max-minutes` it works through every council's backlog while holding the update lock
+# that all the server's sites share. Run on 3 December 2026, it held the lock all night, and the nightly updates
+# waited behind it. Word search finds the restored names without it.
 docker compose run --rm -T app councils index E47000001
-docker compose run --rm -T app councils embed
 # 3. the run (stops at $0.80), packed with the briefings it kept
 mkdir -p /root/confirm-2026-12
 docker compose run --rm -T --name confirm-2-councils \
