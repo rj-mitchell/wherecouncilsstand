@@ -581,3 +581,118 @@ def test_declarations_by_members_named_by_title():
     assert [d.member_id for d in found] == ["4"]
     # "Councillor Mrs Scott" is read once
     assert len(declarations.parse("Councillor Mrs Scott declared a personal interest in item 4.", ms)) == 1
+
+
+# Budget votes set out in English councils' minutes, from the check of 27 councils with minutes but no named votes
+# (December 2026; docs/DECISIONS.md, 50). Short excerpts of the real minutes, councillors' names only.
+
+def _html_table(rows, head=""):
+    return "<table>" + head + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + \
+        "</table>"
+
+
+def test_a_table_of_marks_whose_name_takes_several_cells_and_goes_on_after_a_page_break():
+    """Barnet, 4 March 2025: "Councillor" heads the number, first name, surname and party; the table is split in two,
+    the second half with no heading, and a row of totals at its foot."""
+    from councils.parse.minutes import vote_tables
+
+    members = [Member("1", "Councillor Ernest Ambe", ""), Member("2", "Councillor Sue Baker", ""),
+               Member("3", "Councillor Dean Cohen", ""), Member("4", "Councillor Tony Vourou", "Mayor")]
+    head = ('<tr><td colspan="4">Councillor</td><td>For</td><td>Against</td><td>Not Voting</td>'
+            '<td>Absent</td></tr>')
+    first = _html_table([["1", "Ernest", "AMBE", "L", "", "", "", "X"], ["2", "Sue", "BAKER", "L", "X", "", "", ""],
+                         ["3", "Dean", "COHEN", "C", "", "X", "", ""]], head)
+    rest = [["4", "Mayor<br>\nTony", "Vourou", "L", "X", "", "", ""], ["5", "Abe", "CARR", "L", "X", "", "", ""],
+            ["6", "Jo", "LEE", "C", "", "", "X", ""]]
+    tables = vote_tables(f"<p>A recorded vote.</p>{first}<p>&nbsp;</p>{_html_table(rest + [['Total', '3', '1', '', '1']])}")
+    assert len(tables) == 1 and len(tables[0]) == 8         # the second half read as part of the first
+    found = votes.parse_tables(tables, members)
+    assert {(v.name, v.side, v.member_id) for v in found} == {
+        ("Sue BAKER", "for", "2"), ("Dean COHEN", "against", "3"), ("Mayor Tony Vourou", "for", "4"),
+        ("Abe CARR", "for", "")}
+    # the table's own totals differ from its marks (Barnet's 2025 table marks 37 for under a total of 36): left out
+    wrong = vote_tables(first + _html_table(rest + [["Total", "2", "2", "", "1"]]))
+    assert votes.parse_tables(wrong, members) == []
+
+
+def test_a_table_of_marks_in_two_halves_side_by_side():
+    """Mid Sussex, 26 February 2025: "Surname, First name | For | Against | Abstain", twice to a row."""
+    members = [Member("1", "Malcolm Avery", ""), Member("2", "Simon Hicks", ""), Member("3", "Richard Bates", ""),
+               Member("4", "Margaret Belsey", "")]
+    rows = [["", "For", "Against", "Abstain", "", "For", "Against", "Abstain"],
+            ["Avery, Malcolm", "Y", "", "", "Hicks, Simon", "", "Y", ""],
+            ["Bates, Richard", "", "", "Y", "Belsey,\nMargaret", "Y", "", ""]]
+    text = "The Chairman took Members to a recorded vote which failed, with 2 for, 1 against and 1 abstentions."
+    found = votes.parse_tables([rows], members, text=text)
+    assert by_side(found) == {"for": ["1", "4"], "against": ["2"], "abstain": ["3"]}
+    # a total in the minutes' words that the table doesn't agree with leaves the table out
+    assert votes.parse_tables([rows], members, text="which failed, with 3 for, 1 against and 0 abstentions.") == []
+
+
+def test_a_column_for_each_side_headed_for_the_motion():
+    """Gravesham, 25 February 2025: the Mayor and Deputy Mayor on lines of their own, then "Cllrs:" and a list."""
+    members = [Member("1", "Cllr Derek Ashenden", ""), Member("2", "Cllr Helen Ashenden", ""),
+               Member("3", "Cllr Gurdip Bungar", ""), Member("4", "Cllr Conor O'Malley", "")]
+    rows = [["For the motion", "Against the\nmotion", "Abstain"],
+            ["The Worshipful the Mayor\nThe Deputy Mayor\n \nCllrs: D Ashenden, H Ashenden,\nBungar and O’Malley.",
+             "None.", "None."]]
+    found = votes.parse_tables([rows], members)
+    assert [(v.name, v.member_id) for v in found] == [("The Worshipful the Mayor", ""), ("The Deputy Mayor", ""),
+                                                      ("D Ashenden", "1"), ("H Ashenden", "2"), ("Bungar", "3"),
+                                                      ("O'Malley", "4")]
+    assert {v.side for v in found} == {"for"}
+
+
+def test_a_table_of_names_each_with_its_vote_in_words():
+    """Tower Hamlets, 26 February 2025: no heading row, a role after a name, and the result at the foot."""
+    from councils.parse.minutes import vote_tables
+
+    members = [Member("1", "Mayor Lutfur Rahman", ""), Member("2", "Councillor Sirajul Islam", ""),
+               Member("3", "Councillor Kabir Ahmed", ""), Member("4", "Councillor Saif Uddin Khaled", ""),
+               Member("5", "Councillor Faroque Ahmed", "")]
+    rows = [["Results of Vote on Amendment moved by Councillor Marc Francis (Labour Group)"],
+            ["Mayor Lutfur Rahman", "Against"], ["Councillor Sirajul\nIslam", "For"],
+            ["Councillor Faroque\nAhmed", "For"], ["Councillor Kabir Ahmed", "Against"],
+            ["Councillor Saif Uddin Khaled (The\nSpeaker of the Council)", "Abstain"], ["RESULT", "FALLS"]]
+    assert len(vote_tables(_html_table(rows))) == 1
+    found = votes.parse_tables([rows], members)
+    assert by_side(found) == {"against": ["1", "3"], "for": ["2", "5"], "abstain": ["4"]}
+
+
+def test_two_members_to_a_row_written_surname_first():
+    """Oldham, 6 March 2025: "Adams Christine | APOLOGIES | Hussain Junaid | AGAINST", the totals given after."""
+    members = [Member("1", "Christine Adams", ""), Member("2", "Junaid Hussain", ""), Member("3", "Shoab Akhtar", ""),
+               Member("4", "Sajed Hussain", ""), Member("5", "Sam Al-Hamdani", ""),
+               Member("6", "Zahid Chauhan", "Mayor"), Member("7", "Nyla Ibrahim", ""), Member("8", "Mohon Ali", "")]
+    rows = [["COUNCILLOR", "", "COUNCILLOR", ""], ["Adams Christine", "APOLOGIES", "Hussain Junaid", "AGAINST"],
+            ["Akhtar Shoab", "FOR", "Hussain Sajed", "AGAINST"], ["Al-Hamdani Sam", "FOR", "Ibrahim Nyla", "ABSENT"],
+            ["Ali Mohon", "AGAINST", "", ""], ["Chauhan Zahid\n(MAYOR)", "AGAINST", "", ""]]
+    text = ("On a recorded VOTE being taken 2 VOTES were cast in FAVOUR of the AMENDMENT with 4 VOTES cast AGAINST and "
+            "there were 0 ABSTENTIONS. The AMENDMENT was therefore LOST.")
+    found = votes.parse_tables([rows], members, text=text)
+    assert by_side(found) == {"against": ["8", "6", "2", "4"], "for": ["3", "5"]}     # column by column
+    # the minutes' words give other totals: the table, or how it was read, is wrong
+    assert votes.parse_tables([rows], members, text=text.replace("4 VOTES cast", "5 VOTES cast")) == []
+
+
+def test_a_name_surname_first_matches_only_a_whole_name():
+    matcher = votes.Matcher([Member("1", "Christine Adams", ""), Member("2", "John Hussain", "")])
+    assert matcher.match("Adams Christine") == "1"
+    assert matcher.match("Hussain Peter") == "" and matcher.match("Hussain") == "2"
+
+
+def test_one_member_to_a_line_voting_in_support():
+    """Staffordshire, 13 February 2025: full names a line each, honours after a comma, a name broken over two lines,
+    and "Those Members" before each heading."""
+    members = [Member("1", "Jak Abrahams", ""), Member("2", "Philip Atkins, OBE", ""), Member("3", "Tina Clements", ""),
+               Member("4", "Arshad Afsar", ""), Member("5", "Syed Hussain", ""), Member("6", "Charlotte Atkins", "")]
+    text = ("the Chairman called for a named vote to be taken in relation to the approval of the recommendations "
+            "contained in the report, the result of which was as\nfollows:\nThose Members voting in support of the\n"
+            "recommendations:\nJak Abrahams\nPhilip Atkins, OBE\nTina Clements\nThose Members voting against\n"
+            "the recommendations: Nil\nThose Members abstaining from voting:\nArshad\nAfsar\nSyed Hussain\n"
+            "Charlotte Atkins\nResolved –")
+    found = votes.parse(text, members)
+    assert by_side(found) == {"for": ["1", "2", "3"], "abstain": ["4", "5", "6"]}
+    # a run of lines that aren't all members' whole names is left as it was
+    assert votes.member_lines("Jak Abrahams\nThe Leader\nTina Clements", members) == \
+        "Jak Abrahams\nThe Leader\nTina Clements"
