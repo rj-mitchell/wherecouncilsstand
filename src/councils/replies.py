@@ -256,8 +256,17 @@ def corrections(replies: Replies, briefings: SavedBriefings) -> list[dict[str, A
                  for b in briefings.withdrawn()]
     return [{"date": entry["date"],
              "heading": LOG_WITHDRAWN if entry["kind"] == "withdrawn" else LOG_CORRECTION,
-             "note": entry["note"] or ""}
+             "note": curly(entry["note"] or "")}
             for entry in replies.corrections(withdrawn=withdrawn)]      # the whole log: no limit is given
+
+
+def curly(text: str) -> str:
+    """The owner's public note with the curly apostrophes and quotation marks of the site's own text, as it is shown
+    (the note is stored as it was typed): "wasn't" -> "wasn’t", "councillors' votes" -> "councillors’ votes", a
+    "quoted" word -> a “quoted” word."""
+    text = re.sub(r"(?<=\w)'(?=\w)", "’", text)
+    text = re.sub(r"(?<=s)'(?=[\s,.;:)]|$)", "’", text)
+    return re.sub(r'"([^"]*)"', r"“\1”", text)
 
 
 def open_replies(db: StateDB, record: Callable[[], Record], briefings: SavedBriefings, clock: Clock = SYSTEM_CLOCK, *,
