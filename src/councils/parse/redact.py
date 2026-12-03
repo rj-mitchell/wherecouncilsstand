@@ -6,8 +6,9 @@ and pages are limited to councillors' own words and actions, so other people's n
 "[name removed]"; a role given with the name is kept ("[name removed], Chief Executive").
 
 A name is kept if its surname belongs to a councillor of that council around the date, because some councils write
-councillors as "Mrs Hollingsbee" or "Sir Steve Houghton". The raw minutes stay in the store, so the text can be
-processed again if the rules change.
+councillors as "Mrs Hollingsbee" or "Sir Steve Houghton". So is a name with a party in brackets after it ("Aidan
+Williams (Lab)"), as lists of members give them. The raw minutes stay in the store, so the text can be processed
+again if the rules change.
 
 Names are found where minutes usually give them:
   * with a title: "Mr J Smith", "Mrs Jones", "Dr Patel";
@@ -30,6 +31,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+
+from councils.parse import parties
 
 REMOVED = "[name removed]"
 
@@ -130,7 +133,19 @@ _INITIALS = re.compile(rf"\b(?i:question from|questions from|petition from|deput
                        rf"read out by)\s+(?P<name>(?:[A-Z]\.?\s+){{1,3}}{_NAME_WORD}|{_FULL})\b")
 # A speaker in a transcript, named with their area: "Trevor Hammon (Ifield) It's really a question ..." (found by the
 # check). A councillor written this way is kept by their surname, like any other.
-_TRANSCRIPT = re.compile(rf"(?m)^\s*(?P<name>{_FULL})\s*\([A-Z][a-z]+(?:[ -][A-Z][a-z]+)?\)\s+(?=[A-Z])")
+# The name is on one line: a list of members ("Bolton\nMartin Donaghy (Lab)") is not one name across lines.
+_TRANSCRIPT = re.compile(rf"(?m)^[ \t]*(?P<name>{_NAME_WORD}(?:[ \t]+{_NAME_WORD}){{1,2}})\s*\([A-Z][a-z]+(?:[ -][A-Z][a-z]+)?\)"
+                         rf"\s+(?=[A-Z])")
+# A party straight after the name, in brackets ("Jacqueline Owen (Lab)", "Grace Baynham (Lib\nDem)"): a party's
+# member, as a list of an authority's or a committee's members writes them, not a member of the public. Found by the
+# second confirming run of December 2026: Greater Manchester's lists of members of its bodies lost 61 councillors'
+# names, read as speakers in a transcript with their area ("Trevor Hammon (Ifield)").
+_PARTY_AFTER = re.compile(r"^\s*\(([A-Za-z][A-Za-z&.' -]{0,40}(?:\n[A-Za-z&.' -]{1,20})?)\)")
+
+
+def _party_after(text: str) -> bool:
+    m = _PARTY_AFTER.match(text)
+    return bool(m) and len(m.group(1).strip()) > 1 and parties.normalise(m.group(1)) not in ("", "NONE", "LOCAL")
 # Words that make a capitalised phrase a place or an organisation, not a person. Words that are also common surnames
 # (Green, Hill, Hall, Park, Lane, West ...) only count where they can't be one: first, for the second list.
 _ORG_WORDS = {"road", "street", "avenue", "council", "borough", "county", "district", "centre", "center", "school",
@@ -217,7 +232,8 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
     def consider(name: str, start: int) -> bool:
         name = _NOT_NAME_TAIL.sub("", name)          # "Mr Whiting Against (51)": the heading isn't part of the name
         end = start + len(name)
-        if _AFTER_COUNCILLOR.search(text[max(0, start - 14):start]) or _COUNCILLOR_ROLE.match(text[end:end + 40]):
+        if _AFTER_COUNCILLOR.search(text[max(0, start - 14):start]) or _COUNCILLOR_ROLE.match(text[end:end + 40]) \
+                or _party_after(text[end:end + 64]):
             return False
         words = {w.lower().strip(".,'’") for w in name.split()}
         after = re.match(r"\s+([A-Z][a-z]+)", text[end:end + 30])

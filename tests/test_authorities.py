@@ -198,6 +198,30 @@ def test_a_mayor_listed_after_leaving_office_keeps_their_name_in_the_minutes():
     assert authority.not_named(["Andy Burnham"], [], "E47000001") == []
 
 
+def test_a_member_listed_with_no_title_or_council_is_named_if_a_member_council_knows_them(tmp_path):
+    """The second confirming run of December 2026: an authority's member listed with neither a councillor's title nor
+    a council was taken for an appointed member, and their name removed from all of its minutes. One whom one of the
+    authority's councils knows as a councillor on the date (here Trafford, from its stored attendance) is named, with
+    that council as their home; anyone else is still counted but not named."""
+    from councils import authority, store
+
+    trafford = "E08000009"
+    store.parquet.write(tmp_path, "meetings", trafford, [
+        {"meeting_id": f"{trafford}:1", "gss": trafford, "kind": "council", "date": date(2025, 3, 12)}])
+    store.parquet.write(tmp_path, "attendance", trafford, [
+        {"meeting_id": f"{trafford}:1", "gss": trafford, "date": date(2025, 3, 12), "year": 2025, "member_id": "9",
+         "member_type": "U", "name": "Councillor Jane Hollis", "role": "Committee Member", "attendance": "Present",
+         "party_label": "Labour", "party": "LAB", "ward": ""}])
+    meeting, items, att = _meeting_rows("greater_manchester", "E47000001", 5831, 136,
+                                        "Greater Manchester Combined Authority")
+    row = {**att[1], "name": "Jane Hollis", "role": "Committee Member", "representing": "", "party_label": "",
+           "member_id": "77"}
+    rows, removed = authority.classify([row, {**row, "name": "Ann Other", "member_id": "78"}], get("E47000001"), tmp_path)
+    hollis = next(r for r in rows if r["name"] == "Jane Hollis")
+    assert hollis["home_gss"] == trafford and hollis["member_role"] == "constituent" and hollis["party"] == "LAB"
+    assert removed == ["Ann Other"]
+
+
 def test_home_councils_are_found_from_the_body_named():
     from councils.authority import home_council
 

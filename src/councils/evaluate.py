@@ -179,18 +179,44 @@ def save(results: list[Result], with_model: bool, folder: Path) -> Path:
     return path
 
 
+def no_records_dir(settings: Settings) -> Path:
+    """Where an evaluation run keeps what it found for each question answered "no records": ``eval/no-records``
+    under the data folder, beside the runs (``/data/eval/no-records`` on the server)."""
+    return settings.data_dir / "eval" / "no-records"
+
+
+def keep_no_records(folder: Path, case: Case, plan: Mapping[str, Any] | None, sources: Sequence[Mapping[str, Any]],
+                    answer: Mapping[str, Any], recording: Recording | None) -> None:
+    """Keep a question answered "no records", so it can be judged: ``<id>.json`` with how the question was read,
+    the sources found and the answer's own words, and, where the model was asked, ``<id>.jsonl`` and
+    ``<id>.report.json``, the fixture of what it was given and wrote, as for a briefing written (``councils eval
+    replay`` reads only a run's own fixtures folder, so these are not replayed with it). The second confirming run of
+    December 2026 answered two questions "no records" from 24 sources each, and kept nothing to say why."""
+    from wts_core.eval.replay import Fixture, save_fixture
+
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{case.id}.json").write_text(json.dumps(
+        {"id": case.id, "question": case.question, "plan": plan, "sources": list(sources), "answer": answer},
+        indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    if recording is not None:
+        save_fixture(Fixture(case.id, case.question, recording.documents, recording.blocks, dict(answer),
+                             recording.headings), folder)
+
+
 class CouncilsEval:
     """This site as the shared package's evaluation harness sees it (``wts_core.eval.EvalSite``): its questions, a
     way to ask one of the real pipeline, and the group a source belongs to. It also gives the harness the site's own
     two scores for each question (``score``) and what the model was given and wrote (``recording``), so a briefing
     written in a run can be kept and the checks run over it again later."""
 
-    def __init__(self, settings: Settings, pipeline: Pipeline | None = None, path: Path = QUESTIONS) -> None:
+    def __init__(self, settings: Settings, pipeline: Pipeline | None = None, path: Path = QUESTIONS,
+                 no_records: Path | None = None) -> None:
         self.settings = settings
         self.path = path
         self.today = read_as_if(path)       # the date the questions are read as if it were
         self._pipeline = pipeline
         self._kept: dict[str, Recording] = {}
+        self.no_records = no_records or no_records_dir(settings)
 
     @property
     def pipeline(self) -> Pipeline:
@@ -211,7 +237,22 @@ class CouncilsEval:
         def keep(documents: Any, blocks: Any, headings: Any) -> None:
             self._kept[case.id] = Recording(documents, blocks, headings)
 
-        return self.pipeline.run(AskRequest(question=case.question), keep=keep)
+        return self._keeping_no_records(case, self.pipeline.run(AskRequest(question=case.question), keep=keep))
+
+    def _keeping_no_records(self, case: Case, events: Iterator[Event]) -> Iterator[Event]:
+        """The pipeline's events, passed on as they come; where the answer is "no records", what was read, found
+        and written is kept as well (``keep_no_records``), as the shared harness keeps a fixture only of a briefing
+        written."""
+        plan: Mapping[str, Any] | None = None
+        sources: Sequence[Mapping[str, Any]] = []
+        for ev in events:
+            if ev.get("type") == "plan":
+                plan = ev.get("plan")
+            elif ev.get("type") == "sources":
+                sources = ev.get("sources") or []
+            elif ev.get("type") == "final" and (ev.get("answer") or {}).get("no_records"):
+                keep_no_records(self.no_records, case, plan, sources, ev["answer"], self._kept.get(case.id))
+            yield ev
 
     def group_of(self, source: Mapping[str, Any]) -> str:
         """The group the evidence was balanced across (the party in control, the nation or the kind of council)."""
