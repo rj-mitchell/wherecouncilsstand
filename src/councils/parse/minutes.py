@@ -79,12 +79,20 @@ def _tidy(text: str) -> str:
 
 
 def vote_tables(fragment: str | None) -> list[list[list[str]]]:
-    """The tables that could be named votes: a row with both a "For" and an "Against" cell."""
-    keep = []
+    """The tables that could be named votes (``votes.is_vote_table``): a heading row with both a "For" and an
+    "Against" cell, or a column of members' votes written as words beside their names. A table with no heading
+    straight after one, its rows as wide and marked in the same columns, is the same table split by a page break
+    (Barnet), and is read as part of it."""
+    from councils.parse.votes import continues, is_vote_table
+
+    keep: list[list[list[str]]] = []
+    last = None                                 # the table before, if it was kept
     for rows in tables(fragment):
-        for row in rows[:4]:
-            cells = {c.strip().rstrip(":").strip().lower() for c in row}
-            if cells & {"for", "in favour", "yes"} and cells & {"against", "no"}:
-                keep.append(rows)
-                break
+        if is_vote_table(rows):
+            keep.append(rows)
+            last = rows
+        elif last is not None and continues(last, rows):
+            last.extend(rows)
+        else:
+            last = None
     return keep

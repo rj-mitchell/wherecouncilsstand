@@ -1018,3 +1018,28 @@ for the owner to confirm; it changes part of decision 12, which otherwise stands
   marks wrong a nation or kind of council that only restates the councils or regions expected ("england" for the
   North East; "strategic_authority" beside the West Midlands Combined Authority). Any other filter not expected is
   still marked wrong, as `eval/questions.toml` says.
+
+## 50. Budget votes set out in tables, and one member to a line
+
+Decided 3 December 2026, after a check of the 27 English councils with minutes for most meetings but no named votes
+(English councils have had to record budget votes by name since 2014). Most of those that print the names in their
+minutes set them out in ways the reader didn't know, and five councils' budget minutes were read for none. The
+reader now also reads (`parse/votes.py`, `parse_tables` and `member_lines`; `parse/minutes.py`, `vote_tables`):
+
+- **A table with a row per member and a mark in a side's column** whose name takes several cells (number, first
+  name, surname, party: Barnet), or with the members in two halves side by side (Mid Sussex), and a table split by a
+  page break, whose second half has no heading row.
+- **A column for each side headed in words** ("For the motion", "Against the motion": Gravesham).
+- **A table of names, each with its vote as a word beside it**, with or without a heading row ("Mayor Lutfur Rahman
+  | Against": Tower Hamlets; two members to a row: Oldham). A name written surname first with no comma ("Adams
+  Christine") is matched only to a member's whole name, word for word.
+- **A list one member to a line**, each line a member's whole name (Staffordshire), under a heading such as "Those
+  Members voting in support of the recommendations:".
+
+Every check still applies, and two more leave a vote out rather than risk a councillor on the wrong side: a table's
+own row of totals must equal the marks read (Barnet's 2025 table marks 37 for under a total of 36), and where the
+item's minutes give totals in words ("15 VOTES were cast in FAVOUR ... with 36 VOTES cast AGAINST"), a table must
+agree with one of them (Oldham's 2025 motion: 32 marked for, 31 in the words). Nothing else about votes changes, and
+the redaction rules are untouched. Not read: names in a separate document (a voting sheet or an appendix attached to
+the minutes: Basildon, Harlow, Wigan, Wiltshire), which needs a reader for those documents and is a later step, and
+tables in PDF minutes whose columns come out of the PDF one after the other (Rossendale).
