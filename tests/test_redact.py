@@ -184,3 +184,21 @@ def test_names_before_residents_are_still_found_after_any_words_and_in_any_list(
     assert out == f"The Chair said {REMOVED}, {REMOVED} and {REMOVED}, residents of Pill, spoke." and n == 3
     out, _ = redact("Helen Jones (resident) addressed the committee.", set())
     assert out == f"{REMOVED} (resident) addressed the committee."
+
+
+def test_members_listed_with_their_party_keep_their_names():
+    """The second confirming run of December 2026: Greater Manchester's lists of the members of its bodies, a council
+    a line and each member with their party, lost 61 councillors' names, read as speakers in a transcript with their
+    area ("Trevor Harland (Ifield)"), and "Bolton" with the name after it. A name with a party in brackets after it is
+    a party's member's; a name with a place, an organisation or a role after it is removed as before."""
+    table = ("Local Authority\nMember\nSubstitute\nBolton\nMartin Donaghy (Lab)\nJane Hollis\n(Lab)\nTo be confirmed\n"
+             "Stockport\nJake Austin (Lib\nDem)\nTrafford\nAidan Williams (Lab)\nSamantha Brown (Con)\nPeter Grant (Green)\n"
+             "Ann Bell (Reform UK)\nThat")
+    out, n = redact(table, set())
+    assert out == table and n == 0
+    out, _ = redact("Thank you.\nTrevor Harland (Ifield) It's really a question", set())
+    assert "Harland" not in out
+    out, _ = redact("Mr Peter Grant (Lab) and Mr Tom Hill (Pill Residents Group) asked", set())
+    assert "Hill" not in out and "Peter Grant (Lab)" in out
+    assert redact("the review, to be led by Peter Harcourt, be received", set())[0] == \
+        f"the review, to be led by {REMOVED}, be received"

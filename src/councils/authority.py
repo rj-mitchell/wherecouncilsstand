@@ -179,6 +179,14 @@ def _known_councillor(root: Path, held: lists.Lists | None, home: str, name: str
     return bool(held) and any(held.find(home, bare_name(name), y) for y in (year, year + 1))
 
 
+def _councillor_at_member_council(root: Path, held: lists.Lists | None, authority: str, name: str, d: date) -> str:
+    """The one council of the authority's on the date that knows this person as a councillor then (its stored
+    attendance, or Open Council Data's list), or "" if none does, or more than one."""
+    hits = [m.council for m in members_of(authority) if (m.start is None or m.start <= d)
+            and (m.end is None or d < m.end) and _known_councillor(root, held, m.council, name, d)]
+    return hits[0] if len(hits) == 1 else ""
+
+
 def classify(attendance: list[dict[str, Any]], authority: Council, root: Path, held: lists.Lists | None = None
              ) -> tuple[list[dict[str, Any]], list[str]]:
     """An authority meeting's attendance rows with each member's role and party (decision 20), and the names to
@@ -221,6 +229,12 @@ def classify(attendance: list[dict[str, Any]], authority: Council, root: Path, h
             home = home if councillor else ""
         else:
             councillor = not is_mayor and (bool(COUNCILLOR.match(name)) or bool(home))
+            if not councillor and not is_mayor and bare_name(name):
+                # no councillor's title and no council of theirs given: a councillor all the same if one of the
+                # authority's councils knows them as one on the date (the second confirming run of December 2026:
+                # decision 20 never meant to remove councillors' names)
+                home = _councillor_at_member_council(root, held, authority.gss, name, d)
+                councillor = bool(home)
         if is_mayor:
             a.update(member_role="mayor", party=mayor.party, party_source="as elected", home_gss="")
         elif authority.gss == GLA:

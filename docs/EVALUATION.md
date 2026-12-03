@@ -415,3 +415,45 @@ docker compose run --rm -T --name confirm-2-councils \
 docker compose run --rm -T --no-deps app sh -c \
   'cd /data/eval && tar -cz confirm-2-fixtures $(ls -t runs/*.json | head -1)' > /root/confirm-2026-12/councils-confirm-2.tgz
 ```
+
+### What the second confirming run showed (reviewed 3 December 2026)
+
+`/data/eval/runs/20261203-071933-eval-62ce57f69447.json`, $0.42 for the nine questions, every expectation met.
+Greater Manchester was loaded and indexed again first; its embedding was stopped part-way.
+
+| Question | Outcome |
+|---|---|
+| The West Yorkshire mayor and mass transit, three times | Confirmed: read the same each time, 24 of the authority's sources, grounded 0.956, 0.879 and 0.773. Each briefing says that the board decides and the mayor speaks; the unsupported sentences say so without a citation. |
+| The London Assembly's budget votes, three times | Confirmed: the Greater London Authority each time, 4 sources, grounded 0.854, 0.807 and 0.82. The unsupported sentences are notes that the minutes don't say which amendment each named vote was on. |
+| Andy Burnham and the clean air zone | Confirmed: "The GM Mayor, Andy Burnham, …" is back, and the briefing attributes the updates to him; grounded 0.686, from two uncited summary sentences. |
+| Portsmouth parking permits, Cornwall's declarations | "No records" from 24 sources each, and still nothing kept to judge them by (fixed below). |
+
+Burnham's 24 sources still held 62 "[name removed]", 61 of them in the lists of members of Greater Manchester's
+bodies, a council a line with each member and their party ("Trafford", "Aidan Williams (Lab)", "[name removed]
+(Lab)"). The rule for a public speaker named in a transcript
+with their area ("Trevor Harland (Ifield) It's really a question") took "(Lab)" for an area, and removed every
+member whose surname is not that of someone in the authority's own attendance lists, and could take the council's
+name on the line before with it. The 62nd, "the review of rail infrastructure, to be led by [name removed]", is not
+a councillor and is right. In the 355 briefings kept by the audit and both confirming runs, only Greater
+Manchester's sources show it, but any council's minutes with such a list can.
+
+What changed:
+
+- **A name with a party in brackets after it is kept** (`parse/redact.py`, `_party_after`): "(Lab)", "(Lib Dem)",
+  "(Reform UK)" and any label `parse/parties.py` knows as a party; not a place, an organisation or a local group's
+  label. A transcript's speaker is read on one line, so a list's council is no longer taken into the name.
+- **An authority's member listed with no councillor's title and no council** is named if one of the authority's
+  councils knows them as a councillor on the date, from its stored attendance or Open Council Data's list
+  (`authority._councillor_at_member_council`); appointed members who aren't councillors are still not named. Before,
+  such a member was taken for an appointed member and their name removed from all the authority's minutes.
+- **A question answered "no records" is kept**: in `/data/eval/no-records/`, how it was read, the sources found and
+  the answer (`<id>.json`), and, where the model was asked, what it was given and wrote (`<id>.jsonl`), with every
+  run (`CouncilsEval`, `keep_no_records`). The shared harness keeps a fixture only of a briefing written, so
+  `--record-fixtures` itself is unchanged; that is for wts_core.
+
+On the server, after the update: the restored names reach briefings once the minutes are indexed again, as the index
+holds the text with the names removed. `councils index E47000001` for Greater Manchester (a few minutes, no paid
+call), and a full `councils index` when convenient for any other council with such lists; leave the embedding to the
+nightly update, as before. The second change needs an authority loaded again (`councils ingest`) to take effect,
+and only where its attendance lists such a member. All 61 fit the transcript rule; any of them still removed once
+Greater Manchester is indexed again was removed when it was loaded, and needs `councils ingest E47000001` too.

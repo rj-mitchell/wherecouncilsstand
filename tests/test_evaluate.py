@@ -198,6 +198,44 @@ def test_a_run_writes_each_briefing_scores_it_and_its_fixtures_replay_the_same(s
         harnessed.assert_never_weaker(weaker)
 
 
+def test_a_question_answered_no_records_keeps_what_was_found_and_written(settings, tmp_path):  # noqa: F811
+    """The second confirming run of December 2026: two questions were answered "No records found." from 24 sources
+    each, and the run kept nothing to say whether that was right, as the harness keeps a fixture only of a briefing
+    written. The site keeps each such answer: how the question was read, the sources found and the answer, and, where
+    the model was asked, what it was given and wrote."""
+    import json
+
+    from test_pipeline import FakeClient, FakeStream
+    from wts_core import eval as harnessed
+    from wts_core.usage import PriceTable
+
+    from councils.rag.pipeline import configuration
+
+    class NoneFound(FakeClient):
+        def _stream(self, **kw):
+            self.calls.append(kw)
+            return FakeStream([{"text": "No records found. The passages are about bin collections, not this."}])
+
+    site, fake = harness(settings, tmp_path, NoneFound())
+    config = configuration(settings)
+    made = harnessed.run(site, config.settings, config_id=config.config_id,
+                         pricing=PriceTable.from_settings(settings.usage, file=settings.config_path),
+                         record_fixtures=tmp_path / "fixtures", max_cost_usd=1.0)
+    bins, moon = made.results
+    assert (bins.outcome, moon.outcome) == ("no_records", "no_records") and len(fake.calls) == 1
+    assert not (tmp_path / "fixtures").exists() or not list((tmp_path / "fixtures").iterdir())   # the harness's
+    kept = ev.no_records_dir(settings)
+    assert site.no_records == kept and kept == settings.data_dir / "eval" / "no-records"
+    found = json.loads((kept / "bins.json").read_text())
+    assert found["question"] == bins.question and found["plan"]["filters"]["date_from"]
+    assert len(found["sources"]) == 2 and found["answer"]["no_records"] is True
+    fixture = harnessed.load_fixture(kept / "bins.jsonl")         # the model was asked: what it was given and wrote
+    assert len(fixture.documents) == 2 and "bin collections, not this" in json.dumps(fixture.blocks, default=str)
+    # the search found nothing, so the model was not asked: what was read and found is kept all the same
+    moon_kept = json.loads((kept / "moon.json").read_text())
+    assert moon_kept["sources"] == [] and moon_kept["plan"] and not (kept / "moon.jsonl").exists()
+
+
 def test_the_evaluation_and_the_record_of_briefings_give_a_configuration_the_same_id(settings):  # noqa: F811
     from councils.api.app import create_app
     from councils.rag.pipeline import configuration
