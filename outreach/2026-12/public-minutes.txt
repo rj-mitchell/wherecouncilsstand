@@ -1,0 +1,27 @@
+To: [the supplier's address: public-minutes.com names no company; ask either council's democratic services who supplies it]
+Subject: Reading two councils' meetings on Public Minutes (Where Councils Stand)
+
+Dear Public Minutes team,
+
+I'm writing from Where Councils Stand (https://wherecouncilsstand.com), an independent public website that helps people find out what their council has discussed, decided and voted on. It reads the minutes councils already publish of the meetings of full council and its main policy committee, from May 2018 onwards, and every point it makes links back to the council's own record. It is a Where They Stand project, and Where They Stand is applying to register as a charity in England and Wales.
+
+Two councils publish their meetings through your service: Armagh City, Banbridge and Craigavon Borough Council (https://abc.public-minutes.com) and Fermanagh and Omagh District Council (https://fermanaghomagh.public-minutes.com). The site can't yet include either of them. We are about to write a reader for your pages, and before we do I'd be grateful for answers to two questions:
+
+1. Is there an export, a feed or an API of the published meetings, agendas and minutes that we could use instead of reading the pages? It would mean far fewer requests to your servers, and less work for us.
+2. If not, are you content for our crawler to read the public pages as described below? If you would like it to keep to a slower rate, or to particular times of day, we will.
+
+How it would read the sites:
+
+- Only public pages: the lists of meetings of each council's full council and its main policy committees, and the minutes published from them.
+- At most one request a second, following any Crawl-delay you set. Every page and document is kept once fetched, so nothing is read twice.
+- The first load is a few hundred requests for each council. After that, a daily check for new meetings, re-reading only meetings from the last four months, because minutes can be corrected when they are approved.
+- It identifies itself as: Mozilla/5.0 (compatible; WhereCouncilsStand/0.1; +https://github.com/rj-mitchell/wherecouncilsstand)
+- Names of people who aren't councillors are removed automatically. The rules miss some, and anyone named can ask for their name to be taken down.
+
+If you would rather we didn't, we will keep the two councils out, and the site will say why they aren't included. I'm happy to answer any questions, or to change how it reads the sites to suit you.
+
+Kind regards,
+
+Where They Stand
+admin@wheretheystand.uk
+https://wherecouncilsstand.com

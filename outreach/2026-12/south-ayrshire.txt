@@ -1,0 +1,26 @@
+To: committee.services@south-ayrshire.gov.uk
+Subject: Permission to read South Ayrshire Council's published minutes (Where Councils Stand)
+
+Dear Committee Services team,
+
+I'm writing from Where Councils Stand (https://wherecouncilsstand.com), an independent public website that helps people find out what their council has discussed, decided and voted on. It reads the minutes councils already publish of the meetings of full council and its main policy committee, from May 2018 onwards, and every point it makes links back to the council's own record. It is a Where They Stand project, and Where They Stand is applying to register as a charity in England and Wales.
+
+Your website, https://www.south-ayrshire.gov.uk, refuses requests from our server: it answers "403 Forbidden". Your committee papers and minutes are published on its pages, so we can't read them, and we have left South Ayrshire Council out rather than try to get round it. This may be a firewall or bot-protection setting rather than a choice about this kind of use. We would like to include South Ayrshire, so I'm writing to ask whether you would be willing to let our server's requests through. It is at [the server's IP address, as given in the letter sent], and identifies itself as "WhereCouncilsStand" (the full user agent is below). If the minutes are also published somewhere else, such as a feed or a list of documents, I'd be glad to hear of it.
+
+Once we can read the pages, we will need to set our reader up for their layout, so it may be a few weeks after your answer before South Ayrshire appears on the site.
+
+How it would read your site:
+
+- Only public pages: the pages that list the meetings of full council and its main policy committee, and the minutes published from them.
+- At most one request a second, following any Crawl-delay you set. Every page and document is kept once fetched, so nothing is read twice.
+- The first load is a few hundred requests. After that, a daily check for new meetings, re-reading only meetings from the last four months, because minutes can be corrected when they are approved.
+- It identifies itself as: Mozilla/5.0 (compatible; WhereCouncilsStand/0.1; +https://github.com/rj-mitchell/wherecouncilsstand)
+- Names of people who aren't councillors are removed automatically. The rules miss some, and anyone named can ask for their name to be taken down.
+
+If you would rather we didn't, we will keep South Ayrshire out, and the site will say why it isn't included. I'm happy to answer any questions, or to change how it reads the site to suit you.
+
+Kind regards,
+
+Where They Stand
+admin@wheretheystand.uk
+https://wherecouncilsstand.com

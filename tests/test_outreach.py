@@ -57,6 +57,10 @@ def test_the_letters_written_carry_the_placeholder_not_an_address(outreach):
     letters += [outreach.letter(rows[g], a, gr, False, why) for g, (a, gr, why) in outreach.NAMED.items()]
     letters += [outreach.letter(rows[g], "", "Democratic Services team", False, by_post=postal)
                 for g, postal in outreach.POST.items()]
+    letters += [outreach.letter(rows[g], a, gr, False, why, kind="documents", refused=n)
+                for g, (a, gr, why, n) in outreach.DOCUMENTS.items()]
+    letters += [outreach.letter(rows[g], a, gr, False, why, kind="website")
+                for g, (a, gr, why) in outreach.WEBSITES.items()]
     # every kind of letter, whatever the registry says of each council today
     row = rows[next(iter(outreach.LETTERS))]
     for status, system, url in [("blocked", "modgov", "https://democracy.example.gov.uk"),
@@ -67,7 +71,26 @@ def test_the_letters_written_carry_the_placeholder_not_an_address(outreach):
         kind = {**row, "modgov_status": status, "system": system, "modgov_url": url}
         letters.append(outreach.letter(kind, "someone@example.gov.uk", "Democratic Services team", False))
         letters.append(outreach.letter(kind, "", "Democratic Services team", False, by_post="An address"))
+        for sort in ("documents", "website"):
+            letters.append(outreach.letter(kind, "someone@example.gov.uk", "Democratic Services team", False,
+                                           kind=sort, refused=10))
     assert sum(len(addresses(text)) for text in letters) == 0
     asking = [text for text in letters if "let our server's requests through" in text]
     assert asking and all(f"It is at {outreach.SERVER_ADDRESS}, and" in text for text in asking)
     assert outreach.SERVER_ADDRESS == "[the server's IP address, as given in the letter sent]"
+
+
+def test_every_committed_email_starts_with_its_to_and_subject_lines():
+    """The lines go into the email's own fields (outreach/README.md); a letter for post starts with the address."""
+    for path in sorted((ROOT / "outreach").glob("*/*.txt")):
+        lines = path.read_text().splitlines()
+        head = [line for line in lines[:3] if not line.startswith("Cc: ")]
+        assert head[0].startswith("To: ") and head[1].startswith("Subject: "), path.name
+        assert lines[lines.index(head[1]) + 1] == "", path.name
+
+
+def test_no_letter_names_the_operations_account(outreach):
+    """Letters give the charity's address (family/GLOSSARY.md, "Contacts"), never the operations Gmail account."""
+    files = sorted(p for p in (ROOT / "outreach").rglob("*") if p.is_file())
+    assert not [p.name for p in files if "gmail.com" in p.read_text()]
+    assert outreach.REPLY_TO in outreach.SIGNATURE and "gmail" not in outreach.SIGNATURE
