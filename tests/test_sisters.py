@@ -221,3 +221,24 @@ def test_a_votes_counts_are_as_the_record_has_them(partial):
     assert latest_result({**v, "counts": {"for": 30, "against": 12}, "partial": False}).startswith("For 30")
     scottish = {"counts": {"for": 20, "against": 18, "abstain": 1}, "outcome": "", "question": "motion or amendment"}
     assert latest_result(scottish) == "For the motion 20, For the amendment 18, Abstained 1."
+
+
+@pytest.mark.parametrize(("said", "partial"), [
+    ("There were no votes against or abstentions.", False),
+    ("Against: None. Abstentions: None.", False),
+    ("The Mayor declared the motion carried.", True),
+])
+def test_a_vote_with_names_on_one_side_is_partial_unless_the_minutes_say_the_others_had_none(settings, said,  # noqa: F811
+                                                                                            partial):
+    store.parquet.write(settings.parquet_dir, "votes", GUILDFORD, [
+        {"vote_id": f"{GUILDFORD}:2:20:0", "item_id": f"{GUILDFORD}:2:20", "meeting_id": f"{GUILDFORD}:2",
+         "gss": GUILDFORD, "date": date(2025, 3, 5), "year": 2025, "question": "motion", "outcome": "carried",
+         "member_id": m, "name": n, "vote": "for",
+         "excerpt": f"The votes were recorded as follows: For the Motion: Councillors McShane and Anderson. {said}"}
+        for m, n in (("7", "McShane"), ("8", "Anderson"))])
+    from councils.api.plaintext import latest_result
+
+    v = Data(settings).votes(GUILDFORD)[0]
+    assert v["partial"] is partial and v["counts"] == {"for": 2, "against": 0, "abstain": 0}
+    assert latest_result(v) == ("Carried. Only one side could be read from the minutes: For 2." if partial else
+                                "Carried. For 2, Against 0, Abstained 0.")

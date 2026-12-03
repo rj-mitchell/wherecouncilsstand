@@ -1171,3 +1171,82 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
             out.append(Vote(block, side, written, matcher.match(written), outcome, "", excerpt))
         block += 1
     return out
+
+
+# What the minutes say of a side that has no names: "Against: None", "Against (0)", "Abstain 0 votes", "Members
+# voting against the motion: 0", "Against: (0 total) - No votes"; "There were no votes against or abstentions",
+# "with no abstentions", "nobody voted against" (in lower case: "Against 0 votes Abstain Councillor Neall" is not
+# "0 votes abstain"); "carried unanimously", "nem con".
+_NO_VOTES = r"(?:(?:none|nil|no\s+(?:votes?|members?|councill?ors?|one))\b|0(?!\d|[.,]\d))"
+_SIDE_WORDS = {"for": r"for|in\s+favour(?:\s+of)?", "against": r"against|againt",
+               "abstain": r"abstentions?|abstain(?:ed|ing)?(?:\s+from\s+voting)?"}
+# a side's word, then a colon, a bracket or a dash before the nothing ("For" always needs one: "for none of"; the
+# others may be followed by the nothing straight away: "Against 0 votes")
+_BARE = r"|(?=(?:0|none|nil)\b)"
+_ZERO_AFTER = {side: re.compile(
+    rf"\b(?:{words})(?:\s+(?:the\s+)?{_OBJ})?\s*(?:[:=(–—-]{'' if side == 'for' else _BARE})"
+    rf"[\s:=(–—-]*{_NO_VOTES}", re.I) for side, words in _SIDE_WORDS.items()}
+_ZERO_BEFORE = re.compile(
+    r"\b(?:no|nil|none|nobody|no\s+one|zero|0)\s+(?:(?:votes?|members?|councill?ors?)\s+)?(?:(?:were|was)\s+)?"
+    r"(?:(?:cast|recorded|voted|voting)\s+)?(?-i:(?P<side>against|in\s+favour|abstentions?|abstained|abstaining))\b", re.I)
+_NONE_AGAINST_OR_ABSTAINING = re.compile(
+    r"\bno\s+votes?\s+(?:(?:were|was)\s+)?(?:cast\s+)?against\s*(?:,|or|nor|and)\s*(?:no\s+)?abstentions?\b", re.I)
+# the count a side's heading gives: "For (40):", "FOR – 71 Members", "For: (33 total)"
+_SIDE_COUNT = {side: re.compile(rf"\b(?:{words})(?:\s+(?:the\s+)?{_OBJ})?\s*[:=(–—-]?\s*\(?\s*(\d+)\s*"
+                                rf"(?:\)|members?\b|votes?\b|councill?ors?\b|total\b)", re.I)
+               for side, words in _SIDE_WORDS.items()}
+_UNANIMOUS = re.compile(r"(?<!\bnot\s)\bunanimous(?:ly)?\b|\bnem\.?\s*con\b|\bwithout\s+dissent\b", re.I)
+_ABSTAIN_WORD = re.compile(r"\babst\w*|\babsent\w*ions?\b", re.I)
+
+
+def is_table_excerpt(excerpt: str) -> bool:
+    """Whether a vote's excerpt is the one made for a vote read from a table (``parse_tables``)."""
+    return " | " in excerpt and excerpt.rstrip().endswith("members)")
+
+
+def sides_said_empty(excerpt: str, counts: dict[str, int]) -> set[str]:
+    """The sides of a vote with no names read that its minutes say had no votes, from the vote's ``excerpt`` and
+    the number of names read on each side. A vote read from a table has a column for every side, so a side with no
+    marks had no votes. Otherwise the minutes must say so: after the first of the vote's lists begins (a sentence
+    before it can be about another vote), or in totals given in words whose count for the motion is the number of
+    names read ("78 for and 0 against with no abstentions")."""
+    empty = {side for side in ("for", "against", "abstain") if not counts.get(side)}
+    if not empty or is_table_excerpt(excerpt):
+        return empty
+    flat = flatten(excerpt)
+    said: set[str] = set()
+    for f, a, ab in _tallies(flat):
+        if f and f == counts.get("for"):
+            said |= {side for side, n in (("against", a), ("abstain", ab)) if n == 0}
+    first = HEADING.search(flat)
+    if first is not None:
+        begins = flat.rfind(". ", 0, first.start())
+        lists = flat[begins + 1 if begins >= 0 else 0:]
+        # a count the minutes give for a side whose names were read must be the number read: "FOR – 71 Members"
+        # beside one name read is a vote read wrongly, which says nothing about the other sides
+        if any(int(n) != counts.get(side, 0) for side in ("for", "against", "abstain") if counts.get(side)
+               for n in _SIDE_COUNT[side].findall(lists)):
+            return set()
+        said |= {side for side, rx in _ZERO_AFTER.items() if rx.search(lists)}
+        for m in _ZERO_BEFORE.finditer(lists):
+            word = m.group("side").lower()
+            said.add("against" if word == "against" else "for" if word.startswith("in") else "abstain")
+        if _NONE_AGAINST_OR_ABSTAINING.search(lists):
+            said |= {"against", "abstain"}
+        if _UNANIMOUS.search(lists):
+            said.add("against")
+    return empty & said
+
+
+def all_sides_read(excerpt: str, counts: dict[str, int]) -> bool:
+    """Whether every side of a vote was read: each side either has names, or the minutes say it had no votes
+    (``sides_said_empty``). Abstentions the minutes don't mention at all are taken to be none, as they are for a
+    vote with names on two sides; abstentions mentioned but not read leave the vote with sides unread."""
+    empty = {side for side in ("for", "against", "abstain") if not counts.get(side)}
+    if not empty:
+        return True
+    unread = empty - sides_said_empty(excerpt, counts)
+    if unread == {"abstain"} and not is_table_excerpt(excerpt):
+        first = HEADING.search(flatten(excerpt))
+        return first is None or not _ABSTAIN_WORD.search(flatten(excerpt)[first.start():])
+    return not unread
