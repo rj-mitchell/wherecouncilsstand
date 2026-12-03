@@ -1043,3 +1043,29 @@ agree with one of them (Oldham's 2025 motion: 32 marked for, 31 in the words). N
 the redaction rules are untouched. Not read: names in a separate document (a voting sheet or an appendix attached to
 the minutes: Basildon, Harlow, Wigan, Wiltshire), which needs a reader for those documents and is a later step, and
 tables in PDF minutes whose columns come out of the PDF one after the other (Rossendale).
+
+## 51. After the UX audit of December 2026
+
+Made 3 December 2026, for the owner to confirm, after an outside review of the site's pages. Each change is what a
+reader sees; nothing else about the record changes.
+
+- **A vote with names on one side only is not called partial where the minutes say the other sides had none**
+  ("There were no votes against or abstentions", "Against: None", "carried unanimously", "nem. con.", a table whose
+  only marks are in one column). Pembrokeshire's "For the Motion: ... There were no votes against or abstentions"
+  was shown as "Only one side could be read from the minutes". Still partial: a vote whose minutes say nothing of a
+  side, or give a count for the named side that differs from the names read ("FOR – 71 Members" with one name
+  read). `parse/votes.py`, `all_sides_read`; `api/data.py`.
+- **An agenda item's title that names a member of the public asking a question** ("Jan Heard has asked the
+  Executive Member for ...": Wokingham) has the name taken out, as a title that says "asked" already had
+  (`parse/redact.py`). Titles are scrubbed as they are shown, so pages change at once; the search index changes at
+  its next build (`councils index`).
+- **The phase banner's link "Report a problem" has no full stop after it**, as on Where MPs Stand (decision 45's
+  wording is unchanged).
+- **A saved briefing's page (`/b/<id>`) shows the briefing first**, under its title as the page's heading, then the
+  question box with the home page's heading as a smaller heading under it, as Where MPs Stand does. The home page's
+  checking panel and questions to try are not shown there.
+- **The corrections log shows the owner's notes with curly apostrophes and quotation marks**, as the rest of the
+  site's text has them; the note is kept as it was typed.
+
+Not changed: the home page's latest named votes stay the 20 newest across every council (decision 32), not two a
+council, which the audit suggested; that is for the owner.
