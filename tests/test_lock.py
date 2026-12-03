@@ -40,7 +40,7 @@ def test_index_waits_while_an_update_holds_the_lock_and_runs_when_it_ends(tmp_pa
         time.sleep(0.5)
         assert index.poll() is None                          # still waiting
         assert "Waiting for the server's update lock" in said.read_text()
-        assert f"fuser -v {SERVER_LOCK}" in said.read_text()
+        assert "lslocks | grep wheretheystand" in said.read_text()
         assert not (data / "index").exists()                 # nothing of the index written meanwhile
     finally:
         os.close(held)                                       # the update ends
