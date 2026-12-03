@@ -1,0 +1,26 @@
+To: joannegriffiths@sthelens.gov.uk
+Subject: Permission to read the minutes documents on St Helens Council's committee site (Where Councils Stand)
+
+Dear Joanne Griffiths,
+
+I'm writing to you because the council's website names you as its Democratic Services Manager. If this belongs with a colleague, please could you pass it on? Thank you.
+
+I'm writing from Where Councils Stand (https://wherecouncilsstand.com), an independent public website that helps people find out what their council has discussed, decided and voted on. It reads the minutes councils already publish of the meetings of full council and cabinet, from May 2018 onwards, and every point it makes links back to the council's own record. It is a Where They Stand project, and Where They Stand is applying to register as a charity in England and Wales.
+
+We already read St Helens Council's meetings from your committee site, https://sthelens.moderngov.co.uk, through the web service Modern.gov provides for reading meetings (mgWebService.asmx), which answers our server. But where the minutes of a meeting are published only as a document, the document's link (mgConvert2PDF.aspx) refuses our server, answering with a browser check or an error that an automated reader can't get past. When we last counted, on 30 November 2026, that left the minutes of 154 of these meetings unread. This may be a bot-protection setting rather than a choice about this kind of use, and we have not tried to get round it. Your site is hosted for you by Civica, so the setting may be one Civica would change at your request. I'm writing to ask whether you would be willing to let our server's requests for the published minutes through. It is at [the server's IP address, as given in the letter sent], and identifies itself as "WhereCouncilsStand" (the full user agent is below). If you'd rather we read the published minutes some other way, I'd be glad to hear it.
+
+How it would read your site:
+
+- Only the minutes documents your meetings' pages already link to, for meetings of full council and cabinet whose minutes the web service doesn't give as text.
+- At most one request a second. Every document is kept once fetched, so nothing is read twice.
+- The first load is about 154 documents. After that, only new minutes, as they are published.
+- It identifies itself as: Mozilla/5.0 (compatible; WhereCouncilsStand/0.1; +https://github.com/rj-mitchell/wherecouncilsstand)
+- Names of people who aren't councillors are removed automatically. The rules miss some, and anyone named can ask for their name to be taken down.
+
+If you would rather we didn't, we will leave these minutes out, and the site will say why they are missing. I'm happy to answer any questions, or to change how it reads the site to suit you.
+
+Kind regards,
+
+Where They Stand
+admin@wheretheystand.uk
+https://wherecouncilsstand.com
