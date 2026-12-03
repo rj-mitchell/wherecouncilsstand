@@ -76,7 +76,8 @@ def update_lock(say: Callable[[str], None], env: Mapping[str, str] | None = None
         except BlockingIOError:
             say(f"Waiting for the server's update lock ({SERVER_LOCK}): an update or another data job is running, "
                 f"on this site or another. This carries on by itself when it finishes, which can take hours; "
-                f"Ctrl-C stops waiting. To see who holds it, on the server: fuser -v {SERVER_LOCK}")
+                f"Ctrl-C stops waiting. To see who holds it, on the server: lslocks | grep wheretheystand (the line "
+                f"without a * after WRITE), then docker ps")
             fcntl.flock(fd, fcntl.LOCK_EX)
         yield
     finally:
