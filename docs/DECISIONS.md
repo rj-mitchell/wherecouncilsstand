@@ -1069,3 +1069,9 @@ reader sees; nothing else about the record changes.
 
 Not changed: the home page's latest named votes stay the 20 newest across every council (decision 32), not two a
 council, which the audit suggested; that is for the owner.
+
+## 52. Family kit 2.6.0
+
+Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
+shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
+Games). CI's kit job names 2.6.0.
