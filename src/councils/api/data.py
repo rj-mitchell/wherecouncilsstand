@@ -25,6 +25,7 @@ import pyarrow.parquet as pq
 from councils import authority, scrub, sisters, store, suppress
 from councils.api import titles
 from councils.config import Settings
+from councils.parse.votes import all_sides_read
 from councils.reference import lists, people
 from councils.registry import (
     CATEGORY_NAMES,
@@ -662,14 +663,18 @@ class Data:
             for v in vs:
                 party = c.party_on(v["member_id"], v["date"]) if c and v["member_id"] else ""
                 sides[v["vote"]][people.party_name(party, gss) if party else "Not matched"] += 1
+            counts = {s: sum(sides[s].values()) for s in SIDE_ORDER}
             v = {
                 "vote_id": vote_id, "date": _iso(first["date"]), "committee": m.get("committee_title", ""),
                 "kind": m.get("kind", ""), "number": it.get("number", ""),
                 "item": scrub.item_title(it.get("title", ""), names, sup, gss, first["item_id"]),
                 "question": first["question"], "outcome": first["outcome"], "url": it.get("url", ""),
-                "counts": {s: sum(sides[s].values()) for s in SIDE_ORDER},
+                "counts": counts,
                 "by_party": {s: [{"party": p, "n": n} for p, n in sides[s].most_common()] for s in SIDE_ORDER},
-                "partial": sum(1 for s in SIDE_ORDER if sides[s]) == 1,
+                # names on one side only: the others weren't read, unless the minutes say they had no votes (a vote
+                # read from a table, "Against: None", "There were no votes against or abstentions": parse/votes.py)
+                "partial": sum(1 for s in SIDE_ORDER if sides[s]) == 1
+                and not all_sides_read(first.get("excerpt") or "", counts),
                 **labels[vote_id],
             }
             if it.get("minutes_source") == SCAN:
