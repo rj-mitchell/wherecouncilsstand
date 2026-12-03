@@ -72,7 +72,7 @@ def run(settings: Settings, gss: str) -> dict:
         members = None
         scan = it.get("minutes_source") == SCAN     # read by OCR: read strictly, and kept under the stricter rule
         # A vote set out as a table is read from the table; the same names in the text have lost their columns.
-        found = votes.parse_tables(json.loads(it["vote_tables"]), here) if it.get("vote_tables") else []
+        found = votes.parse_tables(json.loads(it["vote_tables"]), here, text=text) if it.get("vote_tables") else []
         found = found or votes.parse(text, here, strict=scan)
         if any(not v.member_id for v in found):
             members = members or _around(everyone, it["date"], here)
