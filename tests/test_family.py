@@ -65,6 +65,28 @@ def test_the_kit_and_favicon_are_served(client, tmp_path):  # noqa: F811
     assert t.get("/family/nothing.css").status_code == 404
 
 
+def test_the_kits_files_are_kept_as_long_as_they_safely_can_be(client, tmp_path):  # noqa: F811
+    """PageSpeed Insights found the kit's style sheets and fonts sent with no time to keep them (December 2026)."""
+    _, _, site, cfg = client
+    dist = tmp_path / "dist"
+    (dist / "family" / "fonts").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>Where Councils Stand</title>")
+    for name in ("VERSION", "family.css", "favicon.ico", "fonts/source-serif-4-normal-latin.woff2"):
+        (dist / "family" / name).write_bytes((FAMILY / name).read_bytes())
+    kit_hash = re.search(r"sha256 ([0-9a-f]{12})", (FAMILY / "VERSION").read_text(encoding="utf-8"))[1]
+    cfg.raw.setdefault("paths", {})["web_dist"] = str(dist)
+    t = TestClient(create_app(cfg, state=site.db))
+    assert t.get(f"/family/family.css?v={kit_hash}").headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert t.get("/family/family.css").headers["cache-control"] == "no-cache"  # no hash: checked each time
+    assert t.get("/family/family.css?v=000000000000").headers["cache-control"] == "no-cache"  # an old hash
+    font = t.get("/family/fonts/source-serif-4-normal-latin.woff2")
+    assert font.status_code == 200 and font.headers["cache-control"] == "public, max-age=604800"
+    assert "cache-control" not in t.get("/family/favicon.ico").headers
+    # and the pages ask for the style sheets with the hash the server keeps for a year
+    built = (Path(__file__).resolve().parents[1] / "web" / "vite.config.ts").read_text(encoding="utf-8")
+    assert "VERSION" in built and "?v=${kitHash}" in built
+
+
 def test_council_pages_link_to_where_landlords_stand(client):  # noqa: F811
     """data_static/landlords_links.csv (scripts/landlords_links.py): the council as a landlord, and its area."""
     c, _, _, _ = client
