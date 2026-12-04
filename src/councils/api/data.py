@@ -17,6 +17,7 @@ import threading
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable
 from datetime import date
+from itertools import groupby
 from typing import Any, TypeVar
 
 import duckdb
@@ -469,37 +470,45 @@ class Data:
         return [(r[0], _iso(r[1]) or "") for r in rows if r[0].split(":")[0] not in held]
 
     def latest_votes(self, n: int = 20, hidden: Callable[[str], bool] = lambda _: False,
-                     shown: Hashable = ()) -> list[dict[str, Any]]:
-        """The newest ``n`` named votes across every council, for the home page (decision 32): newest first, those
-        on one day by council, each council's in the order its page lists them, none that is ``hidden``. Each as its
-        council's page lists it (its heading is its own page's, api/titles.py), with the council's code and name.
+                     shown: Hashable = (), per_council: int = 2) -> list[dict[str, Any]]:
+        """The newest ``n`` named votes across every council, at most ``per_council`` from any one council or
+        strategic authority, for the home page (decision 32; the owner, 4 December 2026): newest first by the
+        meeting's date, those on one day by council, each council's in the order its page lists them, none that is
+        ``hidden``. A council that has its ``per_council`` in the list already gives no more, and the places go to
+        the next newest votes of other councils. Each as its council's page lists it (its heading is its own
+        page's, api/titles.py), with the council's code and name.
 
         Kept until the record, the suppression list or what is hidden (``shown``, the caller's key for it) changes.
         Each council's named votes come from what is kept for that council's own pages, so a change to one council
         makes only its votes again."""
-        key = (self.version(), suppress.stamp(self.settings.data_dir), shown, n)
-        return self._kept.get(("latest votes",), key, lambda: self._latest_votes(n, hidden))
+        key = (self.version(), suppress.stamp(self.settings.data_dir), shown, n, per_council)
+        return self._kept.get(("latest votes",), key, lambda: self._latest_votes(n, hidden, per_council))
 
-    def _latest_votes(self, n: int, hidden: Callable[[str], bool]) -> list[dict[str, Any]]:
+    def _latest_votes(self, n: int, hidden: Callable[[str], bool], per_council: int) -> list[dict[str, Any]]:
         every = councils()
-        chosen: list[tuple[str, str]] = []
-        last_day = None
-        for vote_id, when in self.vote_dates():          # newest first
-            if len(chosen) >= n and when != last_day:
-                break                                    # every vote on the last day taken is taken
-            gss = vote_id.split(":")[0]
-            if gss in every and not every[gss].withheld and not hidden(vote_id):
-                chosen.append((vote_id, when))
-                last_day = when
-        out = []
-        for gss in dict.fromkeys(vote_id.split(":")[0] for vote_id, _ in chosen):
-            wanted = {vote_id for vote_id, _ in chosen if vote_id.startswith(gss + ":")}
-            for place, v in enumerate(self.votes(gss)):
-                if v["vote_id"] in wanted:
-                    out.append({**_link(v), "title": v.get("title"), "gss": gss, "council": every[gss].name,
-                                "place": place})
-        out.sort(key=lambda v: (v["council"], v["place"]))
-        out.sort(key=lambda v: v["date"] or "", reverse=True)      # stable: on one day, by council
+        taken: Counter[str] = Counter()     # how many of each council's votes are in the list
+        out: list[dict[str, Any]] = []
+        for _, day in groupby(self.vote_dates(), key=lambda vote: vote[1]):     # newest day first
+            if len(out) >= n:
+                break
+            by_council: dict[str, set[str]] = {}     # the day's votes that may be shown, by council
+            for vote_id, _ in day:
+                gss = vote_id.split(":")[0]
+                if gss in every and not every[gss].withheld and not hidden(vote_id):
+                    by_council.setdefault(gss, set()).add(vote_id)
+            on_day = []
+            for gss, wanted in by_council.items():
+                room = per_council - taken[gss]
+                if room <= 0:
+                    continue                          # it has its two already: the places go to other councils
+                # the council's votes of the day as its page lists them, the first that fit
+                mine = [{**_link(v), "title": v.get("title"), "gss": gss, "council": every[gss].name,
+                         "place": place}
+                        for place, v in enumerate(self.votes(gss)) if v["vote_id"] in wanted][:room]
+                taken[gss] += len(mine)
+                on_day += mine
+            on_day.sort(key=lambda v: (v["council"], v["place"]))     # on one day, by council
+            out += on_day
         return [{k: x for k, x in v.items() if k != "place"} for v in out[:n]]
 
     def directory(self) -> dict[str, Any]:
