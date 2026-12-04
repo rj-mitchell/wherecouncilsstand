@@ -42,7 +42,6 @@ from wts_core.dates import long_date
 from wts_core.ports import SYSTEM_CLOCK, Clock
 from wts_core.replies.days import months_before
 from wts_core.state import StateDB, iso
-from wts_core.usage import SavedBriefings
 
 from councils.config import Settings
 from councils.rag.pipeline import AskRequest, Pipeline
@@ -130,21 +129,19 @@ def plan_for(topic: Topic, today: date, start: date) -> dict[str, Any]:
 # The versions
 
 
-def versions(db: StateDB, archive: SavedBriefings, slug: str) -> list[dict[str, Any]]:
-    """Every briefing written for a topic that still stands, newest first: a withdrawn one is not one."""
+def versions(db: StateDB, slug: str) -> list[dict[str, Any]]:
+    """Every briefing written for a topic that still stands, newest first: a withdrawn one is not one. The saved
+    briefings are in the same database (wts_core's ``wts_briefings``), so whether each still stands is read with the
+    list, not by loading every briefing whole (the topic pages and the home page ask on every request)."""
     with db.connect() as con:
-        rows = con.execute("SELECT briefing_id, prepared_at, records_from, records_to FROM topic_versions "
-                           "WHERE slug = ? ORDER BY prepared_at DESC, rowid DESC", (slug,)).fetchall()
-    out = []
-    for r in rows:
-        b = archive.get(r["briefing_id"])
-        if b is not None and b.withdrawn_at is None:
-            out.append(dict(r))
-    return out
+        rows = con.execute("SELECT v.briefing_id, v.prepared_at, v.records_from, v.records_to FROM topic_versions v "
+                           "JOIN wts_briefings b ON b.id = v.briefing_id WHERE v.slug = ? AND b.withdrawn_at IS NULL "
+                           "ORDER BY v.prepared_at DESC, v.rowid DESC", (slug,)).fetchall()
+    return [dict(r) for r in rows]
 
 
-def current(db: StateDB, archive: SavedBriefings, slug: str) -> dict[str, Any] | None:
-    v = versions(db, archive, slug)
+def current(db: StateDB, slug: str) -> dict[str, Any] | None:
+    v = versions(db, slug)
     return v[0] if v else None
 
 
@@ -300,7 +297,7 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
         if run.stopped:
             note(t, f"not written: {run.stopped}", keep=False)
             continue
-        cur = current(db, parts.archive, t.slug)
+        cur = current(db, t.slug)
         due, why = (True, "forced") if force else is_due(t, cur, min_days, now)
         if not due:
             note(t, why, keep=False)
@@ -352,11 +349,11 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
     return run
 
 
-def listing(settings: Settings, db: StateDB, archive: SavedBriefings) -> list[dict[str, Any]]:
+def listing(settings: Settings, db: StateDB) -> list[dict[str, Any]]:
     """Every topic with its current version (or None) and how many versions stand, in the file's order."""
     checks = last_checks(db)
     out = []
     for t in site_topics(settings):
-        vs = versions(db, archive, t.slug)
+        vs = versions(db, t.slug)
         out.append({"topic": t, "current": vs[0] if vs else None, "versions": vs, "last_check": checks.get(t.slug)})
     return out

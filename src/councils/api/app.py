@@ -16,7 +16,7 @@ import json
 import logging
 import re
 import threading
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Hashable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from html import escape
@@ -54,7 +54,7 @@ from wts_core.settings import Messages, require
 from wts_core.state import StateDB
 from wts_core.usage import cache_key, visitor_code
 
-from councils import cards, scrub
+from councils import cards, scrub, suppress
 from councils import replies as right_of_reply
 from councils import state as state_database
 from councils import topics as topic_briefings
@@ -761,30 +761,58 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # Topic briefings (decision 35): standing questions, each written afresh every week (src/councils/topics.py),
     # with a page at a fixed address that the server writes in full, so search engines and readers without scripts
     # read the briefing as everyone else does. Indexed, unlike a reader's saved briefing (decision 33).
-    def topic_shown(t: topic_briefings.Topic, now: right_of_reply.Hidden) -> topic_pages.Shown:
-        """A topic as its pages show it: its current briefing as any saved briefing is shown (the current checks,
-        the display rule, what may be shown), or the note in its place while a concern is decided."""
-        vs = topic_briefings.versions(site_parts.db, archive, t.slug)
-        if not vs:
-            return topic_pages.Shown(t)
-        b = archive.get(vs[0]["briefing_id"])
+    # A topic's current briefing as the pages show it, kept: the home page, /topics and the sitemaps show every
+    # topic on each request, and making each one again (loading it, the current checks, the rules for what may be
+    # shown) took about 0.4 seconds a page. A saved briefing never changes, and one withdrawn is no longer a topic's
+    # version (topic_briefings.versions), so what is kept is made again only when the record or the suppression
+    # list changes, which the rules read. What is hidden is asked on each request, as before.
+    topic_views: dict[str, tuple[Hashable, list[Event], dict[str, Any] | None]] = {}
+    topic_views_lock = threading.Lock()
+
+    def topic_views_key() -> Hashable:
+        """What a kept topic briefing was made from beside the briefing itself: the record and the suppression list."""
+        return data.version(), suppress.stamp(settings.data_dir)
+
+    def topic_view(bid: str, key: Hashable) -> tuple[list[Event], dict[str, Any] | None] | None:
+        """A topic's briefing's events, for what is hidden, and the briefing as a reader is shown it (None if it has
+        no answer to show); None if there is no such briefing. ``key``: topic_views_key(), asked once a request."""
+        kept = topic_views.get(bid)
+        if kept is not None and kept[0] == key:
+            return kept[1], kept[2]
+        b = archive.get(bid)
         if b is None:
-            return topic_pages.Shown(t, earlier=vs[1:])
-        instead = now.instead_of_briefing(b.id, b.events)
-        if instead is not None:
-            return topic_pages.Shown(t, instead=instead, earlier=vs[1:])
+            return None
         evs = {ev.get("type"): ev for ev in shown_events(shown(rechecked(b.events)), settings)}
         answer = (evs.get("final") or {}).get("answer")
-        if not isinstance(answer, dict) or answer.get("no_records") or not answer.get("segments"):
+        view = None
+        if isinstance(answer, dict) and not answer.get("no_records") and answer.get("segments"):
+            found = evs.get("sources") or {}
+            view = {"id": b.id, "at": b.created_at, "answer": answer, "sources": found.get("sources") or [],
+                    "evidence": found.get("evidence"), "plan": (evs.get("plan") or {}).get("plan") or {}}
+        with topic_views_lock:
+            if len(topic_views) > 100:      # last week's briefings, once the topics have moved on
+                topic_views.clear()
+            topic_views[bid] = (key, b.events, view)
+        return b.events, view
+
+    def topic_shown(t: topic_briefings.Topic, now: right_of_reply.Hidden, key: Hashable = None) -> topic_pages.Shown:
+        """A topic as its pages show it: its current briefing as any saved briefing is shown (the current checks,
+        the display rule, what may be shown), or the note in its place while a concern is decided."""
+        vs = topic_briefings.versions(site_parts.db, t.slug)
+        if not vs:
+            return topic_pages.Shown(t)
+        made = topic_view(vs[0]["briefing_id"], topic_views_key() if key is None else key)
+        if made is None:
             return topic_pages.Shown(t, earlier=vs[1:])
-        found = evs.get("sources") or {}
-        return topic_pages.Shown(t, view={"id": b.id, "at": b.created_at, "answer": answer,
-                                          "sources": found.get("sources") or [], "evidence": found.get("evidence"),
-                                          "plan": (evs.get("plan") or {}).get("plan") or {}},
-                                 earlier=vs[1:])
+        events, view = made
+        instead = now.instead_of_briefing(vs[0]["briefing_id"], events)
+        if instead is not None:
+            return topic_pages.Shown(t, instead=instead, earlier=vs[1:])
+        return topic_pages.Shown(t, view=view, earlier=vs[1:])
 
     def all_topics(now: right_of_reply.Hidden) -> list[topic_pages.Shown]:
-        return [topic_shown(t, now) for t in topic_briefings.site_topics(settings)]
+        key = topic_views_key()
+        return [topic_shown(t, now, key) for t in topic_briefings.site_topics(settings)]
 
     def a_topic(slug: str) -> topic_briefings.Topic:
         t = topic_briefings.find(settings, slug)
