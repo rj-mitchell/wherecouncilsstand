@@ -1046,8 +1046,8 @@ tables in PDF minutes whose columns come out of the PDF one after the other (Ros
 
 ## 51. After the UX audit of December 2026
 
-Made 3 December 2026, for the owner to confirm, after an outside review of the site's pages. Each change is what a
-reader sees; nothing else about the record changes.
+Made 3 December 2026 after an outside review of the site's pages; the owner said yes to them on 4 December 2026, by
+asking for them as pull requests. Each change is what a reader sees; nothing else about the record changes.
 
 - **A vote with names on one side only is not called partial where the minutes say the other sides had none**
   ("There were no votes against or abstentions", "Against: None", "carried unanimously", "nem. con.", a table whose
@@ -1068,7 +1068,17 @@ reader sees; nothing else about the record changes.
   site's text has them; the note is kept as it was typed.
 
 Not changed: the home page's latest named votes stay the 20 newest across every council (decision 32), not two a
-council, which the audit suggested; that is for the owner.
+council, which the audit suggested. The owner is still considering a cap of two votes a council (4 December 2026);
+decision 32 stands for now, and the code is as it was.
+
+The owner's answer of 4 December 2026 on the corrections log: the pre-launch test entry is to be removed from it.
+How it is removed is the implementer's choice (4 December 2026), not the owner's. The entry is the briefing
+withdrawn on 18 November 2026 with the reason "Written as a test during a pre-launch check; not a reader's
+question."; the log publishes no briefing's id, so it is named by that day and that reason, which on 4 December 2026
+matched that one entry and nothing else. It is listed, with why, in `config/corrections.toml`, a short list of
+withdrawn briefings left off the log, which the code reads wherever the log is made (the corrections page and
+`/api/corrections`), so the entry goes with the next deploy and nothing is done on the server. The briefing stays
+withdrawn: its address still says so, with the reason (`replies.left_off_the_log`; `tests/test_corrections_log.py`).
 
 ## 52. Family kit 2.6.0
 
