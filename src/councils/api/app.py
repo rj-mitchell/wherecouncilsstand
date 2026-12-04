@@ -76,8 +76,10 @@ STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", measure.NOTICE}
 # the most addresses one sitemap may hold (the sitemaps protocol allows 50,000)
 SITEMAP_MAX = 45_000
-# the named votes on the home page, newest first across every council (decision 32)
-LATEST_VOTES = 20
+# the named votes on the home page, newest first across every council, and the most from any one council or
+# strategic authority (decision 32; the owner, 4 December 2026), which the list's sentence gives in words
+# (api/plaintext.py, latest_votes_text)
+LATEST_VOTES, LATEST_PER_COUNCIL = 20, 2
 # the home page's title: the site's name, a colon and what it does (the family's glossary, "Home page title"; the
 # owner, 2 December 2026; decision 47)
 HOME_TITLE = "Where Councils Stand: what councils have discussed and decided"
@@ -686,9 +688,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                     "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text())
 
         def latest(html: str) -> str:
-            """The newest named votes across every council, written into the page outside the app (decision 32),
-            so that readers with or without scripts, and search engines, find the record on the first page; and
-            the topic briefings (decision 35), before them. And, for the same readers, what follows the checking
+            """The newest named votes across every council, at most two from each, written into the page outside the
+            app (decision 32), so that readers with or without scripts, and search engines, find the record on the
+            first page; and the topic briefings (decision 35), before them. And, for the same readers, what follows the checking
             panel until the app starts: what the record holds and the questions to try (decision 43)."""
             now = hidden()
             try:
@@ -699,7 +701,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 html = topic_pages.with_home_topics(html, all_topics(now))
             except Exception:  # noqa: BLE001 - the votes below are made all the same
                 log.exception("the topics were not written into the home page")
-            votes = data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes))
+            votes = data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes),
+                                      per_council=LATEST_PER_COUNCIL)
             return plaintext.with_latest_votes(html, votes)
 
         return readable("index", build, more=latest)

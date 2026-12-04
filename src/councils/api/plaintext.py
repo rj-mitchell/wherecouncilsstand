@@ -704,8 +704,9 @@ def latest_result(v: dict[str, Any]) -> str:
 
 
 def latest_votes_text(votes: list[dict[str, Any]]) -> str:
-    """The home page's latest named votes (decision 32): each vote's heading (as its own page has it) linking to
-    its page, its council, its date in full, and its result and counts."""
+    """The home page's latest named votes (decision 32), at most two from any one council (``LATEST_PER_COUNCIL``
+    in api/app.py): each vote's heading (as its own page has it) linking to its page, its council, its date in full,
+    and its result and counts."""
     if not votes:
         return ""
     items = "".join(
@@ -714,9 +715,9 @@ def latest_votes_text(votes: list[dict[str, Any]]) -> str:
         f'</time></p><p class="latest-result">{e(latest_result(v))}</p></li>' for v in votes)
     return ('<section class="latest-votes" aria-labelledby="latest-votes-heading">'
             '<h2 id="latest-votes-heading">Latest named votes</h2>'
-            f"<p>The {_plural(len(votes), 'newest named vote')} in the record, from every council and strategic "
-            "authority the site reads, newest first. Each links to the vote’s own page, with how each councillor "
-            f'voted and their party on the date.</p><ol class="latest-list">{items}</ol>'
+            "<p>The newest named votes in the record, at most two from any one council or strategic authority, "
+            "newest first. Each links to the vote’s own page, with how each councillor voted and their party on "
+            f'the date.</p><ol class="latest-list">{items}</ol>'
             '<p><a href="/councils">Every council’s named votes, from the list of councils</a></p></section>')
 
 
