@@ -123,7 +123,7 @@ def test_a_refresh_writes_each_topic_through_the_pipeline_and_counts_its_cost(se
     assert len(fake.calls) == 10           # one model call each: the question is read from the topic's own entry
     calls, cost = spent(site)
     assert calls == 10 and cost == pytest.approx(run.spent_usd) and cost > 0
-    cur = topics.current(site.db, site.parts.archive, SLUG)
+    cur = topics.current(site.db, SLUG)
     saved = site.parts.archive.get(cur["briefing_id"])
     assert saved.question == topics.find(cfg, SLUG).question
     assert saved.options == {"mode": "summary", "topic": SLUG}
@@ -145,9 +145,9 @@ def test_a_refresh_a_week_later_with_the_same_evidence_writes_nothing(settings):
     run = refreshed(cfg, site, fake, only=[SLUG], clock=_Later(7))
     assert [o.outcome for o in run.outcomes] == [
         "evidence unchanged: the same passages as the current briefing, which stays"]
-    assert len(fake.calls) == 1 and len(topics.versions(site.db, site.parts.archive, SLUG)) == 1
+    assert len(fake.calls) == 1 and len(topics.versions(site.db, SLUG)) == 1
     forced = refreshed(cfg, site, fake, only=[SLUG], force=True)
-    assert len(forced.written) == 1 and len(topics.versions(site.db, site.parts.archive, SLUG)) == 2
+    assert len(forced.written) == 1 and len(topics.versions(site.db, SLUG)) == 2
 
 
 class _Later:
@@ -176,14 +176,14 @@ class Failing(FakeClient):
 def test_a_failed_briefing_keeps_the_last_good_one_and_two_failures_stop_the_run(settings):  # noqa: F811
     _, fake, site, cfg = site_with(settings)
     refreshed(cfg, site, fake, only=[SLUG])
-    good = topics.current(site.db, site.parts.archive, SLUG)
+    good = topics.current(site.db, SLUG)
     for broken in (FakeClient(refuse=True), Failing()):        # the model declines; the provider fails
         run = refreshed(cfg, site, broken, force=True)
         assert run.needs_attention and run.stopped == "2 topics failed in this run" and not run.written
         assert [o.failed for o in run.outcomes[:2]] == [True, True]
         assert all(o.outcome.startswith("not written: 2 topics failed") for o in run.outcomes[2:])
         assert "failed, so the previous briefing stays" in run.outcomes[0].outcome
-        assert topics.current(site.db, site.parts.archive, SLUG) == good
+        assert topics.current(site.db, SLUG) == good
     # a declined briefing was paid for, and is counted
     assert spent(site)[0] >= 3
 
@@ -191,13 +191,13 @@ def test_a_failed_briefing_keeps_the_last_good_one_and_two_failures_stop_the_run
 def test_no_records_keeps_the_last_good_briefing(settings):  # noqa: F811
     _, fake, site, cfg = site_with(settings)
     refreshed(cfg, site, fake, only=[SLUG])
-    good = topics.current(site.db, site.parts.archive, SLUG)
+    good = topics.current(site.db, SLUG)
     run = refreshed(cfg, site, fake, only=[SLUG], force=True, today=date(2030, 1, 1))   # a year with no minutes
     assert [o.outcome for o in run.outcomes] == ["no records found, so the previous briefing stays"]
-    assert not run.needs_attention and topics.current(site.db, site.parts.archive, SLUG) == good
+    assert not run.needs_attention and topics.current(site.db, SLUG) == good
     first = refreshed(cfg, site, fake, only=["adult-social-care"], today=date(2030, 1, 1))
     assert [o.outcome for o in first.outcomes] == ["no records found: not written"]
-    assert topics.current(site.db, site.parts.archive, "adult-social-care") is None
+    assert topics.current(site.db, "adult-social-care") is None
 
 
 def test_a_refresh_stops_at_the_sites_spending_cap(settings):  # noqa: F811
@@ -252,7 +252,7 @@ def pages(settings, tmp_path):  # noqa: F811
 def test_a_topic_page_has_its_briefing_written_in_full_by_the_server(pages):
     c, site, cfg = pages
     t = topics.find(cfg, SLUG)
-    cur = topics.current(site.db, site.parts.archive, SLUG)
+    cur = topics.current(site.db, SLUG)
     html = c.get(t.path).text
     main = html[html.index('<div id="app">'):]
     # the page's own title, description, canonical address and breadcrumbs; listed by search engines
@@ -328,7 +328,7 @@ def test_the_sitemap_lists_the_topics_dated_by_their_briefings(pages):
     c, site, _ = pages
     base = "https://wherecouncilsstand.com"
     maps = sitemap_entries(c)
-    day = topics.current(site.db, site.parts.archive, SLUG)["prepared_at"][:10]
+    day = topics.current(site.db, SLUG)["prepared_at"][:10]
     assert maps[f"{base}/sitemaps/topics.xml"] == [
         (f"{base}/topics", day), (f"{base}/topics/{SLUG}", day), (f"{base}/topics/climate-and-net-zero", day)]
     assert f"<loc>{base}/sitemaps/topics.xml</loc><lastmod>{day}</lastmod>" in c.get("/sitemap.xml").text
@@ -336,17 +336,17 @@ def test_the_sitemap_lists_the_topics_dated_by_their_briefings(pages):
 
 def test_a_withdrawn_or_hidden_topic_briefing_is_not_shown(pages, settings):  # noqa: F811
     c, site, cfg = pages
-    first = topics.current(site.db, site.parts.archive, SLUG)
+    first = topics.current(site.db, SLUG)
     _, fake, _, _ = site_with(settings)
     refreshed(cfg, site, fake, only=[SLUG], force=True)
-    second = topics.current(site.db, site.parts.archive, SLUG)
+    second = topics.current(site.db, SLUG)
     assert second != first
     page = c.get(f"/topics/{SLUG}").text
     assert f'href="/b/{second["briefing_id"]}"' in page and "Earlier briefings on this topic" in page
     assert f'<a href="/b/{first["briefing_id"]}">Prepared ' in page
     # withdrawn: the one before it is current again
     site.parts.archive.withdraw(second["briefing_id"], "A test.")
-    assert topics.current(site.db, site.parts.archive, SLUG) == first
+    assert topics.current(site.db, SLUG) == first
     assert f'href="/b/{first["briefing_id"]}"' in c.get(f"/topics/{SLUG}").text
     # hidden while a concern is decided: the note in its place, kept out of search engines and the sitemap
     site.replies.hide(f"/b/{first['briefing_id']}", "A made-up note, for testing.")
@@ -361,9 +361,42 @@ def test_a_withdrawn_or_hidden_topic_briefing_is_not_shown(pages, settings):  # 
     assert f"https://wherecouncilsstand.com/topics/{SLUG}" not in urls
 
 
+def test_a_topics_briefing_is_made_once_and_again_when_the_rules_or_what_is_hidden_change(pages, settings, monkeypatch):  # noqa: F811
+    """The home page, /topics and the sitemaps show every topic on each request: each topic's briefing, as the pages
+    show it, is kept (it never changes once saved) until the record or the suppression list does. What is hidden is
+    still asked on each request."""
+    c, site, cfg = pages
+    loaded: list[str] = []
+    kind = type(site.parts.archive)
+    real = kind.get
+    monkeypatch.setattr(kind, "get", lambda self, bid: loaded.append(bid) or real(self, bid))
+    app = TestClient(create_app(cfg, state=site.db))
+    cur = topics.current(site.db, SLUG)
+    for _ in range(3):
+        assert app.get(f"/topics/{SLUG}").status_code == 200 and app.get("/topics").status_code == 200
+        assert app.get("/").status_code == 200
+    assert loaded.count(cur["briefing_id"]) == 1
+    # a new entry on the suppression list: made again, once
+    from councils import suppress
+
+    suppress.path(settings.data_dir).write_text("council,item,text,added,note\nE09000001,,Nobody,2026-12-04,a test\n",
+                                                encoding="utf-8")
+    os.utime(suppress.path(settings.data_dir), (1_900_000_000, 1_900_000_000))
+    app.get(f"/topics/{SLUG}")
+    app.get("/topics")
+    assert loaded.count(cur["briefing_id"]) == 2
+    # hidden while a concern is decided: at once, on the same server
+    site.replies.hide(f"/b/{cur['briefing_id']}", "A made-up note, for testing.")
+    assert "This page is hidden while a concern about it is decided." in app.get(f"/topics/{SLUG}").text
+    # withdrawn: the topic has no briefing to show, at once
+    site.replies.unhide(f"/b/{cur['briefing_id']}")
+    site.parts.archive.withdraw(cur["briefing_id"], "A test.")
+    assert f'href="/b/{cur["briefing_id"]}"' not in app.get(f"/topics/{SLUG}").text
+
+
 def test_a_topic_briefing_at_its_own_address_says_whose_question_it_is(pages):
     c, site, _ = pages
-    cur = topics.current(site.db, site.parts.archive, SLUG)
+    cur = topics.current(site.db, SLUG)
     b = c.get(f"/api/briefings/{cur['briefing_id']}").json()
     assert b["topic"] == {"slug": SLUG, "title": "Bins, recycling and waste", "path": f"/topics/{SLUG}"}
     # a reader's has no topic
