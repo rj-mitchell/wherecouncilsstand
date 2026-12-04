@@ -1118,3 +1118,11 @@ address (`?v=`, from the kit's VERSION file), so a changed kit always gives them
 current hash, a style sheet is now kept for a year; without one, or with an old one, it is checked each time. The
 fonts keep their names when the kit changes (2.6.1 changed Source Serif 4 under the same name), so they are kept for a
 week. Where Countries Stand already did the same; `KitFiles` in `api/app.py`.
+
+## 55. Family kit 2.7.0 (the owner, 4 December 2026)
+
+After Google's PageSpeed Insights checks of the family's sites, the owner asked for the fixes. Kit 2.7.0 puts the
+kit's three stylesheets into one, `/family/kit.css`, which the kit's head links, so the home page and the topic pages
+no longer link `briefing.css` themselves and every page waits for one small file, not three; and it gives each font
+stand-ins sized to it, so a page keeps its lines when the fonts arrive instead of rewrapping and moving. `kit.css` is
+kept for a year when asked for with the kit's hash, as the other stylesheets were (54). CI's kit job names 2.7.0.
