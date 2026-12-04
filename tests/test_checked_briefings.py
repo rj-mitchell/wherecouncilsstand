@@ -230,7 +230,9 @@ def test_the_home_page_shows_the_checking_without_a_script():
     assert "From the minutes of Glasgow City Council, City Administration Committee, 25 January 2024" in proof
     assert "The quotation and the passage are real" in proof and 'href="/methodology#ai-briefings"' in proof
     assert "<script" not in proof and 'class="wts-proof wts-cloth--councils' in proof
-    assert '<link rel="stylesheet" href="/family/briefing.css" />' in page
+    # the kit's briefing parts are in kit.css, which the kit's head (in every page's head) links
+    assert "/family/briefing.css" not in page and "<!--#include head-->" in page
+    assert '<link rel="stylesheet" href="/family/kit.css">' in (ROOT / "web" / "public" / "family" / "head.html").read_text()
     # outside the app's root, so the server's text for readers without scripts leaves it in place
     assert page.index('<div id="app"></div>') < page.index('<section class="wts-proof')
     assert "wts-proof" in with_text(page, "<h1>Council decisions, from the minutes</h1>")

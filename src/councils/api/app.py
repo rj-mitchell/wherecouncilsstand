@@ -70,6 +70,39 @@ log = logging.getLogger(__name__)
 
 # so that a proxy passes each event on as it is written
 STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+# How long browsers and Cloudflare may keep the family kit's files (web/public/family). Its style sheets keep fixed
+# names, so every page asks for them with the kit's hash in the address (/family/family.css?v=<hash>, from the kit's
+# VERSION file; web/vite.config.ts): asked for with the current hash, a style sheet is kept for a year, because a
+# changed kit gives it a new address; without a hash, or with an old one, it is checked on every visit. The fonts keep
+# their names when the kit changes, so they are kept for a week (docs/DECISIONS.md, 54).
+FOREVER = "public, max-age=31536000, immutable"
+A_WEEK = "public, max-age=604800"
+KIT_HASH = re.compile(r"^sha256 ([0-9a-f]{12})", re.M)
+
+
+class KitFiles(StaticFiles):
+    """The family kit's files, with how long each may be kept (see FOREVER)."""
+
+    def __init__(self, *, directory: Path, **kw: Any):
+        super().__init__(directory=directory, **kw)
+        version = directory / "VERSION"
+        found = KIT_HASH.search(version.read_text(encoding="utf-8")) if version.is_file() else None
+        self.kit_hash = found[1] if found else None
+
+    def cache_control(self, path: str, scope: dict[str, Any]) -> str | None:
+        if path.endswith(".css"):
+            query = dict(p.split("=", 1) for p in scope.get("query_string", b"").decode().split("&") if "=" in p)
+            return FOREVER if self.kit_hash and query.get("v") == self.kit_hash else "no-cache"
+        if path.startswith("fonts/") and path.endswith(".woff2"):
+            return A_WEEK
+        return None
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304) and (keep := self.cache_control(path, scope)):
+            response.headers["Cache-Control"] = keep
+        return response
 # The pages the app fills in, and the 404 page: served only at their own addresses (or for an address that isn't
 # there), never as pages of their own at /vote, /index.html ... And the measurement version of the privacy notice,
 # served at /privacy only while measurement is on (decision 36), never at an address of its own.
@@ -1032,7 +1065,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
     # the Where They Stand family kit (web/public/family: icons, the shared stylesheet and fonts, the link card)
     if (dist / "family").exists():
-        app.mount("/family", StaticFiles(directory=dist / "family"), name="family")
+        app.mount("/family", KitFiles(directory=dist / "family"), name="family")
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
