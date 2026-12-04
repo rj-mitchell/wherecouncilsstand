@@ -435,6 +435,12 @@ isn't a councillor. The log never shows a withdrawn briefing's question, anythin
 report was about, so say in the public note which council's page or which vote was put right where readers should
 know. A report that needed no change needs no public note.
 
+A withdrawal that was not a correction, such as a briefing written as a test before launch, can be left off the
+log on the owner's say-so: add it to `config/corrections.toml`, by its id (or by the day it was withdrawn and its
+reason, word for word), with why it is left off, and deploy. Nothing on the server needs changing. It stays
+withdrawn: its address still says so, with the reason. The test briefing withdrawn on 18 November 2026 ("Written as
+a test during a pre-launch check; not a reader's question.") is left off so (decision 51).
+
 A report or statement that nobody decides lapses after three months: the report's contact address is deleted, and
 the statement is declined with the reason "No decision was made in time; please send it again." `councils waiting`
 and the family's nightly check say how long the oldest has waited, and `councils would-lapse` lists what the next
