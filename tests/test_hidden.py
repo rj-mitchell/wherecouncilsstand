@@ -95,9 +95,11 @@ def test_the_log_lists_withdrawn_briefings_and_public_notes_and_nothing_a_reader
     assert sorted(log, key=lambda e: e["note"]) == [
         {"date": today, "heading": "Correction", "note": "A name was removed from a briefing."},
         {"date": today, "heading": "Correction",
-         "note": "Councillor Houghton's vote was shown on the wrong side. It is now shown as against."},
+         "note": "Councillor Houghton’s vote was shown on the wrong side. It is now shown as against."},
         {"date": today, "heading": "Briefing withdrawn", "note": "It named someone who is not a councillor."},
     ]
+    # the note is typed with a straight apostrophe and shown with the site's curly one (the UX audit of December 2026)
+    assert "Houghton's" not in repr(log)
     page = c.get("/corrections").text
     listed = page[page.index('<ol class="corrections-log">'):]
     listed = listed[:listed.index("</ol>")]

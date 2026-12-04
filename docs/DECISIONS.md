@@ -348,8 +348,9 @@ overlap each MP's seat and links back.
 ## 32. The latest named votes on the home page
 
 Decided 21 November 2026, in the review of that day (C3 in the charity's review plan): the home page lists "Latest
-named votes", the 20 newest named votes across every council and strategic authority, so that a first-time visitor
-or a search engine finds the record on the first page, not only a question box. It is made from the record by the
+named votes", the 20 newest named votes across every council and strategic authority (at most two from any one
+council since 4 December 2026: below), so that a first-time visitor or a search engine finds the record on the first
+page, not only a question box. It is made from the record by the
 server, with no AI, and written into the page's HTML outside the app's root, so readers with and without scripts
 and search engines see the same list.
 
@@ -365,6 +366,18 @@ and search engines see the same list.
   the record, the suppression list or what is hidden changes. If it can't be made, the page is sent without it.
 - It comes after the question box and the questions to try, never before them (the family's glossary: nothing
   pushes the question box down).
+
+Changed by the owner on 4 December 2026, after the pros and cons were put to them (the UX audit of December 2026,
+decision 51, had suggested it): the list gives **at most two votes from any one council**, a strategic authority
+counting as a council. It is still 20 votes in all, newest first by the meeting's date, votes on the same day by
+council; once a council has two in the list its further votes are passed over and the places go to the next newest
+votes of other councils. Of a council's votes on one day, the two taken are the first its page lists. Everything
+else above stands. "The 20 newest across every council" had been a detail of the review plan of 21 November 2026,
+not a choice the owner had weighed. The list's sentence says "The newest named votes in the record, at most two from
+any one council or strategic authority, newest first" (it had said "The 20 newest named votes"); its heading,
+"Latest named votes", is unchanged. These words and the choice of a council's two on one day are the implementer's
+(4 December 2026). `Data.latest_votes` (`per_council`) and `LATEST_PER_COUNCIL` in `api/app.py`;
+`tests/test_sisters.py`.
 
 ## 33. A saved briefing's title is the site's own
 
@@ -1043,3 +1056,45 @@ agree with one of them (Oldham's 2025 motion: 32 marked for, 31 in the words). N
 the redaction rules are untouched. Not read: names in a separate document (a voting sheet or an appendix attached to
 the minutes: Basildon, Harlow, Wigan, Wiltshire), which needs a reader for those documents and is a later step, and
 tables in PDF minutes whose columns come out of the PDF one after the other (Rossendale).
+
+## 51. After the UX audit of December 2026
+
+Made 3 December 2026 after an outside review of the site's pages; the owner said yes to them on 4 December 2026, by
+asking for them as pull requests. Each change is what a reader sees; nothing else about the record changes.
+
+- **A vote with names on one side only is not called partial where the minutes say the other sides had none**
+  ("There were no votes against or abstentions", "Against: None", "carried unanimously", "nem. con.", a table whose
+  only marks are in one column). Pembrokeshire's "For the Motion: ... There were no votes against or abstentions"
+  was shown as "Only one side could be read from the minutes". Still partial: a vote whose minutes say nothing of a
+  side, or give a count for the named side that differs from the names read ("FOR – 71 Members" with one name
+  read). `parse/votes.py`, `all_sides_read`; `api/data.py`.
+- **An agenda item's title that names a member of the public asking a question** ("Jan Heard has asked the
+  Executive Member for ...": Wokingham) has the name taken out, as a title that says "asked" already had
+  (`parse/redact.py`). Titles are scrubbed as they are shown, so pages change at once; the search index changes at
+  its next build (`councils index`).
+- **The phase banner's link "Report a problem" has no full stop after it**, as on Where MPs Stand (decision 45's
+  wording is unchanged).
+- **A saved briefing's page (`/b/<id>`) shows the briefing first**, under its title as the page's heading, then the
+  question box with the home page's heading as a smaller heading under it, as Where MPs Stand does. The home page's
+  checking panel and questions to try are not shown there.
+- **The corrections log shows the owner's notes with curly apostrophes and quotation marks**, as the rest of the
+  site's text has them; the note is kept as it was typed.
+
+Not changed at first: the home page's latest named votes stayed the 20 newest across every council (decision 32),
+not two a council, which the audit suggested. The owner then decided on 4 December 2026, after the pros and cons
+were put to them, that the list gives at most two votes from any one council: decision 32 says so.
+
+The owner's answer of 4 December 2026 on the corrections log: the pre-launch test entry is to be removed from it.
+How it is removed is the implementer's choice (4 December 2026), not the owner's. The entry is the briefing
+withdrawn on 18 November 2026 with the reason "Written as a test during a pre-launch check; not a reader's
+question."; the log publishes no briefing's id, so it is named by that day and that reason, which on 4 December 2026
+matched that one entry and nothing else. It is listed, with why, in `config/corrections.toml`, a short list of
+withdrawn briefings left off the log, which the code reads wherever the log is made (the corrections page and
+`/api/corrections`), so the entry goes with the next deploy and nothing is done on the server. The briefing stays
+withdrawn: its address still says so, with the reason (`replies.left_off_the_log`; `tests/test_corrections_log.py`).
+
+## 52. Family kit 2.6.0
+
+Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
+shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
+Games). CI's kit job names 2.6.0.

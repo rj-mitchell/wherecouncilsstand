@@ -1,7 +1,7 @@
 # Design
 
 The site's design: how it stays independent of councils, its layout, colours, type and mark. Where Councils Stand
-uses the Where They Stand family's design (family kit 2.5.2; decisions 46 and 47), shared with its sister sites: a white page, light grey
+uses the Where They Stand family's design (family kit 2.6.0; decisions 46 and 47), shared with its sister sites: a white page, light grey
 panels, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
 for everything else.
 
@@ -44,9 +44,9 @@ The site must look like a record of councils' decisions. Nothing on it should re
   column that grows with the question, "Ask" beside it, and under them the choice of an executive summary, a
   detailed briefing or the sources only, three in a row and one under another on a phone. Straight under it comes
   the proof of the checking on a grey panel ("The home page", below), then the line on what the record holds, the
-  questions to try, the topics and "Latest named votes" (decision 32):
-  the 20 newest named votes across every council, in as many columns as fit the whole column (one on a phone,
-  two on a wide screen). Each has its vote's heading as a link in the heading face, then the council and the date
+  questions to try, the topics and "Latest named votes" (decision 32): the newest named votes, 20 in all and at
+  most two from any one council, in as many columns as fit the whole column (one on a phone, two on a wide
+  screen). Each has its vote's heading as a link in the heading face, then the council and the date
   in full, then the result and counts with their sides named. A thin rule above each separates them. The server
   writes it outside the app's root, so it is the same with and without scripts.
 - A council's or authority's page lists "MPs whose seats overlap this council" (decision 31) under its members and

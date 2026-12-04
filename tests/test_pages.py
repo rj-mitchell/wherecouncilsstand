@@ -364,7 +364,7 @@ def test_the_pages_use_the_family_glossarys_words():
         "<!-- wts:notices -->", read("partials/notices.html").strip())
     assert '<a class="wts-skip" href="#main">Skip to main content</a>' in header
     assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
-            '<a href="/corrections#report">Report a problem</a>.</span>') in header
+            '<a href="/corrections#report">Report a problem</a></span>') in header   # no full stop after the link
     assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
     assert re.search(r"The code is under <a [^>]+>AGPL-3.0</a> and the briefings and data under <a [^>]+>CC BY 4.0</a>\.",
                      footer)
