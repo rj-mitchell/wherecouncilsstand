@@ -1098,3 +1098,14 @@ withdrawn: its address still says so, with the reason (`replies.left_off_the_log
 Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
 shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
 Games). CI's kit job names 2.6.0.
+
+## 53. First paint (the owner, 4 December 2026)
+
+After a check of how soon each family site shows its first words on a slow phone connection, the owner asked for
+the fixes. The home page and /topics waited about 0.4 seconds on the server before sending anything, making every
+topic's briefing again on each request: finding which of its versions still stand loaded each one whole, and the
+current one went through the checks and the rules for what may be shown each time. The versions are now read in one
+query that leaves out the withdrawn ones (`topics.versions`), and each topic's current briefing, as the pages show
+it, is kept until the record or the suppression list changes (`topic_view` in `api/app.py`). What is hidden is still
+asked on each request. Family kit 2.6.1: Source Serif 4's 20pt cut, 49 KB instead of 122 KB. CI's kit job names
+2.6.1.

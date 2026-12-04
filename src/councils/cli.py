@@ -675,7 +675,7 @@ def topics_list() -> None:
 
     settings = load_settings()
     db = open_state(settings, CLOCK)
-    for row in topics.listing(settings, db, open_archive(db, CLOCK)):
+    for row in topics.listing(settings, db):
         cur, check = row["current"], row["last_check"]
         written = f"written {cur['prepared_at'][:10]} ({cur['briefing_id']})" if cur else "not written yet"
         typer.echo(f"{row['topic'].slug:50} {written:36} {len(row['versions'])} standing"
