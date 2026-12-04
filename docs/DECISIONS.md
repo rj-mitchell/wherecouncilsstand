@@ -348,8 +348,9 @@ overlap each MP's seat and links back.
 ## 32. The latest named votes on the home page
 
 Decided 21 November 2026, in the review of that day (C3 in the charity's review plan): the home page lists "Latest
-named votes", the 20 newest named votes across every council and strategic authority, so that a first-time visitor
-or a search engine finds the record on the first page, not only a question box. It is made from the record by the
+named votes", the 20 newest named votes across every council and strategic authority (at most two from any one
+council since 4 December 2026: below), so that a first-time visitor or a search engine finds the record on the first
+page, not only a question box. It is made from the record by the
 server, with no AI, and written into the page's HTML outside the app's root, so readers with and without scripts
 and search engines see the same list.
 
@@ -365,6 +366,18 @@ and search engines see the same list.
   the record, the suppression list or what is hidden changes. If it can't be made, the page is sent without it.
 - It comes after the question box and the questions to try, never before them (the family's glossary: nothing
   pushes the question box down).
+
+Changed by the owner on 4 December 2026, after the pros and cons were put to them (the UX audit of December 2026,
+decision 51, had suggested it): the list gives **at most two votes from any one council**, a strategic authority
+counting as a council. It is still 20 votes in all, newest first by the meeting's date, votes on the same day by
+council; once a council has two in the list its further votes are passed over and the places go to the next newest
+votes of other councils. Of a council's votes on one day, the two taken are the first its page lists. Everything
+else above stands. "The 20 newest across every council" had been a detail of the review plan of 21 November 2026,
+not a choice the owner had weighed. The list's sentence says "The newest named votes in the record, at most two from
+any one council or strategic authority, newest first" (it had said "The 20 newest named votes"); its heading,
+"Latest named votes", is unchanged. These words and the choice of a council's two on one day are the implementer's
+(4 December 2026). `Data.latest_votes` (`per_council`) and `LATEST_PER_COUNCIL` in `api/app.py`;
+`tests/test_sisters.py`.
 
 ## 33. A saved briefing's title is the site's own
 
@@ -1067,9 +1080,9 @@ asking for them as pull requests. Each change is what a reader sees; nothing els
 - **The corrections log shows the owner's notes with curly apostrophes and quotation marks**, as the rest of the
   site's text has them; the note is kept as it was typed.
 
-Not changed: the home page's latest named votes stay the 20 newest across every council (decision 32), not two a
-council, which the audit suggested. The owner is still considering a cap of two votes a council (4 December 2026);
-decision 32 stands for now, and the code is as it was.
+Not changed at first: the home page's latest named votes stayed the 20 newest across every council (decision 32),
+not two a council, which the audit suggested. The owner then decided on 4 December 2026, after the pros and cons
+were put to them, that the list gives at most two votes from any one council: decision 32 says so.
 
 The owner's answer of 4 December 2026 on the corrections log: the pre-launch test entry is to be removed from it.
 How it is removed is the implementer's choice (4 December 2026), not the owner's. The entry is the briefing
