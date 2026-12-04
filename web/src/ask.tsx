@@ -5,7 +5,8 @@
  *
  * The page has two places for the app (index.html; decision 43): the heading and the question box in #app, and
  * everything after the checking panel (the line on what the record holds, the questions to try, the briefing) in
- * #app-rest. The panel between them is the page's own HTML, the same with and without scripts. */
+ * #app-rest. The panel between them is the page's own HTML, the same with and without scripts. A saved briefing's page
+ * (/b/<id>) hides the panel and draws everything in #app, the briefing first and the question box after it. */
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type FormEvent,
   type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -137,6 +138,9 @@ function App() {
   const questionRef = useRef<HTMLTextAreaElement>(null);
   // the second place for the app, after the checking panel; emptied of the server's text before the app started
   const rest = useMemo(() => document.getElementById("app-rest"), []);
+  // a saved briefing's own address (/b/<id>): the briefing comes first, and the question box after it, as on Where
+  // MPs Stand (the UX audit of December 2026)
+  const saved = useMemo(() => /^\/b\/[\w-]+/.test(location.pathname), []);
 
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const stopTimers = () => {
@@ -168,8 +172,8 @@ function App() {
 
   // the home page's proof of the checking is for the home page: not under a briefing
   useEffect(() => {
-    document.getElementById("proof")?.toggleAttribute("hidden", s.phase !== "idle");
-  }, [s.phase]);
+    document.getElementById("proof")?.toggleAttribute("hidden", saved || s.phase !== "idle");
+  }, [saved, s.phase]);
 
   // ---------- the wait ----------
 
@@ -506,7 +510,7 @@ function App() {
       <p className="wts-visually-hidden" role="status" aria-live="polite">{said}</p>
 
       <div ref={resultRef} tabIndex={-1} className="result">
-        {s.phase === "idle" && meta && (
+        {s.phase === "idle" && meta && !saved && (
           <>
             <h2>Questions to try</h2>
             <ul className="examples">
@@ -609,59 +613,74 @@ function App() {
     </>
   );
 
+  /* The heading, the introduction and the question box: first on the home page; after the briefing on a saved
+   * briefing's page, where the page's heading is the briefing's title (decision 33) */
+  const Heading = saved ? "h2" : "h1";
+  const top = (
+    <div className="home-top">
+      <Heading>Council decisions, from the minutes</Heading>
+      <p className="wts-lede">
+        Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
+        England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
+      </p>
+      {/* the family's question box (kit 2.5.0, briefing.css's wts-ask; decision 46) */}
+      <form className="wts-ask" onSubmit={submit} role="search" aria-label="Ask a question">
+        <label htmlFor="question" className="wts-visually-hidden">
+          Your question
+        </label>
+        <textarea className="wts-field wts-ask__box" id="question" ref={questionRef} value={question} rows={2} maxLength={500}
+          placeholder="Ask a question about what councils have discussed or decided"
+          aria-describedby={hint ? "q-hint" : undefined}
+          onChange={(e) => {
+            setQuestion(e.target.value);
+            if (hint) {
+              setHint(false);
+              setSaid((was) => (was === TYPE_FIRST ? "" : was));
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+          }} />
+        <button className="wts-button wts-ask__go" type="submit" disabled={busy}>
+          {kind === "sources" ? "Find" : "Ask"}
+        </button>
+        <div className="wts-ask__under">
+          <fieldset className="wts-ask__kind">
+            <legend className="wts-visually-hidden">What to show</legend>
+            {KINDS.map(([k, label, note]) => (
+              <label key={k} className="wts-choice">
+                <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+                <span>
+                  {label} <span className="wts-ask__note">{note}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {/* said by the status region below as well, the page's one place for such messages */}
+          {hint && (
+            <p id="q-hint" className="wts-ask__hint">
+              {TYPE_FIRST}
+            </p>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+
+  if (saved)
+    return (
+      <>
+        <h1 className="saved-title">{briefingTitle(s.savedAt)}</h1>
+        {after}
+        {top}
+      </>
+    );
   return (
     <>
-      <div className="home-top">
-        <h1>Council decisions, from the minutes</h1>
-        <p className="wts-lede">
-          Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
-          England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.
-        </p>
-        {/* the family's question box (kit 2.5.0, briefing.css's wts-ask; decision 46) */}
-        <form className="wts-ask" onSubmit={submit} role="search" aria-label="Ask a question">
-          <label htmlFor="question" className="wts-visually-hidden">
-            Your question
-          </label>
-          <textarea className="wts-field wts-ask__box" id="question" ref={questionRef} value={question} rows={2} maxLength={500}
-            placeholder="Ask a question about what councils have discussed or decided"
-            aria-describedby={hint ? "q-hint" : undefined}
-            onChange={(e) => {
-              setQuestion(e.target.value);
-              if (hint) {
-                setHint(false);
-                setSaid((was) => (was === TYPE_FIRST ? "" : was));
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                submit();
-              }
-            }} />
-          <button className="wts-button wts-ask__go" type="submit" disabled={busy}>
-            {kind === "sources" ? "Find" : "Ask"}
-          </button>
-          <div className="wts-ask__under">
-            <fieldset className="wts-ask__kind">
-              <legend className="wts-visually-hidden">What to show</legend>
-              {KINDS.map(([k, label, note]) => (
-                <label key={k} className="wts-choice">
-                  <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
-                  <span>
-                    {label} <span className="wts-ask__note">{note}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            {/* said by the status region below as well, the page's one place for such messages */}
-            {hint && (
-              <p id="q-hint" className="wts-ask__hint">
-                {TYPE_FIRST}
-              </p>
-            )}
-          </div>
-        </form>
-      </div>
+      {top}
       {rest ? createPortal(after, rest) : after}
     </>
   );

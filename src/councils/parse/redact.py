@@ -51,11 +51,15 @@ _WITH_ROLE = re.compile(rf"\b(?P<name>{_FULL})(?=\s*\((?:the\s+)?(?:{_ROLE_WORDS
                         rf"\s+the\s+(?:{_ROLE_WORDS})\b)")   # "David Ardley the Chief Executive" (found by the check)
 _SPEAKING = re.compile(
     rf"(?<!Councillor )(?<!Councillors )(?<!Cllr )(?<!Cllr\. )(?<!Alderman )(?<!Aldermen )\b(?P<name>{_FULL})\s+"
-    r"(?=asked|spoke|addressed|presented|submitted|read out|thanked|put (?:a|the|her|his|their) question|"
+    # "Jan Hurst has asked the Executive Member for Planning the following question:", as Wokingham's agenda titles
+    # put a question from the public (found by the UX audit of December 2026); "had asked", when it was answered in
+    # writing
+    r"(?=(?:(?:has|had)\s+)?(?:asked|spoke|addressed|presented|submitted|read out|thanked|"
+    r"put (?:a|the|her|his|their) question|"
     r"made (?:a|the) (?:statement|deputation|representation)|"
     # found by the audit of November 2026: "Jo Bloggs said that the scheme would affect her family"
     r"said\b|stated\b|explained\b|commented\b|queried\b|questioned\b|objected\b|responded\b|replied\b|"
-    r"highlighted\b|urged\b|requested\b|expressed\b|outlined\b|suggested\b|raised\b)"
+    r"highlighted\b|urged\b|requested\b|expressed\b|outlined\b|suggested\b|raised\b))"
 )
 _OBJECT = re.compile(
     rf"\b(?:invited|welcomed|thanked|introduced|congratulated|thanks to|welcome to|presentation by|statement by|"

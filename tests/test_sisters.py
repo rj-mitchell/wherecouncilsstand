@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -160,15 +161,27 @@ INDEX = ('<!doctype html><html lang="en-GB"><head><title>Where Councils Stand</t
          "</noscript></main></body></html>")
 
 
-def guildford_votes(settings, *days: date) -> list[str]:  # noqa: F811
-    ids = [f"{GUILDFORD}:2:20:{n}" for n in range(len(days))]
-    store.parquet.write(settings.parquet_dir, "votes", GUILDFORD, [
-        {"vote_id": vote_id, "item_id": f"{GUILDFORD}:2:20", "meeting_id": f"{GUILDFORD}:2", "gss": GUILDFORD,
+def council_votes(settings, gss: str, *days: date) -> list[str]:  # noqa: F811
+    """A named vote at ``gss`` on each of ``days``, all on one item, in that order; their ids."""
+    ids = [f"{gss}:2:20:{n}" for n in range(len(days))]
+    store.parquet.write(settings.parquet_dir, "votes", gss, [
+        {"vote_id": vote_id, "item_id": f"{gss}:2:20", "meeting_id": f"{gss}:2", "gss": gss,
          "date": d, "year": d.year, "question": "motion", "outcome": "carried", "member_id": m, "name": n,
          "vote": side, "excerpt": "The motion was put to the vote and <carried>."}
         for vote_id, d in zip(ids, days, strict=True)
         for m, n, side in (("7", "McShane", "for"), ("8", "Anderson", "for"), ("9", "Spooner", "against"))])
     return ids
+
+
+def guildford_votes(settings, *days: date) -> list[str]:  # noqa: F811
+    return council_votes(settings, GUILDFORD, *days)
+
+
+def other_councils(n: int) -> list[str]:
+    """``n`` councils of the registry that are shown, other than Barnsley and Guildford, in their codes' order."""
+    every = councils()
+    return sorted(g for g, c in every.items()
+                  if g not in (BARNSLEY, GUILDFORD) and not c.withheld and not c.is_planned)[:n]
 
 
 def test_the_home_page_lists_the_latest_named_votes_from_every_council(site, settings, tmp_path):  # noqa: F811
@@ -196,17 +209,64 @@ def test_the_home_page_lists_the_latest_named_votes_from_every_council(site, set
 def test_the_latest_named_votes_are_kept_until_the_record_changes_and_leave_out_what_is_hidden(settings):  # noqa: F811
     data = Data(settings)
     guildford_votes(settings, *[date(2025, 3, d) for d in range(1, 25)])      # 24 votes, newer than Barnsley's
+    for k, gss in enumerate(other_councils(12)):                              # two each, older than Guildford's
+        council_votes(settings, gss, date(2025, 2, 27 - k), date(2025, 2, 27 - k))
     first = data.latest_votes(20)
     assert len(first) == 20 and data.latest_votes(20) is first               # kept: not made again
-    assert [v["date"] for v in first] == sorted((v["date"] for v in first), reverse=True)
-    assert first[0]["date"] == "2025-03-24" and all(v["council"] == "Guildford Borough Council" for v in first)
+    assert first[0]["date"] == "2025-03-24" and first[0]["council"] == "Guildford Borough Council"
     hidden = {first[0]["vote_id"]}
     shown = data.latest_votes(20, lambda vote_id: vote_id in hidden, frozenset(hidden))
     assert first[0]["vote_id"] not in {v["vote_id"] for v in shown} and len(shown) == 20
+    assert [v["date"] for v in shown if v["gss"] == GUILDFORD] == ["2025-03-23", "2025-03-22"]  # the next instead
     # the record changes: made again from it
     guildford_votes(settings, date(2025, 3, 1))
     again = data.latest_votes(20)
-    assert again is not first and len(again) == 1
+    assert again is not first and len(again) == 20
+
+
+def test_the_latest_named_votes_give_at_most_two_from_a_council_and_fill_the_list_from_others(settings):  # noqa: F811
+    """The owner, 4 December 2026 (decision 32): at most two votes from any one council or strategic authority."""
+    data = Data(settings)
+    guildford_votes(settings, *[date(2025, 3, d) for d in range(1, 25)])      # 24 votes, the newest in the record
+    others = other_councils(12)
+    for k, gss in enumerate(others):            # three each, all older than Guildford's newest two
+        council_votes(settings, gss, *[date(2025, 3, 20 - k)] * 3)
+    latest = data.latest_votes(20)
+    per = Counter(v["gss"] for v in latest)
+    assert len(latest) == 20 and max(per.values()) == 2
+    # Guildford's newest two only; the rest of the places go to the next newest of the other councils
+    assert [(v["gss"], v["date"]) for v in latest[:2]] == [(GUILDFORD, "2025-03-24"), (GUILDFORD, "2025-03-23")]
+    assert [v["gss"] for v in latest[2:]] == [g for g in others[:9] for _ in range(2)]
+    # newest first; of one council's votes on one day, the first two as its page lists them
+    assert [v["date"] for v in latest] == sorted((v["date"] for v in latest), reverse=True)
+    first_other = [v["vote_id"] for v in data.votes(others[0])][:2]
+    assert [v["vote_id"] for v in latest[2:4]] == first_other
+
+
+def test_votes_on_one_day_are_listed_by_council(settings):  # noqa: F811
+    data = Data(settings)
+    a, b, c = other_councils(3)
+    for gss in (c, a, b):
+        council_votes(settings, gss, date(2025, 3, 10), date(2025, 3, 10), date(2025, 3, 10))
+    every = councils()
+    latest = data.latest_votes(20)
+    names = [v["council"] for v in latest if v["date"] == "2025-03-10"]
+    assert names == sorted(names) and Counter(names) == {every[g].name: 2 for g in (a, b, c)}
+    # with too few votes to fill the list: every one that may be shown, two at most from each
+    assert len(latest) == 6
+
+
+def test_the_lists_sentence_says_at_most_two_from_a_council():
+    from councils.api import app
+    from councils.api.plaintext import latest_votes_text
+
+    vote = {"vote_id": f"{GUILDFORD}:2:20:0", "heading": "A vote", "council": "Guildford Borough Council",
+            "date": "2025-03-05", "counts": {"for": 2, "against": 1, "abstain": 0}, "outcome": "carried",
+            "question": "motion"}
+    text = latest_votes_text([vote])
+    assert app.LATEST_VOTES == 20 and app.LATEST_PER_COUNCIL == 2
+    assert "The newest named votes in the record, at most two from any one council or strategic authority" in text
+    assert "20 newest" not in text
 
 
 @pytest.mark.parametrize("partial", [False, True])
@@ -221,3 +281,24 @@ def test_a_votes_counts_are_as_the_record_has_them(partial):
     assert latest_result({**v, "counts": {"for": 30, "against": 12}, "partial": False}).startswith("For 30")
     scottish = {"counts": {"for": 20, "against": 18, "abstain": 1}, "outcome": "", "question": "motion or amendment"}
     assert latest_result(scottish) == "For the motion 20, For the amendment 18, Abstained 1."
+
+
+@pytest.mark.parametrize(("said", "partial"), [
+    ("There were no votes against or abstentions.", False),
+    ("Against: None. Abstentions: None.", False),
+    ("The Mayor declared the motion carried.", True),
+])
+def test_a_vote_with_names_on_one_side_is_partial_unless_the_minutes_say_the_others_had_none(settings, said,  # noqa: F811
+                                                                                            partial):
+    store.parquet.write(settings.parquet_dir, "votes", GUILDFORD, [
+        {"vote_id": f"{GUILDFORD}:2:20:0", "item_id": f"{GUILDFORD}:2:20", "meeting_id": f"{GUILDFORD}:2",
+         "gss": GUILDFORD, "date": date(2025, 3, 5), "year": 2025, "question": "motion", "outcome": "carried",
+         "member_id": m, "name": n, "vote": "for",
+         "excerpt": f"The votes were recorded as follows: For the Motion: Councillors McShane and Anderson. {said}"}
+        for m, n in (("7", "McShane"), ("8", "Anderson"))])
+    from councils.api.plaintext import latest_result
+
+    v = Data(settings).votes(GUILDFORD)[0]
+    assert v["partial"] is partial and v["counts"] == {"for": 2, "against": 0, "abstain": 0}
+    assert latest_result(v) == ("Carried. Only one side could be read from the minutes: For 2." if partial else
+                                "Carried. For 2, Against 0, Abstained 0.")

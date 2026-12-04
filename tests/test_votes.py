@@ -696,3 +696,57 @@ def test_one_member_to_a_line_voting_in_support():
     # a run of lines that aren't all members' whole names is left as it was
     assert votes.member_lines("Jak Abrahams\nThe Leader\nTina Clements", members) == \
         "Jak Abrahams\nThe Leader\nTina Clements"
+
+
+# A vote with names on one side only, and what the minutes say of the others (from real minutes, the names shortened)
+_FOR_ONLY = {"for": 3, "against": 0, "abstain": 0}
+
+
+def test_the_sides_the_minutes_say_had_no_votes():
+    said = votes.sides_said_empty
+    # Pembrokeshire, a roll call in its decision record
+    assert said("The vote, undertaken by way of a roll call, was carried. The votes were recorded as follows: For "
+                "the Motion: Councillors Tessa Hodgson, Jon Harvey and Jacob Williams [3] There were no votes against "
+                "or abstentions. DECISION (a) That the report be noted.", _FOR_ONLY) == {"against", "abstain"}
+    # headings with nothing after them, written several ways
+    for words in ("Against: None. (0) Abstentions: None. (0).", "Against (0): None. Abstained (0): None.",
+                  "Against (0) Abstain (0) R4. That the", "Against 0 votes Abstain 0 votes Council resolved to:",
+                  "Against: (0 total) - No votes Abstain: (0 total) - No votes Total votes cast: 3",
+                  "Members voting against the motion: 0 Total: 0 Members abstaining: 0 Total: 0",
+                  "(b) Against the motion – 0 (c) Abstentions – 0 86.3 The motion was carried.",
+                  "AGAINST: NONE ABSTENTIONS: NONE The Motion was CARRIED",
+                  "Those against:- None. Those abstaining:- None. The vote was carried, unanimously.",
+                  "No Councillors voted against and no Councillors abstained from voting."):
+        text = f"A recorded vote was taken. For: Councillors Hodgson, Harvey and Williams (3). {words}"
+        assert said(text, _FOR_ONLY) == {"against", "abstain"}, words
+    # unanimous, and nem con: no one against, and abstentions only if the minutes say so
+    assert said("A recorded vote was taken. For: Councillors Hodgson, Harvey and Williams. Accordingly the Speaker "
+                "declared the motion to be carried unanimously.", _FOR_ONLY) == {"against"}
+    # a total in words that agrees with the names read, said before the list
+    assert said("On a vote, the recommendation was won (3 for and 0 against with no abstentions). Those Members "
+                "voting for the motion:- Councillors Hodgson, Harvey and Williams.", _FOR_ONLY) == {"against"}
+    # a table has a column for every side
+    assert said("For | Against | Abstain … (3 members)", _FOR_ONLY) == {"against", "abstain"}
+
+
+def test_a_side_not_read_is_not_taken_to_have_had_no_votes():
+    said, read = votes.sides_said_empty, votes.all_sides_read
+    lead = "A recorded vote was taken. For Councillors Hodgson, Harvey and Williams – 3 votes "
+    # an abstention given by name, but not read: no one against, and the vote still has a side unread
+    text = lead + "Against 0 votes Abstain Councillor Neall – 1 vote Council resolved to agree the motion."
+    assert said(text, _FOR_ONLY) == {"against"} and not read(text, _FOR_ONLY)
+    # nothing said of the others
+    assert not read("For the motion: Councillors Hodgson, Harvey and Williams. The Lord Mayor declared the motion "
+                    "carried.", _FOR_ONLY)
+    assert not read(lead + "Against 8 Members Councillors Bacon, Betts and Bishop.", _FOR_ONLY)
+    # "unanimous" said only of another question, before the vote's own sentence
+    assert not read("The minutes were agreed unanimously. A recorded vote on the motion: For: Councillors Hodgson, "
+                    "Harvey and Williams. The motion was carried.", _FOR_ONLY)
+    assert not read("A recorded vote was taken. For: Councillors Hodgson, Harvey and Williams. The vote was not "
+                    "unanimous.", _FOR_ONLY)
+    # a count given for the side read that isn't the number of names read: the vote was read wrongly
+    assert said("The result of the vote was FOR – 71 Members; AGAINST – 0 Members; ABSTENTIONS – 0 Members. "
+                "Although Councillor Sophie Wilson voted for, she abstained on Part 7.",
+                {"for": 1, "against": 0, "abstain": 0}) == set()
+    # abstentions not mentioned at all are none, as for a vote with names on two sides
+    assert read(lead + "Against: None. The motion was carried.", _FOR_ONLY)
