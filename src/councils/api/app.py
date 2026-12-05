@@ -107,6 +107,22 @@ class KitFiles(StaticFiles):
 # there), never as pages of their own at /vote, /index.html ... And the measurement version of the privacy notice,
 # served at /privacy only while measurement is on (decision 36), never at an address of its own.
 TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", measure.NOTICE}
+# Pages that moved (kit 2.8.0; the owner, 5 December 2026; decision 57): Press is "Use it", and the terms and the
+# accessibility statement are the sections of one page, "The small print". Each old address, with ".html" or a slash
+# on the end, is sent, for good, to the new one, its query kept; a fragment the reader's link had is kept by the
+# browser where the new address names none.
+MOVED = {"press": "/use-it", "terms": "/small-print#terms", "accessibility": "/small-print#accessibility"}
+
+
+def moved(path: str, query: str) -> str | None:
+    """The new address of a page that moved, with the request's query, or None."""
+    to = MOVED.get(path.strip("/").removesuffix(".html"))
+    if to is None:
+        return None
+    page, hash_, fragment = to.partition("#")
+    return page + (f"?{query}" if query else "") + hash_ + fragment
+
+
 # the most addresses one sitemap may hold (the sitemaps protocol allows 50,000)
 SITEMAP_MAX = 45_000
 # the named votes on the home page, newest first across every council, and the most from any one council or
@@ -410,6 +426,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.middleware("http")
     async def without_trailing_slash(request: Request, call_next):
         path = request.url.path
+        if request.method in ("GET", "HEAD") and (to := moved(path, request.url.query)):
+            return RedirectResponse(to, status_code=301)
         if len(path) > 1 and path.endswith("/"):
             to = path.rstrip("/") or "/"
             query = request.url.query
@@ -736,6 +754,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 log.exception("the topics were not written into the home page")
             votes = data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes),
                                       per_council=LATEST_PER_COUNCIL)
+            try:
+                html = plaintext.with_live_vote(html, votes)
+            except Exception:  # noqa: BLE001 - the list below is made all the same
+                log.exception("the live strip was not written into the home page")
             return plaintext.with_latest_votes(html, votes)
 
         return readable("index", build, more=latest)

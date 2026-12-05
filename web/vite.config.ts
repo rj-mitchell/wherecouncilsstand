@@ -35,8 +35,8 @@ function partials(): Plugin {
 }
 
 const pages = [
-  "index", "councils", "council", "vote", "topics", "topic", "about", "methodology", "privacy", "privacy-measurement", "corrections", "named", "accessibility", "terms",
-  "press", "status", "404",
+  "index", "councils", "council", "vote", "topics", "topic", "about", "methodology", "privacy", "privacy-measurement", "corrections", "named",
+  "small-print", "use-it", "status", "404",
 ];
 
 export default defineConfig({

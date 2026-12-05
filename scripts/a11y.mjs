@@ -19,8 +19,8 @@ const HIDDEN = "/votes/W06000015:3:30:0";
 const TOPIC = "/topics/council-tax-and-budgets";
 const pages = ["/", "/councils", "/councils/E08000038", "/councils/W06000015", "/councils/E06000001", VOTE, "/about",
   "/topics", TOPIC, "/topics/adult-social-care",
-  "/methodology", "/corrections", "/corrections?kind=statement", "/named", "/accessibility", "/privacy", "/terms",
-  "/press", "/status", "/no-such-page",
+  "/methodology", "/corrections", "/corrections?kind=statement", "/named", "/small-print", "/privacy", "/use-it",
+  "/status", "/no-such-page",
   "/councils/E99999999", "/councils/E47000002", "/councils/E12000007", "/councils/E10000011", HIDDEN];
 // a saved briefing, made up here and served in place of the API's answer, with each kind of point the family's checked
 // briefing marks (the charity's family/BRIEFINGS.md): a quotation found word for word, one shown as the source's
