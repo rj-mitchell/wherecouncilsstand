@@ -8,30 +8,33 @@
   <body class="wts-base wts-headings wts-cloth--councils">
     <!--#include header-->
     <main id="main" class="wts-wrap">
-      <!-- The heading and the question box: the app draws them here (src/ask.tsx) -->
-      <div id="app"></div>
-      <!-- The checking, shown without a script, on a panel straight under the question box (the charity's
-           family/BRIEFINGS.md, "The home page"; decisions 34 and 43). It holds the family's line on AI briefings and
-           the fold-out "How the briefings are checked" (family/GLOSSARY.md, "AI briefings"; decision 23), so each is
-           said once, in the page's own HTML. The example is real (decision 56): a sentence of the topic briefing on
-           climate and net zero, Mh2cOviyLWk, prepared 29 November 2026, with its source 10, the minutes of Wokingham
-           Borough Council of 17 September 2026, item 40, and the passage it quotes, as the briefing showed them and as
-           Wokingham's own Modern.gov site gives the minutes (a fixed copy of both:
+      <!-- The heading and the question box: the app draws them here (src/ask.tsx). Beside the box, on the home page,
+           the newest close named vote, written by the server (#live-vote; kit 2.8.0's wts-live, decision 57): the
+           server gives this block the kit's wts-ask-live when it does, so the strip stands beside the box from 56rem
+           and under it on a phone, and works without scripts. -->
+      <div class="home-ask" id="home-ask">
+        <div id="app"></div>
+        <div id="live-vote"></div>
+      </div>
+      <!-- The checking, shown without a script, straight under the question box (the charity's family/BRIEFINGS.md,
+           "The home page"; decisions 34, 43 and 57): since kit 2.8.0 set apart by the cloth's spine down its edge, not
+           a grey panel, with no numbered steps: the family's line on AI briefings, the pair, then the kit's one line
+           and "How it's checked" (the family glossary, "The proof on a home page"), and the fold-out "How the
+           briefings are checked" (family/GLOSSARY.md, "AI briefings"; decision 23), each said once, in the page's own
+           HTML. The example is real (decision 56): a sentence of the topic briefing on climate and net zero,
+           Mh2cOviyLWk, prepared 29 November 2026, with its source 10, the minutes of Wokingham Borough Council of 17
+           September 2026, item 40, and the passage it quotes, as the briefing showed them and as Wokingham's own
+           Modern.gov site gives the minutes (a fixed copy of both:
            tests/fixtures/topics/climate-and-net-zero-Mh2cOviyLWk.json). The briefing's straight quotation marks and
            apostrophe are set as the site's curly ones. tests/test_checked_briefings.py checks each word. -->
-      <section class="wts-proof wts-cloth--councils proof" id="proof" aria-labelledby="proof-head">
+      <section class="wts-proof wts-panel wts-cloth--councils proof" id="proof" aria-labelledby="proof-head">
         <div class="proof__head">
           <h2 id="proof-head">Checked against the council minutes</h2>
           <p class="proof__line">Briefings are written by AI from the official record only, and every citation is checked.</p>
         </div>
-        <ol class="wts-proof__steps">
-          <li>Searches only the official record</li>
-          <li>AI writes only from what was found</li>
-          <li>Every citation and quotation is checked before you see it</li>
-        </ol>
         <div class="wts-proof__pair">
           <div class="wts-proof__side">
-            <p class="wts-proof__label">How a briefing quotes the minutes</p>
+            <p class="wts-proof__label">In a briefing written by AI</p>
             <div class="wts-proof__card">
               <p class="wts-proof__said">At Wokingham on 17 September 2026, the minutes record Councillor Timlin
                 (Liberal Democrats) stating that the Climate Emergency Action Plan’s 2030 carbon neutrality target
@@ -63,23 +66,21 @@
             </div>
           </div>
         </div>
-        <div class="proof__foot">
-          <!-- Every claim here is true of this site's code and settings (docs/DECISIONS.md, 23): change one only with
-               the thing it describes. The About and methodology pages say the same at more length (partials/why.html). -->
-          <details class="why">
-            <summary>How the briefings are checked</summary>
-            <ul>
-              <li>The AI is given only the council minutes and votes found for your question and may use nothing else.</li>
-              <li>Each point links to its source. Citations are checked against the source text, quotations are checked
-                word for word, and sentences that no source supports are flagged.</li>
-              <li>Councils’ minutes are read in every day.</li>
-              <li>If the record holds nothing relevant, the site says “No records found”.</li>
-              <li>Evidence is drawn from across councils run by different parties.</li>
-            </ul>
-          </details>
-          <p class="proof__more"><a href="/methodology#ai-briefings">How every briefing is checked, on the methodology
-            page</a></p>
-        </div>
+        <p class="wts-proof__line">Every quotation is checked word for word against the record before you see it.
+          <a href="/methodology#ai-briefings">How it’s checked</a></p>
+        <!-- Every claim here is true of this site's code and settings (docs/DECISIONS.md, 23): change one only with the
+             thing it describes. The About and methodology pages say the same at more length (partials/why.html). -->
+        <details class="why">
+          <summary>How the briefings are checked</summary>
+          <ul>
+            <li>The AI is given only the council minutes and votes found for your question and may use nothing else.</li>
+            <li>Each point links to its source. Citations are checked against the source text, quotations are checked
+              word for word, and sentences that no source supports are flagged.</li>
+            <li>Councils’ minutes are read in every day.</li>
+            <li>If the record holds nothing relevant, the site says “No records found”.</li>
+            <li>Evidence is drawn from across councils run by different parties.</li>
+          </ul>
+        </details>
       </section>
       <!-- The rest of the app, after the panel: what the record holds, then the questions to try or the briefing -->
       <div id="app-rest"></div>

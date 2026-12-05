@@ -206,6 +206,57 @@ def test_the_home_page_lists_the_latest_named_votes_from_every_council(site, set
     assert "This page needs JavaScript" not in html
 
 
+def test_the_home_page_shows_a_vote_beside_the_question_box_without_scripts(site, settings, tmp_path):  # noqa: F811
+    """Kit 2.8.0's live strip (decision 57), written by the server beside the app's place for the question box, whose
+    block then takes the kit's wts-ask-live. Here neither vote was close, so it is the newest, said so."""
+    (tmp_path / "dist" / "index.html").write_text(INDEX.replace(
+        '<div id="app"></div>', '<div class="home-ask" id="home-ask"><div id="app"></div><div id="live-vote"></div></div>'))
+    guildford = guildford_votes(settings, date(2025, 3, 5))
+    html = site.get("/").text
+    assert '<div class="home-ask wts-ask-live" id="home-ask"><div id="app">' in html
+    strip = re.search(r'<aside class="wts-live live-vote".*?</aside>', html, re.S).group(0)
+    assert html.index('<div id="app">') < html.index(strip) < html.index('<div id="latest-votes">')
+    assert '<h2 class="wts-live__label" id="live-vote-head">The latest named vote</h2>' in strip
+    assert ('<p class="wts-live__meta">Guildford Borough Council, <time datetime="2025-03-05">5 March 2025</time></p>'
+            in strip)
+    assert (f'<p class="wts-live__title"><a href="/votes/{guildford[0]}">Waste and Recycling Strategy, carried 2 to 1'
+            '</a></p>') in strip
+    assert '<p class="wts-live__more"><a href="#latest-votes">More of the latest named votes</a></p>' in strip
+    assert "<script" not in strip
+
+
+def test_the_live_strip_takes_the_closest_of_the_newest_votes():
+    from councils.api.plaintext import (
+        LIVE_FROM,
+        is_close,
+        live_vote,
+        live_vote_text,
+        with_live_vote,
+    )
+
+    def vote(n: int, ayes: int, noes: int, **more) -> dict:
+        return {"vote_id": f"{GUILDFORD}:2:20:{n}", "heading": f"Motion: Subject {n}", "item": f"Subject {n}",
+                "council": "Guildford Borough Council", "date": f"2026-11-{30 - n:02d}",
+                "counts": {"for": ayes, "against": noes, "abstain": 0},
+                "outcome": "carried" if ayes > noes else "lost", "question": "motion", **more}
+
+    votes = [vote(0, 40, 2), vote(1, 25, 21), vote(2, 30, 26), vote(3, 21, 25)]
+    assert live_vote(votes)["vote_id"].endswith(":1")       # 25 to 21 and 21 to 25 are as close: the newer
+    assert is_close(vote(1, 25, 21)) and not is_close(vote(0, 41, 12)) and not is_close(vote(0, 12, 0))
+    # one side read, a title that says nothing, a Scottish motion against an amendment, a result that disagrees with
+    # the count: none is chosen
+    assert live_vote([vote(0, 20, 19, partial=True), vote(1, 20, 19, item="Motions"),
+                      vote(2, 20, 19, question="motion or amendment"), vote(3, 20, 19, outcome="lost")]) is None
+    # only the newest few are looked at; with none close, the newest of them, said so
+    assert live_vote([vote(n, 40, 1) for n in range(LIVE_FROM)] + [vote(LIVE_FROM, 20, 19)])["vote_id"].endswith(":0")
+    text = live_vote_text(vote(1, 25, 21))
+    assert '<h2 class="wts-live__label" id="live-vote-head">A close vote</h2>' in text
+    assert ">Motion: Subject 1, carried 25 to 21</a>" in text and "29 November 2026" in text
+    # nothing to show: the page as it was, the box alone
+    page = '<div class="home-ask" id="home-ask"><div id="app"></div><div id="live-vote"></div></div>'
+    assert with_live_vote(page, []) == page
+
+
 def test_the_latest_named_votes_are_kept_until_the_record_changes_and_leave_out_what_is_hidden(settings):  # noqa: F811
     data = Data(settings)
     guildford_votes(settings, *[date(2025, 3, d) for d in range(1, 25)])      # 24 votes, newer than Barnsley's
