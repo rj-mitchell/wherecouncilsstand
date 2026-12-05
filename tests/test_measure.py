@@ -36,7 +36,7 @@ SHELL = """<!doctype html>
   </body>
 </html>"""
 PAGES = ("index", "councils", "council", "vote", "topics", "topic", "about", "methodology", "privacy", "corrections",
-         "named", "accessibility", "terms", "press", "status", "404")
+         "named", "small-print", "use-it", "status", "404")
 # every kind of page the server sends: written by the app, sent as built, the corrections page, a 404
 ADDRESSES = ("/", "/councils", f"/councils/{BARNSLEY}", "/topics", "/about", "/privacy", "/corrections", "/named",
              "/status", "/no-such-page", "/b/nosuchbriefing")
@@ -116,10 +116,11 @@ def test_on_every_page_loads_the_kit_and_offers_measurement_choices(settings, tm
         html = site.get(address).text
         assert html.count(script) == 1, address
         assert html.index(script) < html.index("</head>"), address
-        # "Measurement choices" on a line of its own, straight after the footer's notice, a link to the notice's
-        # section so that it leads somewhere without the script
+        # "Measurement choices" on a line of its own, straight after the footer's notice and before the maker's
+        # credit (kit 2.8.0), a link to the notice's section so that it leads somewhere without the script
         assert re.search(r'</p>\n    <p class="wts-foot__notices measure-choices"><a href="/privacy#measurement" '
-                         r'data-wts-measure-open>Measurement choices</a></p>\n  </div>\n</div>\n</footer>', html), address
+                         r'data-wts-measure-open>Measurement choices</a></p>\n    <p class="wts-foot__maker">Made by '
+                         r'<a [^>]+>Rob Mitchell</a></p>\n  </div>\n</div>\n</footer>', html), address
         assert html.count("Measurement choices") == 1, address
     # /privacy is the measurement notice, and it is still never at an address of its own
     assert 'id="measurement"' in site.get("/privacy").text and "1234567" in site.get("/privacy").text
