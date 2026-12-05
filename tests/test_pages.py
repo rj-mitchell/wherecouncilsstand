@@ -363,7 +363,8 @@ def test_the_pages_use_the_family_glossarys_words():
     footer = read("partials/footer.html") + read("public/family/footer.html").replace(
         "<!-- wts:notices -->", read("partials/notices.html").strip())
     assert '<a class="wts-skip" href="#main">Skip to main content</a>' in header
-    assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
+    # the phase banner (the owner, 5 December 2026, decision 56): Beta, in Where MPs Stand's words
+    assert ('<strong class="wts-phase__tag">Beta</strong> <span>This site is still being improved. '
             '<a href="/corrections#report">Report a problem</a></span>') in header   # no full stop after the link
     assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
     assert re.search(r"The code is under <a [^>]+>AGPL-3.0</a> and the briefings and data under <a [^>]+>CC BY 4.0</a>\.",
@@ -420,6 +421,28 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
     assert "its legal basis is your consent" not in read("privacy.html")      # it measures nothing today
     assert read("privacy-measurement.html").count("legal basis is your consent") == 2
 
+
+
+def test_the_site_says_plainly_that_people_can_use_and_quote_it():
+    """Decision 56 (the owner, 5 December 2026: "make it obvious that people can use and quote this, that's the point
+    of the site"): the footer's licence sentence opens with the permission, the Press page says it straight after its
+    heading, and where the site talks about reuse it leads with what people may do."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    notices = read("partials/notices.html").strip()
+    assert notices.startswith("Quote it, share it, use it: just say where it came from. The code is under <a ")
+    footer = read("public/family/footer.html").replace("<!-- wts:notices -->", notices)    # as the build puts it
+    assert footer.index("Quote it, share it, use it: just say where it came from.") < footer.index("The code is under")
+    press = read("press.html")
+    use = ("Use it. Quote it, cite it, screenshot it and share it, in print, on air or online, commercial or not. "
+           "That’s what it’s for. Just say where it came from: credit Where Councils Stand and link to the page.")
+    assert f'<h1>Press</h1>\n        <p class="wts-lede">{use}</p>' in press
+    assert '<meta name="description" content="Use, quote and share Where Councils Stand, with credit:' in press
+    assert "<p>Quote and cite anything on the site." in press
+    terms = read("terms.html")
+    assert ('<p class="wts-lede">The short version: quote it, share it and use it freely, check the sources, and say '
+            "where it came from.</p>") in terms
+    assert "<p>You may quote, copy, share and adapt the site’s own text" in terms
+    assert "may be reused" not in terms + read("about.html")
 
 
 def test_the_privacy_notices_after_the_owners_privacy_audit():

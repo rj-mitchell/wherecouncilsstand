@@ -24,7 +24,7 @@ The site must look like a record of councils' decisions. Nothing on it should re
   site's cloth, Buckram brown, across the full width, with the mark, the site's name, the family's endorsement ("A
   Where They Stand project") and the menu in white. The menu is Ask, Topics, Councils, About: on the right on a
   computer, and on one line under the name on a phone. The page a reader is on is in bold with a thicker underline.
-  The alpha banner sits under the band on a light grey strip. The kit sets the sizes, the gaps and the phone
+  The phase banner ("Beta") sits under the band on a light grey strip. The kit sets the sizes, the gaps and the phone
   layout, as on the sister sites, and edges the endorsement's spine so it shows on the band; the band takes its
   cloth from `wts-cloth--councils` on `<body>`, and the site's stylesheet keeps only the mark's colours and a
   smallest width of 24px for a link in the menu. The skip link ("Skip to main content") is the kit's.
@@ -44,8 +44,8 @@ The site must look like a record of councils' decisions. Nothing on it should re
   column that grows with the question, "Ask" beside it, and under them the choice of an executive summary, a
   detailed briefing or the sources only, three in a row and one under another on a phone. Straight under it comes
   the proof of the checking on a grey panel ("The home page", below), then the line on what the record holds, the
-  questions to try, the topics and "Latest named votes" (decision 32): the newest named votes, 20 in all and at
-  most two from any one council, in as many columns as fit the whole column (one on a phone, two on a wide
+  questions to try, the topics and "Latest named votes" (decisions 32 and 56): the newest named votes with a full
+  count and a title that says what was voted on, 20 in all and at most two from any one council, in as many columns as fit the whole column (one on a phone, two on a wide
   screen). Each has its vote's heading as a link in the heading face, then the council and the date
   in full, then the result and counts with their sides named. A thin rule above each separates them. The server
   writes it outside the app's root, so it is the same with and without scripts.
@@ -200,9 +200,9 @@ that it needs no script: the heading "Checked against the council minutes" with 
 under it, the three steps in large type, then two cards of the same height (kit 2.3.0): on the left a sentence with a
 record quotation and its chip, and under it where the example comes from; on the right the page of minutes it came
 from with the same words highlighted, joined by a rule across the gutter at the cards' middle. Its labels share a row
-from 48rem, so the cards start level although the passage's label is long. The example is a genuine minute from the
-site's test record, Glasgow City Council's City Administration Committee of 25 January 2024, and the page says where
-it comes from. The fold-out "How the briefings are checked" (decision 23) and a link to the methodology end it. It is
+from 48rem, so the cards start level. The example is real (decision 56): a sentence of the topic briefing on climate
+and net zero prepared 29 November 2026, quoting the minutes of Wokingham Borough Council of 17 September 2026, with
+"From the topic briefing on climate and net zero, prepared 29 November 2026" under it, linking to that briefing. The fold-out "How the briefings are checked" (decision 23) and a link to the methodology end it. It is
 hidden once a briefing is shown.
 
 ### Share cards

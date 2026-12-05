@@ -260,13 +260,87 @@ def test_the_lists_sentence_says_at_most_two_from_a_council():
     from councils.api import app
     from councils.api.plaintext import latest_votes_text
 
-    vote = {"vote_id": f"{GUILDFORD}:2:20:0", "heading": "A vote", "council": "Guildford Borough Council",
+    vote = {"vote_id": f"{GUILDFORD}:2:20:0", "heading": "A vote", "item": "Waste and Recycling Strategy",
+            "council": "Guildford Borough Council",
             "date": "2025-03-05", "counts": {"for": 2, "against": 1, "abstain": 0}, "outcome": "carried",
             "question": "motion"}
     text = latest_votes_text([vote])
     assert app.LATEST_VOTES == 20 and app.LATEST_PER_COUNCIL == 2
-    assert "The newest named votes in the record, at most two from any one council or strategic authority" in text
+    assert "The newest named votes in the record whose minutes give every side’s count and whose title says what was " \
+        "voted on, at most two from any one council or strategic authority, newest first." in text   # decision 56
     assert "20 newest" not in text
+
+
+# Titles that say nothing (the owner, 5 December 2026; the rule is the implementer's: decision 56). The examples are
+# item titles of named votes on the live site between June and November 2026.
+SAY_NOTHING = [
+    None, "", "Minutes", "Minutes of the meeting held on 2 September 2026", "Minutes Standing Referred to Council",
+    "Motion", "Motions", "Notices of Motion", "NOTICES OF MOTION", "Notice of Motions", "Motions on Notice",
+    "NOTICE OF MOTION (Standing Order 17)", "Notice of Motion - 1", "Motions for Time Limited Debate",
+    "Motions on Notice deferred from the previous meeting", "Notice of Motion by Councillor Boulton",
+    "Motion on Notice from Councillor Chapelard", "NOTICE OF MOTION SUBMITTED BY COUNCILLORS ROB EVANS AND NYSIA EVANS",
+    "Motion 542 submitted by Moses Iyengunmwena", "Standing in the name of Councillor Heather Williams",
+    "To consider the following motion submitted under rule 10.1 of the Council's Rules of Procedure",
+    "Councillor Kerr to move:", "Cllr Stuart Graham", "Councillor Bernie O’Neill",
+    "Planning Policy Committee - 3 September 2026", "Council - Thursday, 16 July 2026",
+    "Questions by Councillors", "Public Questions (20 Minutes)", "Urgent Business", "Chair's Business",
+    "Any other urgent business to be dealt with on the night", "Communications and Apologies for Absence",
+    "RECOMMENDATIONS OF CABINET AND COUNCIL COMMITTEES", "Report of the Head of Democratic Services",
+]
+SAY_WHAT = [
+    "Climate Emergency", "Council Tax Base 2027-2028", "Motion: Keeping the Taps Running", "Motion - Charter Trustees",
+    "Notice of Motion Relating to Manorbier School", "Motion on Notice - Opposition to Antisemitism in Charnwood",
+    "Motion submitted by Cllr I Spratt - Local Government Reorganisation",
+    "Liverpool Foundation Homes by Councillor Carl Cashman, seconded by Councillor Josie Mullen",
+    "Removal of Oxford's Traffic Filter and Review LTN (ANPR) Access Filter Scheme (proposed by Cllr David Henwood, "
+    "seconded by Cllr Ian Yeatman)",
+    "Notices of Motion- Notice of Motion 1 - Farming (Agenda item 12)",
+    "Small Boat Disembarkation at Eastney, 6 September 2026",
+    "Cabinet 30 September 2026 - Minute No. 63 - Lease of premises - Southbourne Promenade",
+    "Petition - Save Park Farm Community Centre From Sale", "Exclusion of the Public", "Councillor Allowances Scheme",
+    "Vote of No Confidence in the Portfolio Holder for Economic Development",
+]
+
+
+@pytest.mark.parametrize(("item", "says"), [(t, False) for t in SAY_NOTHING] + [(t, True) for t in SAY_WHAT])
+def test_a_title_says_what_a_vote_was_about_unless_it_is_only_a_heading_a_name_or_a_meeting(item, says):
+    from councils.api.titles import says_what, well_named
+
+    assert says_what({"item": item}) is says
+    assert well_named({"item": item, "partial": False}) is says
+    assert well_named({"item": item, "partial": True}) is False
+
+
+def test_the_latest_named_votes_prefer_a_full_count_and_a_title_that_says_what_was_voted_on(settings):  # noqa: F811
+    """Decision 56: votes with a full count and a title that says what they were about are taken first, newest first
+    and two at most from a council; the others fill the list only where those are too few."""
+    from councils.api.plaintext import LATEST_WELL_NAMED, latest_votes_text
+
+    data = Data(settings)
+    other = other_councils(1)[0]
+    newest = council_votes(settings, other, date(2025, 3, 20), date(2025, 3, 20))   # no item title: says nothing
+    # Guildford's on "Waste and Recycling Strategy": the newest has names on one side only, and the minutes say
+    # nothing of the other
+    day = {0: date(2025, 3, 12), 1: date(2025, 3, 10), 2: date(2025, 3, 9)}
+    store.parquet.write(settings.parquet_dir, "votes", GUILDFORD, [
+        {"vote_id": f"{GUILDFORD}:2:20:{n}", "item_id": f"{GUILDFORD}:2:20", "meeting_id": f"{GUILDFORD}:2",
+         "gss": GUILDFORD, "date": day[n], "year": 2025, "question": "motion", "outcome": "carried", "member_id": m,
+         "name": name, "vote": side,
+         "excerpt": "The Mayor declared the motion carried." if n == 0 else "The motion was put to the vote."}
+        for n in range(3)
+        for m, name, side in (("7", "McShane", "for"), ("8", "Anderson", "for"), ("9", "Spooner", "against"))
+        if n or side == "for"])
+    votes = {v["vote_id"]: v for v in data.votes(GUILDFORD)}
+    assert votes[f"{GUILDFORD}:2:20:0"]["partial"] and not votes[f"{GUILDFORD}:2:20:1"]["partial"]
+    two = data.latest_votes(2)
+    assert [v["vote_id"] for v in two] == [f"{GUILDFORD}:2:20:1", f"{GUILDFORD}:2:20:2"]
+    assert LATEST_WELL_NAMED in latest_votes_text(two)
+    # too few of those: the others fill the list, newest first, under the same cap (Guildford has its two)
+    five = data.latest_votes(5)
+    assert [v["vote_id"] for v in five] == newest + [f"{GUILDFORD}:2:20:1", f"{GUILDFORD}:2:20:2"]
+    text = latest_votes_text(five)
+    assert LATEST_WELL_NAMED not in text
+    assert "The newest named votes in the record, at most two from any one council or strategic authority" in text
 
 
 @pytest.mark.parametrize("partial", [False, True])

@@ -25,7 +25,6 @@ from wts_core.dates import long_date
 
 from councils.api.app import CouncilsHooks, create_app
 from councils.api.plaintext import with_text
-from councils.sources import documents
 
 ROOT = Path(__file__).parents[1]
 SHOWN = ROOT / "web" / "src" / "__tests__" / "fixtures" / "shown-briefing.json"
@@ -204,31 +203,67 @@ def flat(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html)).strip()
 
 
+EXAMPLE = ROOT / "tests" / "fixtures" / "topics" / "climate-and-net-zero-Mh2cOviyLWk.json"
+
+
+def plain(text: str) -> str:
+    """Text with the site's curly quotation marks and apostrophes as straight ones, and its spaces as one."""
+    return re.sub(r"\s+", " ", text.replace("“", '"').replace("”", '"').replace("’", "'")).strip()
+
+
 def test_the_home_page_shows_the_checking_without_a_script():
     """The proof (family/BRIEFINGS.md, "The home page"): three steps, a sentence with a record quotation and its chip,
     beside the passage it came from with the same words highlighted, and a link to the methodology, in the page's
-    HTML. The quotation and the passage are a genuine council minute, the site's test copy of Glasgow City Council's
-    City Administration Committee of 25 January 2024, and the page says where they come from."""
+    HTML. The example is real (decision 56): a sentence of the topic briefing on climate and net zero prepared 29
+    November 2026, word for word as the briefing has it, its chip as the briefing shows it, and the passage it
+    quotes, word for word in the site's copy of the minutes and in Wokingham Borough Council's own (a fixed copy of
+    both, tests/fixtures/topics/); the page says where it is from, and the "page of minutes the site keeps for its
+    tests" is gone."""
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     proof = page[page.index('<section class="wts-proof'):]
     proof = proof[:proof.index("</section>")]
     steps = re.findall(r"<li>([^<]+)</li>", proof[:proof.index("</ol>")])
     assert steps == ["Searches only the official record", "AI writes only from what was found",
                      "Every citation and quotation is checked before you see it"]
-    minutes = re.sub(r"\s+", " ", documents.pdf_text((ROOT / "tests" / "fixtures" / "coins" /
-                                                       "glasgow_minutes_19226.pdf").read_bytes()))
-    marked = re.findall(r"<mark[^>]*>([^<]+)</mark>", proof)
-    assert marked == ["the principles and process for a review of collecting priorities"] and marked[0] in minutes
+    example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    segments, (source,) = example["answer"]["segments"], example["sources"]
+    assert example["id"] == "Mh2cOviyLWk" and example["at"].startswith("2026-11-29")
+    assert example["topic"]["title"] == "Climate and net zero"
+    minutes, councils_own = plain(source["text"]), plain(example["council_minutes"]["text"])
+    # the sentence: the briefing's own words, the quotation found word for word in its source 10
     said = flat(re.search(r'<p class="wts-proof__said">(.*?)</p>', proof, re.S)[1])
-    assert f"“{marked[0]}”" in said and "word for word" in said
-    assert "Source 1Glasgow City Council, City Administration Committee, 25 January 2024" in said
+    quote = re.search(r'<span class="wts-quote wts-quote--checked">(“[^<]+”)<', proof)[1]
+    sentence = said[:said.index("”") + 1]
+    whole = "".join(s["text"] for s in segments)
+    assert plain(sentence) in plain(whole)
+    quoted = next(s for s in segments if plain(quote) in plain(s["text"]))
+    assert quoted["status"] == "cited" and quoted["sources"] == [10] and not quoted["misquotes"]
+    words = plain(quote).strip('"')
+    assert words in minutes and words in councils_own
+    assert "✓ word for word" in said and "found word for word in the minutes of source 10" in said
+    # the chip as the briefing shows it: the council, the meeting as a chip names it, and the date in full
+    assert (source["council_name"], source["kind"], source["date"]) == \
+        ("Wokingham Borough Council", "council", "2026-09-17")
+    assert said.endswith("Source 10Wokingham Borough Council, full council, 17 September 2026")
+    # the slip: the same words highlighted, in a passage of the minutes as they are, with the people it names, the
+    # item, and the link to the council's own minutes
+    marked = re.findall(r"<mark[^>]*>([^<]+)</mark>", proof)
+    assert [plain(m) for m in marked] == [words]
     passage = flat(re.search(r'<p class="wts-passage"[^>]*>(.*?)</p>', proof, re.S)[1])
     for part in passage.strip("… ").split(" … "):
-        assert re.sub(r"\(\w+\) ", "", part.strip("… ")) in re.sub(r"\(\w+\) ", "", minutes), part
-    assert "Glasgow Life Museums Collections Development Policy 2024-29 approved." in minutes
-    assert "Bailie Christie, City Convener for Culture, Sport and International Relations" in minutes
-    assert "From the minutes of Glasgow City Council, City Administration Committee, 25 January 2024" in proof
-    assert "The quotation and the passage are real" in proof and 'href="/methodology#ai-briefings"' in proof
+        assert plain(part) in minutes and plain(part) in councils_own, part
+    slip = flat(re.search(r'<div class="wts-slip">(.*?)<p class="wts-passage"', proof, re.S)[1])
+    assert slip.startswith(f"{source['council_name']}{source['committee']}, 17 September 2026")
+    assert "; ".join(source["named"]) in slip
+    assert f"Item 40: {source['item_title']}" in slip and source["item_number"] == "40."
+    assert f'href="{source["url"]}"' in proof and source["url"] == "https://wokingham.moderngov.co.uk/mgAi.aspx?ID=51894"
+    # where it is from
+    assert ('<p class="wts-proof__from">From the <a href="/b/Mh2cOviyLWk">topic briefing on climate and net zero</a>,'
+            in proof) and "prepared 29 November 2026" in flat(proof)
+    assert re.findall(r'<p class="wts-proof__label">([^<]+)</p>', proof) == [
+        "How a briefing quotes the minutes", "In the minutes it cites"]
+    assert "keeps for its tests" not in page and "Glasgow" not in page
+    assert 'href="/methodology#ai-briefings"' in proof
     assert "<script" not in proof and 'class="wts-proof wts-cloth--councils' in proof
     # the kit's briefing parts are in kit.css, which the kit's head (in every page's head) links
     assert "/family/briefing.css" not in page and "<!--#include head-->" in page

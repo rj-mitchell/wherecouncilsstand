@@ -689,6 +689,8 @@ def councils_text(directory: dict[str, Any]) -> str:
 
 
 LATEST_VOTES_ROOT = '<div id="latest-votes"></div>'
+LATEST_WELL_NAMED = ("The newest named votes in the record whose minutes give every side’s count and whose title says "
+                     "what was voted on, at most two from any one council or strategic authority, newest first.")
 
 
 def latest_result(v: dict[str, Any]) -> str:
@@ -704,19 +706,24 @@ def latest_result(v: dict[str, Any]) -> str:
 
 
 def latest_votes_text(votes: list[dict[str, Any]]) -> str:
-    """The home page's latest named votes (decision 32), at most two from any one council (``LATEST_PER_COUNCIL``
-    in api/app.py): each vote's heading (as its own page has it) linking to its page, its council, its date in full,
-    and its result and counts."""
+    """The home page's latest named votes (decisions 32 and 56), at most two from any one council
+    (``LATEST_PER_COUNCIL`` in api/app.py), those with a full count and a title that says what they were about first
+    (``Data.latest_votes``): each vote's heading (as its own page has it) linking to its page, its council, its date
+    in full, and its result and counts."""
     if not votes:
         return ""
     items = "".join(
         f'<li><a href="{e(vote_path(v["vote_id"]))}">{e(v.get("heading") or v.get("item") or "Named vote")}</a>'
         f'<p class="meta">{e(v["council"])}, <time datetime="{e(v.get("date") or "")}">{e(long_date(v.get("date")))}'
         f'</time></p><p class="latest-result">{e(latest_result(v))}</p></li>' for v in votes)
+    # what the list is (decision 56): where every vote in it has a full count and a title that says what it was
+    # about, the sentence says so; a list filled from the others, where those are too few, says what it was before
+    which = (LATEST_WELL_NAMED if all(titles.well_named(v) for v in votes) else
+             "The newest named votes in the record, at most two from any one council or strategic authority, "
+             "newest first.")
     return ('<section class="latest-votes" aria-labelledby="latest-votes-heading">'
             '<h2 id="latest-votes-heading">Latest named votes</h2>'
-            "<p>The newest named votes in the record, at most two from any one council or strategic authority, "
-            "newest first. Each links to the vote’s own page, with how each councillor voted and their party on "
+            f"<p>{which} Each links to the vote’s own page, with how each councillor voted and their party on "
             f'the date.</p><ol class="latest-list">{items}</ol>'
             '<p><a href="/councils">Every council’s named votes, from the list of councils</a></p></section>')
 
