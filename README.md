@@ -8,8 +8,9 @@ balanced briefing in which every point cites the council's own record, or look u
 with each councillor's party on the date. It is a project of Where They Stand, which is applying to register as a
 charity in England and Wales ([wheretheystand.uk](https://wheretheystand.uk)).
 
-Live site: [wherecouncilsstand.com](https://wherecouncilsstand.com). It is a public alpha: still being built and
-tested, and it says so on every page. The main piece of work before the beta is a test set of checked votes
+Live site: [wherecouncilsstand.com](https://wherecouncilsstand.com). It is in beta: still being improved, and it says so
+on every page ([decision 56](docs/DECISIONS.md#56-beta-a-real-example-better-latest-votes-and-reuse-the-owner-5-december-2026)).
+The main piece of work now is a test set of checked votes
 ([decision 15](docs/DECISIONS.md#15-vote-accuracy-in-the-alpha)).
 
 Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local Government

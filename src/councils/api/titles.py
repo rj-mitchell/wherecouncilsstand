@@ -301,6 +301,80 @@ def item_name(v: dict[str, Any], keep: str = "") -> str:
     return sentence_case(item, keep)
 
 
+# Titles that say nothing (the owner, 5 December 2026; the rule is the implementer's, decision 56): an item's title
+# that is only the agenda's heading for a kind of business, a councillor's name, or a meeting's name and date, so that
+# a vote's heading made from it doesn't say what was voted on. Read on the title with its number, a trailing
+# "(Standing Order 17)" or "- 1", and who moved or submitted it taken off.
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+          r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DATE = (rf"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(?:\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTH},?\s+\d{{4}}|"
+         r"\d{1,2}[/.]\d{1,2}[/.]\d{2,4})")
+_BODY = (r"(?:[\w&'-]+\s+){0,6}?(?:council|cabinet|executive|committee|sub-committee|board|panel|forum|assembly|"
+         r"commission|meeting)")
+_SAYS_NOTHING = re.compile("|".join((
+    # the minutes of a meeting, held as one item (named as the meeting on the site: "Full council meeting")
+    rf"(?:the\s+)?minutes?(?:\s+of\s+(?:the\s+)?(?:previous\s+|last\s+)?meeting)?(?:\s+held)?(?:\s+on)?(?:\s+{_DATE})?",
+    r"minutes\s+standing\s+referred(?:\s+to\s+(?:the\s+)?council)?",
+    # motions, notices of motion, amendments: the heading every motion on the agenda sits under
+    r"(?:emergency\s+|urgent\s+|members'?\s+|councillors'?\s+|opposition\s+)?(?:notices?\s+of\s+)?"
+    r"(?:motions?|amendments?)(?:\s+no\.?)?(?:\s+\d+)?(?:\s+on\s+notice)?(?:\s+for\s+time\s+limited\s+debate)?"
+    r"(?:\s+deferred\s+from\s+the\s+previous\s+meeting)?",
+    r"to\s+consider\s+(?:the\s+following\s+|any\s+)?(?:notices?\s+of\s+)?motions?(?:\(s\))?"
+    r"(?:\s+(?:of\s+which|submitted|received|under|in\s+accordance)\b.*)?",
+    # questions, business, announcements, and what other bodies send on
+    r"(?:public\s+|members'?\s+|councillors'?\s+|written\s+|oral\s+)?questions?(?:\s+(?:by|from|to)\b.*)?",
+    r"(?:any\s+other\s+(?:urgent\s+)?|other\s+|urgent\s+|chair(?:man)?'?s\s+|(?:lord\s+)?mayor'?s\s+|exempt\s+)"
+    r"business(?:\s+to\s+be\s+dealt\s+with\b.*)?|business\s+bulletin",
+    r"(?:(?:chair(?:man)?|(?:lord\s+)?mayor|leader)'?s\s+)?(?:announcements|communications)"
+    r"(?:\s+and\s+apologies(?:\s+for\s+absence)?)?",
+    r"recommendations?|referrals?|reports?",
+    r"(?:recommendations?|referrals?|reports?|items?|minutes)\s+(?:of|from)\s+(?:the\s+)?"
+    r"(?:cabinet|executive|committees|council\s+committees|other\s+committees)"
+    r"(?:\s+and\s+(?:the\s+)?(?:council\s+)?committees)?",
+    r"report\s+of\s+the\s+(?:head\s+of\s+democratic\s+services|monitoring\s+officer|chief\s+executive|leader)",
+    # a meeting's name and date: "Planning Policy Committee - 3 September 2026", "Council - Thursday, 16 July 2026"
+    rf"(?:minutes\s+of\s+)?(?:the\s+)?{_BODY}(?:\s*[-–—,:]\s*|\s+)(?:held\s+)?(?:on\s+)?{_DATE}",
+)), re.I)
+# who moved or submitted it, at the very end and nothing after the names: taken off before the test above ("by
+# Councillor Boulton", "SUBMITTED BY COUNCILLORS ROB EVANS AND NYSIA EVANS"; not "by Cllr I Spratt - Local Government
+# Reorganisation", whose subject comes after)
+_NAME_WORD = r"[A-Z][\w'.-]*"
+_NAMES = rf"{_NAME_WORD}(?:(?:\s*,\s*|\s+(?:(?i:and)\s+|&\s+)?){_NAME_WORD})*"
+_MOVER = re.compile(r"\s*(?i:\b(?:(?:submitted|proposed|moved|tabled|standing)\s+)?(?:by|from|in\s+the\s+name\s+of)\s+"
+                    r"(?:the\s+)?(?:councillors?|cllrs?\.?|mayor|leader)?\s*)"
+                    rf"{_NAMES}$")
+# a councillor alone, or "Councillor Kerr to move": a name and no subject
+_CLLR_ONLY = re.compile(rf"(?i:councillor|cllr\.?)(?:\s+{_NAME_WORD}){{1,4}}(?:\s+(?i:to\s+move))?")
+_NOT_A_NAME = {"allowance", "allowances", "conduct", "code", "scheme", "review", "remuneration", "development",
+               "champion", "champions", "training", "grant", "grants", "call", "calls", "question", "questions",
+               "vacancy", "vacancies", "appointment", "appointments", "resignation", "enquiries", "motion", "motions",
+               "support", "pay", "panel", "complaints", "standards", "induction", "attendance", "role", "roles"}
+
+
+def says_what(v: dict[str, Any]) -> bool:
+    """Whether a vote's heading says what the vote was about: False where its item's title is only the minutes of a
+    meeting, an agenda heading for any business of a kind ("Motions", "Notices of Motion", "Notice of Motion - 1",
+    "Questions by Councillors", "Urgent Business"), a councillor's name ("Cllr Stuart Graham", "Councillor Kerr to
+    move:"), or a meeting's name and date ("Planning Policy Committee - 3 September 2026"), once its number and who
+    moved it ("Notice of Motion by Councillor Boulton") are taken off. A title with a subject is kept, whoever moved
+    it ("Motion: Keeping the Taps Running", "Liverpool Foundation Homes by Councillor Carl Cashman")."""
+    t = " ".join((v.get("item") or "").replace("’", "'").split())
+    t = re.sub(r"^(?:item\s+)?\*?\s*\d+[a-z]?[.):]?\s+|^\*\s*", "", t, flags=re.I)
+    t = _MOVER.sub("", t)
+    for _ in range(2):
+        t = re.sub(r"\s*\([^()]*\)\s*$|\s*[-–—]\s*\d{1,3}$|[\s.:;,–—-]+$", "", t)
+    if not t or _SAYS_NOTHING.fullmatch(t):
+        return False
+    only_a_name = _CLLR_ONLY.fullmatch(t) and not {w.lower().strip(".") for w in t.split()[1:]} & _NOT_A_NAME
+    return not only_a_name
+
+
+def well_named(v: dict[str, Any]) -> bool:
+    """A vote the home page's latest named votes prefer (decision 56): both sides read from the minutes (not
+    ``partial``), and a title that says what it was about (``says_what``)."""
+    return not v.get("partial") and says_what(v)
+
+
 def is_budget(v: dict[str, Any]) -> bool:
     """A vote on a budget, council tax or a precept, by its item's title."""
     return bool(BUDGET.search(v.get("item") or ""))

@@ -128,7 +128,7 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     partials = FAMILY.parents[1] / "partials"
     header = (partials / "header.html").read_text(encoding="utf-8")
     assert '<header class="masthead wts-masthead">' in header and 'class="wts-wrap wts-masthead__inner"' in header
-    assert 'class="phase-banner wts-phase"' in header and '<strong class="wts-phase__tag">Alpha</strong>' in header
+    assert 'class="phase-banner wts-phase"' in header and '<strong class="wts-phase__tag">Beta</strong>' in header
     nav = re.search(r'<nav class="site-nav wts-nav" aria-label="Main">(.*?)</nav>', header, re.S).group(1)
     assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', nav) == [
         ("/", "Ask"), ("/topics", "Topics"), ("/councils", "Councils"), ("/about", "About")]

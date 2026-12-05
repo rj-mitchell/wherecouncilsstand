@@ -1,0 +1,585 @@
+{
+ "about": "A fixed copy of the topic briefing on climate and net zero, Mh2cOviyLWk, prepared 29 November 2026, as https://wherecouncilsstand.com/api/briefings/Mh2cOviyLWk served it on 5 December 2026: the briefing's question and topic, its answer as shown, and the source the home page's example quotes (source 10). council_minutes is the same item's minutes as Wokingham Borough Council's own Modern.gov web service served them on 5 December 2026 (GetMeeting, meeting 5591, agenda item 51894), tags removed. The home page's example (web/index.html) is checked against both by tests/test_checked_briefings.py.",
+ "id": "Mh2cOviyLWk",
+ "at": "2026-11-29T21:44:55+00:00",
+ "question": "What have councils discussed and decided about climate change and net zero over the past twelve months?",
+ "topic": {
+  "slug": "climate-and-net-zero",
+  "title": "Climate and net zero",
+  "path": "/topics/climate-and-net-zero"
+ },
+ "answer": {
+  "segments": [
+   {
+    "text": "**In brief**\n\n- At Sunderland (Reform UK control) on 24 June 2026, Councillor Blackett (Reform UK) moved a motion that included a resolution ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\"To rescind the Council's previous Climate Emergency declaration.\"",
+    "sources": [
+     13
+    ],
+    "cited": [
+     {
+      "source": 13,
+      "cited_text": "To rescind the Council’s previous Climate Emergency declaration."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- At North Northamptonshire (Reform UK control) on 24 September 2026, a motion proposed by Councillor Leon Gibbs (Reform UK) set out to ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\"Rescind the Climate and Environment Emergency Declaration\"",
+    "sources": [
+     14
+    ],
+    "cited": [
+     {
+      "source": 14,
+      "cited_text": "1. Rescind the Climate and"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": ", and the minutes record a named vote on it as carried.\n- Several councils under other forms of control reviewed or adopted climate plans, as when South Kesteven's Cabinet on 10 March 2026 ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "approved \"the adoption of the Climate Action Plan for South Kesteven.\"",
+    "sources": [
+     3
+    ],
+    "cited": [
+     {
+      "source": 3,
+      "cited_text": "Approves the adoption of the Climate Action Plan for SouthKesteven."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n\n**Councils under Reform UK control**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Sunderland, North Northamptonshire and Derbyshire all debated climate policy in full council, from opposite directions. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "At Sunderland on 24 June 2026 the motion argued that ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "a Climate Emergency declaration \"can create a policy direction that is disproportionate, financially burdensome, and insufficiently balanced\"",
+    "sources": [
+     13
+    ],
+    "cited": [
+     {
+      "source": 13,
+      "cited_text": "However, Council further notes that the framing of local environmental policy througha Climate Emergency declaration can create a policy direction that isdisproportionate, financially burdensome, and insufficiently balanced against the"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": " against wider responsibilities.\n- North Northamptonshire: the motion stated that ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "protecting the natural environment, reducing unnecessary energy consumption and responsible use of public resources \"do not depend upon maintaining a declaration of emergency.\"",
+    "sources": [
+     14
+    ],
+    "cited": [
+     {
+      "source": 14,
+      "cited_text": "Protecting and enhancing ournatural environment, reducing unnecessary energy consumption andmaking responsible use of public resources do not depend uponmaintaining a declaration of emergency."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- Derbyshire, 7 October 2026: the minutes record Councillor R Hatchett (Green; not the party in control) proposing a motion noting that the new Environmental Sustainability Strategy's ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Action Plan \"does not contain a specific commitment to measure the council's overall carbon footprint\"",
+    "sources": [
+     6
+    ],
+    "cited": [
+     {
+      "source": 6,
+      "cited_text": "is supported by an Action Plan which does not contain a specificcommitment to measure the council’s overall carbon footprintand nor does it set quantified carbon reduction targets for itsoperational activities."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": " or set quantified reduction targets.\n\n**Councils under Labour control**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Rotherham, Knowsley and Bolsover considered plans and reports at cabinet or executive level. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "On 13 April 2026 Rotherham's Cabinet considered ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "progress on the 2025/26 Climate Emergency Action Plan and proposed an action plan for 2026/27.",
+    "sources": [
+     2
+    ],
+    "cited": [
+     {
+      "source": 2,
+      "cited_text": "outlined the progress of the 2025/26 Climate Emergency Action Planto the end of December 2025 and proposed an action plan for the"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- Knowsley, 21 January 2026: the Cabinet considered the ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Net Zero Delivery Plan 2026-2030.",
+    "sources": [
+     5
+    ],
+    "cited": [
+     {
+      "source": 5,
+      "cited_text": "The Cabinet considered the report of the Executive Director(Communities and Neighbourhoods) which outlinedthe proposedactions"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- Bolsover, 27 July 2026: the minutes record ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "work on a Climate Resilience Plan rather than a simple \"refresh\" of the Carbon Reduction Plan.",
+    "sources": [
+     9
+    ],
+    "cited": [
+     {
+      "source": 9,
+      "cited_text": "Rather than a simple ‘refresh’ of the Carbon Reduction Plan, since early 2026, a Climate"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n\n**Councils under Liberal Democrat control**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Wokingham and Bath and North East Somerset considered updated strategies. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "At Wokingham on 17 September 2026, the minutes record Councillor Timlin (Liberal Democrats) stating that ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "the Climate Emergency Action Plan's 2030 carbon neutrality target \"would not be met, even with full delivery of every action in the Plan.\"",
+    "sources": [
+     10
+    ],
+    "cited": [
+     {
+      "source": 10,
+      "cited_text": "highlight that the current goal of the Climate Emergency ActionPlan, a 2030 target of carbon neutrality, would not be met, even"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- Bath and North East Somerset, 12 November 2026: the Cabinet considered an updated strategy that ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "brings together work on the climate and ecological emergencies in a single framework.",
+    "sources": [
+     7
+    ],
+    "cited": [
+     {
+      "source": 7,
+      "cited_text": "The updated Climate and Nature Strategy brings together theCouncil's work on the climate emergency and ecological emergency"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n\n**Councils under Conservative control**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Dartford and Braintree received progress reports. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Dartford's Cabinet on 29 October 2026 considered an update on the Council's ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "target of reaching Net Zero by 2030.",
+    "sources": [
+     8
+    ],
+    "cited": [
+     {
+      "source": 8,
+      "cited_text": "the Council aims to deliver its own target of reaching Net Zero by2030. Delivery of the action plan was monitored by the Leadership"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- Braintree, 28 September 2026: the Cabinet was told the Council had ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "completed 104 actions, with 44 still active.",
+    "sources": [
+     16
+    ],
+    "cited": [
+     {
+      "source": 16,
+      "cited_text": "Climate Change Strategy in 2021, the Council had delivered significant progress,including completing 104 actions, with 44 actions still active in the 2026/28 Climate"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n\n**Councils under no overall control**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "Herefordshire and South Kesteven approved or discussed plans. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "At Herefordshire on 21 May 2026 the minutes record that the fourth Carbon Management Plan ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "sets out the pathway to the 2030 target and \"for the first time, incorporates carbon offsetting.\"",
+    "sources": [
+     4
+    ],
+    "cited": [
+     {
+      "source": 4,
+      "cited_text": "2050 to 2030. The fourth Carbon Management Plan(2026/27–2030/31) sets out the pathway to achieving thistarget and, for the first time, incorporates carbon offsetting."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- West Devon, 22 September 2026: Councillor Dexter (Liberal Democrats) proposed, and Councillor Bridgewater (Independent) seconded, a ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\"Climate Emergency\"",
+    "sources": [
+     1
+    ],
+    "cited": [
+     {
+      "source": 1,
+      "cited_text": "Dexter and seconded by Cllr Bridgewater“Climate Emergency"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": " motion.\n\n**Strategic authorities (mayor: Labour)**\n\nAt Liverpool City Region Combined Authority on 17 April 2026 the board considered the mid-term review of the climate plan, which ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "reflected accelerated net zero targets for 2035.",
+    "sources": [
+     20
+    ],
+    "cited": [
+     {
+      "source": 20,
+      "cited_text": "the Local Transport Plan and it also reflected the accelerated netzero targets for 2035, positioning climate action as both an"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n- York and North Yorkshire Combined Authority's Overview and Scrutiny Committee, 17 March 2026, was told that ",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "despite the renaming to a \"Strategy for a Sustainable Future\", the ambition for carbon negative remains.",
+    "sources": [
+     24
+    ],
+    "cited": [
+     {
+      "source": 24,
+      "cited_text": "to Carbon Negative’ to a ‘Strategy for a SustainableFuture’, the ambition for carbon negative remains and"
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\n\n**How councillors voted**\n\n",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "At North Northamptonshire on 24 September 2026 a named vote on the rescission motion was carried. ",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "For: 37, including 36 Reform UK councillors and Joe Garner (Independent); abstained: 4, Jim Hakewill (Independent) and Helen Harrison, David Howes and Jon Humberstone (Conservative); against: 16, including Labour, Green, Conservative and Independent councillors.",
+    "sources": [
+     14
+    ],
+    "cited": [
+     {
+      "source": 14,
+      "cited_text": "Named vote recorded in these minutes, carried. For (37): Gavin Beales (Reform UK), Brian Benneyworth (Reform UK), Jennie Bone (Reform UK), Paul Brooke (Reform UK), Helen Campbell (Reform UK), Jonathan Carvetta (Reform UK), Graham Cheatley (Reform UK), Steve Clark (Reform UK), Keith Clarke (Reform UK), Trevor Conway (Reform UK), Matt Davies (Reform UK), David Donnelly (Reform UK), Gordon Dunsmuir (Reform UK), Lee Duffy (Reform UK), Joe Garner (Independent), Leon Gibbs (Reform UK), Jack Goncalvez, Martin Griffiths (Reform UK), Mark Haddon (Reform UK), Ash Hall (Reform UK), Ken Harrington (Reform UK), Chris Kellett (Reform UK), Frank Kilgallon (Reform UK), John Lumsden, Julie Lumsden (Reform UK), Brendan Lovell-Moore (Reform UK), Eddie McDonald (Reform UK), Denis McLean (Reform UK), Chris McGiffen (Reform UK), Chris Munday (Reform UK), Jan O'Hara (Reform UK), Barry O'Brien (Reform UK), Vlaho Radin (Reform UK), Darren Rance (Reform UK), Greg Wilcox (Reform UK), Vinnie Whitrow (Reform UK), Elizabeth Wright (Reform UK). Abstained (4): Jim Hakewill (Independent), Helen Harrison (Conservative), David Howes (Conservative), Jon Humberstone (Conservative). Against (16): David Baker (Labour), Jon-Paul Carr (Conservative), Dez Dell (Green), Kelly Duddridge (Labour), Emily Fedorowycz (Green), Steve Geary (Green), Helen Howell (Conservative), Ben Jameson (Green), Vicki Jessop (Conservative), Bill McElhinney (Independent), Mark Pengelly (Labour), Tom Partridge-Underwood (Conservative), Liane Robinson (Green), Polly Shackleton (Green), James Towns (Green), Ben Williams (Green)."
+     }
+    ],
+    "status": "cited",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": " Sunderland's minutes record several named votes, but the passage does not label which vote relates to which item.\n",
+    "sources": [],
+    "cited": [],
+    "status": "unsupported",
+    "loaded": [],
+    "misquotes": []
+   },
+   {
+    "text": "\nAbout the evidence: the results cover only a sample of councils and meetings between 2026 and November 2026, with some passages cut short. Gwynedd, Mid Suffolk, Uttlesford, Portsmouth, Hillingdon and Southwark also appear in the results but are not covered here.",
+    "sources": [],
+    "cited": [],
+    "status": "connective",
+    "loaded": [],
+    "misquotes": []
+   }
+  ],
+  "markdown": "**In brief**\n\n- At Sunderland (Reform UK control) on 24 June 2026, Councillor Blackett (Reform UK) moved a motion that included a resolution \"To rescind the Council's previous Climate Emergency declaration.\" [Source 13]\n- At North Northamptonshire (Reform UK control) on 24 September 2026, a motion proposed by Councillor Leon Gibbs (Reform UK) set out to \"Rescind the Climate and Environment Emergency Declaration\" [Source 14], and the minutes record a named vote on it as carried.\n- Several councils under other forms of control reviewed or adopted climate plans, as when South Kesteven's Cabinet on 10 March 2026 approved \"the adoption of the Climate Action Plan for South Kesteven.\" [Source 3]\n\n**Councils under Reform UK control**\n\nSunderland, North Northamptonshire and Derbyshire all debated climate policy in full council, from opposite directions. At Sunderland on 24 June 2026 the motion argued that a Climate Emergency declaration \"can create a policy direction that is disproportionate, financially burdensome, and insufficiently balanced\" [Source 13] against wider responsibilities.\n- North Northamptonshire: the motion stated that protecting the natural environment, reducing unnecessary energy consumption and responsible use of public resources \"do not depend upon maintaining a declaration of emergency.\" [Source 14]\n- Derbyshire, 7 October 2026: the minutes record Councillor R Hatchett (Green; not the party in control) proposing a motion noting that the new Environmental Sustainability Strategy's Action Plan \"does not contain a specific commitment to measure the council's overall carbon footprint\" [Source 6] or set quantified reduction targets.\n\n**Councils under Labour control**\n\nRotherham, Knowsley and Bolsover considered plans and reports at cabinet or executive level. On 13 April 2026 Rotherham's Cabinet considered progress on the 2025/26 Climate Emergency Action Plan and proposed an action plan for 2026/27. [Source 2]\n- Knowsley, 21 January 2026: the Cabinet considered the Net Zero Delivery Plan 2026-2030. [Source 5]\n- Bolsover, 27 July 2026: the minutes record work on a Climate Resilience Plan rather than a simple \"refresh\" of the Carbon Reduction Plan. [Source 9]\n\n**Councils under Liberal Democrat control**\n\nWokingham and Bath and North East Somerset considered updated strategies. At Wokingham on 17 September 2026, the minutes record Councillor Timlin (Liberal Democrats) stating that the Climate Emergency Action Plan's 2030 carbon neutrality target \"would not be met, even with full delivery of every action in the Plan.\" [Source 10]\n- Bath and North East Somerset, 12 November 2026: the Cabinet considered an updated strategy that brings together work on the climate and ecological emergencies in a single framework. [Source 7]\n\n**Councils under Conservative control**\n\nDartford and Braintree received progress reports. Dartford's Cabinet on 29 October 2026 considered an update on the Council's target of reaching Net Zero by 2030. [Source 8]\n- Braintree, 28 September 2026: the Cabinet was told the Council had completed 104 actions, with 44 still active. [Source 16]\n\n**Councils under no overall control**\n\nHerefordshire and South Kesteven approved or discussed plans. At Herefordshire on 21 May 2026 the minutes record that the fourth Carbon Management Plan sets out the pathway to the 2030 target and \"for the first time, incorporates carbon offsetting.\" [Source 4]\n- West Devon, 22 September 2026: Councillor Dexter (Liberal Democrats) proposed, and Councillor Bridgewater (Independent) seconded, a \"Climate Emergency\" [Source 1] motion.\n\n**Strategic authorities (mayor: Labour)**\n\nAt Liverpool City Region Combined Authority on 17 April 2026 the board considered the mid-term review of the climate plan, which reflected accelerated net zero targets for 2035. [Source 20]\n- York and North Yorkshire Combined Authority's Overview and Scrutiny Committee, 17 March 2026, was told that despite the renaming to a \"Strategy for a Sustainable Future\", the ambition for carbon negative remains. [Source 24]\n\n**How councillors voted**\n\nAt North Northamptonshire on 24 September 2026 a named vote on the rescission motion was carried. For: 37, including 36 Reform UK councillors and Joe Garner (Independent); abstained: 4, Jim Hakewill (Independent) and Helen Harrison, David Howes and Jon Humberstone (Conservative); against: 16, including Labour, Green, Conservative and Independent councillors. [Source 14] Sunderland's minutes record several named votes, but the passage does not label which vote relates to which item.\n\nAbout the evidence: the results cover only a sample of councils and meetings between 2026 and November 2026, with some passages cut short. Gwynedd, Mid Suffolk, Uttlesford, Portsmouth, Hillingdon and Southwark also appear in the results but are not covered here.",
+  "no_records": false,
+  "citations_total": 18,
+  "citations_invalid": 0,
+  "grounded_ratio": 0.732,
+  "unsupported_segments": 7,
+  "loaded_words": 0,
+  "quotes_total": 9,
+  "quotes_unverified": 0,
+  "rules": 2
+ },
+ "sources": [
+  {
+   "n": 10,
+   "kind": "council",
+   "title": "Minutes of Wokingham Borough Council, Council (full council), 17 September 2026 — item 40. Wokingham Borough Council - Climate Emergency Action Plan (CEAP) Seventh Progress Report - September 2026 — party in overall control of the council on the date: Liberal Democrats — councillors named in this passage: Councillor Lou Timlin (Liberal Democrats); Councillor Catherine Glover (Liberal Democrats); Councillor Moses Iyengunmwena (Conservative; not the party in control)",
+   "url": "https://wokingham.moderngov.co.uk/mgAi.aspx?ID=51894",
+   "record_id": "E06000041:5591:51894",
+   "date": "2026-09-17",
+   "gss": "E06000041",
+   "council_name": "Wokingham Borough Council",
+   "committee": "Council",
+   "item_title": "Wokingham Borough Council - Climate Emergency Action Plan (CEAP) Seventh Progress Report - September 2026",
+   "item_number": "40.",
+   "control": "LD",
+   "parties": [
+    "CON",
+    "LD"
+   ],
+   "heading": "Wokingham Borough Council, Council, 17 September 2026 — 40. Wokingham Borough Council - Climate Emergency Action Plan (CEAP) Seventh Progress Report - September 2026",
+   "ranking": {
+    "score": 0.6434,
+    "relevance": 0.6512,
+    "keyword": 42.1235,
+    "semantic": 0.6888,
+    "recency": 0.9881
+   },
+   "group": "Councils controlled by the Liberal Democrats",
+   "text": "Council considered the\nWokingham Borough Council - Climate Emergency Action Plan (CEAP)\nSeventh Progress Report September 2026.\nIt was proposed by Councillor\nLou Timlin and seconded by Councillor Catherine Glover that the\nrecommendations be agreed.\nCouncillor Timlin stated that\nthe revised Strategy recognised that climate change was not going\naway and included mitigation, resilience and nature as one\nconnected Plan. Resilience in\nparticular was an area where the Council had real immediate local\nagency. Climate resilience actions\nwould be embedded across all nine priority areas of the Action\nPlan.\nCouncillor Timlin went on to\nhighlight that the current goal of the Climate Emergency Action\nPlan, a 2030 target of carbon neutrality, would not be met, even\nwith full delivery of every action in the Plan. Climate action was not a statutory duty for\ncouncils and funding was constrained nationally. In addition, approximately two-thirds of the\nBorough's emissions sat in areas outside direct Council control,\nsuch as private homes, private vehicles and the national grid\nmix. Nevertheless, the annual update\nshowed clear progress in the reduction of emissions. Finally, Councillor Timlin indicated that the\nCouncil had been ranked the most improved single tier council in\nthe country in the 2025 Climate Action Scorecards, with its score\nrising 18% from 33 to 51% compared to a six point national average\nrise.\nCouncillor Moses Iyengunmwena\nexpressed concern around the Action Plan. He emphasised the need for effective scrutiny\nwhich depended on transparency, consistency, and accountability,",
+   "named": [
+    "Councillor Lou Timlin (Liberal Democrats)",
+    "Councillor Catherine Glover (Liberal Democrats)",
+    "Councillor Moses Iyengunmwena (Conservative; not the party in control)"
+   ],
+   "votes": []
+  }
+ ],
+ "council_minutes": {
+  "url": "https://wokingham.moderngov.co.uk/mgWebService.asmx/GetMeeting?lMeetingId=5591",
+  "item": "51894",
+  "fetched": "2026-12-05",
+  "text": "Council considered the Wokingham Borough Council - Climate Emergency Action Plan (CEAP) Seventh Progress Report September 2026. It was proposed by Councillor Lou Timlin and seconded by Councillor Catherine Glover that the recommendations be agreed. Councillor Timlin stated that the revised Strategy recognised that climate change was not going away and included mitigation, resilience and nature as one connected Plan. Resilience in particular was an area where the Council had real immediate local agency. Climate resilience actions would be embedded across all nine priority areas of the Action Plan. Councillor Timlin went on to highlight that the current goal of the Climate Emergency Action Plan, a 2030 target of carbon neutrality, would not be met, even with full delivery of every action in the Plan. Climate action was not a statutory duty for councils and funding was constrained nationally. In addition, approximately two-thirds of the Borough's emissions sat in areas outside direct Council control, such as private homes, private vehicles and the national grid mix. Nevertheless, the annual update showed clear progress in the reduction of emissions. Finally, Councillor Timlin indicated that the Council had been ranked the most improved single tier council in the country in the 2025 Climate Action Scorecards, with its score rising 18% from 33 to 51% compared to a six point national average rise. Councillor Moses Iyengunmwena expressed concern around the Action Plan. He emphasised the need for effective scrutiny which depended on transparency, consistency, and accountability, which he believed had not been provided. As a member of the Climate Emergency Overview and Scrutiny Committee he had requested simple graphical presentations showing year-on-year performance against the original targets, which had not been provided. Councillor Iyengunmwena highlighted challenges around delivery with some key projects experiencing delays. He commented that transport emissions, the largest source of emissions in the Borough, had not been adequately addressed. Councillor Martin Alder commented that the Action Plan was robust and deliverable. Whilst Net Zero was unlikely to be achieved by 2030, good progress would be made. He commented that electrical vehicle uptake was up 50% year on year and that improvements were being made around energy efficiency housing. Councillor Imogen Shepherd-Dubey announced that the Council had signed a contract with Equans who would be building the Barkham Solar Farm and highlighted some of the benefits that the solar farm would bring. Councillor Caroline Smith emphasised that the Action Plan had been considered by the Climate Emergency Overview and Scrutiny Committee and progress reports presented to Council. Councillor Catherine Glover indicated that the Strategy was now a Climate and Nature Strategy, recognising the ecological emergency declared by the Council in 2024. She highlighted a few areas of success. The Council had cut its own emissions by almost 22% in a single year. With regards to waste, the Council’s target was no more than 3% of waste at landfill, and the Council was at 0.85%. Councillor Glover indicated that bus journeys in the Borough had risen by 5.7% in the previous year against the national figure of 1.2%. With regards to nature, 60,000 trees had been planted across 33 hectares, Tree City of the World status had been achieved, and a biodiversity net gain policy set at 20%, double the national minimum. Councillor Glover stated that there were red ratings within the Plan such as freight, housing retrofit and carbon sequestration. Most of the Borough’s emissions come from privately owned homes and privately owned cars. Whilst the Council could not compel others it could enable, convene and lead. Councillor Timlin added that the Council had been and continued to be transparent about progress to the overall target. It was vital that ambitious targets continued to be set across all of the nine priority areas. RESOLVED: That Council approves the draft Climate and Nature Strategy and Climate Emergency Action Plan (CEAP) Seventh Progress Report including: 1) The broadened scope of the strategy to encompass climate resilience and nature recovery. 2) Changes to the action plan, including format changes, RAG updates, actions, data and progress updates. 3) Noting that the CEAP remains an iterative document."
+ }
+}

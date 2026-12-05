@@ -1126,3 +1126,76 @@ kit's three stylesheets into one, `/family/kit.css`, which the kit's head links,
 no longer link `briefing.css` themselves and every page waits for one small file, not three; and it gives each font
 stand-ins sized to it, so a page keeps its lines when the fonts arrive instead of rewrapping and moving. `kit.css` is
 kept for a year when asked for with the kit's hash, as the other stylesheets were (54). CI's kit job names 2.7.0.
+
+## 56. Beta, a real example, better latest votes, and reuse (the owner, 5 December 2026)
+
+Four changes the owner asked for on 5 December 2026. The words and choices marked as the implementer's are not the
+owner's.
+
+- **Beta (the owner, 5 December 2026).** Every Where They Stand site goes to beta with the same banner. The phase
+  banner is now "Beta", then "This site is still being improved.", then the link "Report a problem" to the report
+  form (`/corrections#report`), with no full stop after it, exactly as Where MPs Stand has it. This replaces the
+  banner's words in decision 45. Every mention of the alpha goes with it: the methodology page no longer says the
+  error rate of named votes "is accepted while the site is in alpha" or that checked votes come "before the beta",
+  but that the next step is a fixed set of checked votes; the README and `DESIGN.md` say beta. Decision 15's figures
+  stand, and so does its test set of checked votes, which has **not** yet been built: the site goes to beta before it,
+  by the owner's choice, and `PILOT.md` keeps it as an open item. Decision 15's heading is left as it is, since links
+  point to it. `tests/test_pages.py` and `tests/test_family.py` check the banner.
+- **A real, recent example on the home page (the owner, 5 December 2026).** The checking panel's example (decision 34,
+  "The home page") was a 2024 Glasgow minute from the site's test record, with the note that it came "from a page of
+  minutes the site keeps for its tests". It is now a sentence of a live topic briefing, word for word, beside the
+  passage it quotes: the topic briefing on climate and net zero, prepared 29 November 2026 (its address,
+  `/b/Mh2cOviyLWk`), source 10, Wokingham Borough Council, full council, 17 September 2026, item 40, "Wokingham Borough
+  Council - Climate Emergency Action Plan (CEAP) Seventh Progress Report - September 2026": "At Wokingham on 17
+  September 2026, the minutes record Councillor Timlin (Liberal Democrats) stating that the Climate Emergency Action
+  Plan's 2030 carbon neutrality target 'would not be met, even with full delivery of every action in the Plan.'". The
+  card says "From the topic briefing on climate and net zero, prepared 29 November 2026", linking to the briefing's
+  own address (the topic's page moves on every week), as Where MPs Stand's home page does; the slip is headed "In the
+  minutes it cites" and links to the minutes on Wokingham's site. The note about the test record goes. The choice of
+  this example is the implementer's: no autumn 2026 quotation was in the topic briefings on council tax and budgets,
+  special educational needs or bins, and this one is short, plain and checkable. A fixed copy of the briefing as the
+  site served it, with the passage as Wokingham's own Modern.gov web service gives the minutes, is
+  `tests/fixtures/topics/climate-and-net-zero-Mh2cOviyLWk.json`; `tests/test_checked_briefings.py` checks the card's
+  sentence, quotation, chip, passage, item and link against both. The briefing's straight quotation marks and
+  apostrophe are shown as the site's curly ones. The Glasgow minutes stay in `tests/fixtures/coins/` for the tests
+  of the CoINS reader and of reading PDFs.
+- **Better entries in "Latest named votes" (the owner approved the plan on 5 December 2026; the rule is the
+  implementer's).** The home page's list (decision 32) now takes, newest first and at most two from a council as
+  before, only votes with a full count (every side read from the minutes: not "Only one side could be read") and a
+  title that says what was voted on, while there are enough of them to fill its 20 places; the others fill the list
+  only where those are too few. Every vote is still on its council's page and its own page. The rule for a title
+  that says nothing (`titles.says_what`, with `titles.well_named` for both tests): an item's title, once its number,
+  a trailing "(Standing Order 17)" or "- 1" and who moved or submitted it ("by Councillor Boulton") are taken off,
+  that is only the minutes of a meeting (shown as "Full council meeting", "Policy committee meeting"), an agenda
+  heading for business of a kind ("Motions", "Notices of Motion", "Motions for Time Limited Debate", "Questions by
+  Councillors", "Urgent Business", "Recommendations of Cabinet and Council Committees"), a councillor's name alone
+  ("Cllr Stuart Graham", "Councillor Kerr to move:"), or a meeting's name and date ("Planning Policy Committee - 3
+  September 2026", "Council - Thursday, 16 July 2026"). A title with a subject is kept, whoever moved it ("Motion:
+  Keeping the Taps Running", "Motion submitted by Cllr I Spratt - Local Government Reorganisation"). Against the live
+  record's named votes of June to November 2026, it drops 135 of 461, all of them headings, names or meetings, and
+  keeps the rest; the list of 5 December 2026 loses "Vote 1 of 2 on this item: Policy committee meeting", "Motion:
+  Motions", "Amendment: Motions", "Planning Policy Committee - 3 September 2026", the Bury votes on "Notices of
+  motion" (one of them read on one side only), "Amendment: Notice of motion submitted by councillors rob evans and
+  nysia evans", "Motion by Cllr Hannah Galley: Notices of Motion", Gloucestershire's two on "Motions" and Warwick's
+  "Full council meeting", and gains votes such as Sheffield's on the memberships of council bodies, Canterbury's on
+  car park charges and Charnwood's motion of no confidence. The sentence under the heading says what the list is:
+  "The newest named votes in the record whose minutes give every side's count and whose title says what was voted
+  on, at most two from any one council or strategic authority, newest first.", and decision 32's sentence where the
+  list had to be filled from the others. These words are the implementer's. `Data.latest_votes` in `api/data.py`,
+  `latest_votes_text` in `api/plaintext.py`; `tests/test_sisters.py`.
+- **Make it obvious that people can use and quote it (the owner: "make it obvious that people can use and quote
+  this, that's the point of the site").** The footer's licence sentence now opens "Quote it, share it, use it: just
+  say where it came from.", before "The code is under …". The Press page says, straight after its heading: "Use it.
+  Quote it, cite it, screenshot it and share it, in print, on air or online, commercial or not. That's what it's for.
+  Just say where it came from: credit Where Councils Stand and link to the page." Where the site talked about reuse,
+  it now leads with the permission (the implementer's wording): the Terms' short version ("quote it, share it and use
+  it freely, check the sources, and say where it came from"), their section on reuse, which begins "You may quote,
+  copy, share and adapt …" and then names the licence, the Terms' and Press page's descriptions, the Press page's
+  advice on citing ("Quote and cite anything on the site.", then the advice to cite the minutes too), and the About
+  page's link to the Terms. This is true under the site's licences: its own text, briefings included, and its data
+  are CC BY 4.0, which allows any use, in any medium, commercial or not, with credit. Two things are as they were and
+  still said beside it: quotations of the minutes remain each council's copyright (decision 10; quoting them, as a
+  screenshot of a briefing does, rests on the quotation and news-reporting exceptions, not on the site's licence),
+  and the name and marks are not covered by the licence, though they may be used to refer to the site. The Terms
+  still ask, as CC BY does, that a changed version says so. `tests/test_pages.py`
+  (`test_the_site_says_plainly_that_people_can_use_and_quote_it`).
