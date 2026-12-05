@@ -11,6 +11,7 @@ An index of Where Councils Stand's documents, with what each is for and who it i
 | [`DEPLOY.md`](DEPLOY.md) | Installing the site on the charity's shared server, deploying new code, and setting up backups | The maintainer |
 | [`OPERATIONS.md`](OPERATIONS.md) | Running the site: the nightly update, spending limits, reports and statements, hiding pages, statistics, deletion, the state database and going back to the code from before wts-core | The maintainer |
 | [`EVALUATION.md`](EVALUATION.md) | The briefing test set, and how to score a change against it | Developers |
+| [`CHECKED-VOTES-PLAN.md`](CHECKED-VOTES-PLAN.md) | The plan, not yet built, for a set of named votes checked by hand against the minutes, to measure and guard the reading of votes (decision 58) | Developers, and the owner for its open decisions |
 | [`PILOT.md`](PILOT.md) | The October 2026 pilot of 20 councils, the full load, and the hand checks of votes and removed names | Developers and partners judging accuracy |
 | [`research/strategic-authorities.md`](research/strategic-authorities.md) | Research note of 6 November 2026 on England's strategic authorities, behind decisions 17 to 21 | Background |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Tests, checks and style for contributors | Contributors |
