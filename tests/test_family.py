@@ -122,13 +122,21 @@ def test_the_masthead_reads_name_then_endorsement():
 
 
 def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
-    """Decision 44 (1 December 2026): the header is the kit's (wts-masthead, wts-nav, wts-phase; kit 2.4.0), its menu
-    is Ask, Topics, Councils, About, and Methodology, which left the menu, is in the footer, whose links are the
-    family's six in the family's order (the charity's family/GLOSSARY.md, "Header links" and "Footer links")."""
+    """Decision 44 (1 December 2026): the header is the kit's (wts-masthead, wts-nav; kit 2.4.0), its menu is Ask,
+    Topics, Councils, About, and Methodology, which left the menu, is in the footer. Since kit 2.8.0 (decision 57)
+    the phase is the kit's tag after the site's name, not a strip under the header, and the footer's links are the
+    family's in the family's order, then the maker's credit (the charity's family/GLOSSARY.md, "Header links",
+    "Phase banner", "Footer links" and "The maker's credit")."""
     partials = FAMILY.parents[1] / "partials"
     header = (partials / "header.html").read_text(encoding="utf-8")
     assert '<header class="masthead wts-masthead">' in header and 'class="wts-wrap wts-masthead__inner"' in header
-    assert 'class="phase-banner wts-phase"' in header and '<strong class="wts-phase__tag">Beta</strong>' in header
+    assert "wts-phase\"" not in header and "phase-banner" not in header
+    brand = re.search(r'<div class="masthead-brand wts-masthead__brand">(.*?)\n    </div>', header, re.S).group(1)
+    assert brand.index('class="wordmark"') < brand.index("<!--#include family/phase-->") < brand.index(
+        "<!--#include family/endorsement-->")
+    assert (FAMILY / "phase.html").read_text(encoding="utf-8").strip().endswith(
+        '<a class="wts-phase-tag" href="/corrections#report"><span class="wts-phase-tag__word">Beta</span><span '
+        'class="wts-visually-hidden">. This site is still being improved. Report a problem</span></a>')
     nav = re.search(r'<nav class="site-nav wts-nav" aria-label="Main">(.*?)</nav>', header, re.S).group(1)
     assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', nav) == [
         ("/", "Ask"), ("/topics", "Topics"), ("/councils", "Councils"), ("/about", "About")]
@@ -137,12 +145,16 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     assert re.search(r"<!--#include family/shelf-->\s*<!--#include family/footer-->", footer)
     links = re.search(r'<nav aria-label="About this site">(.*?)</nav>',
                       (FAMILY / "footer.html").read_text(encoding="utf-8"), re.S).group(1)
-    assert [name for _, name in re.findall(r'<a href="([^"]+)">([^<]+)</a>', links)] == [
-        "About", "Methodology", "Corrections", "Accessibility", "Privacy", "Source code"]
+    assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', links) == [
+        ("/about", "About"), ("/methodology", "Methodology"), ("/use-it", "Use it"), ("/corrections", "Corrections"),
+        ("/privacy", "Privacy"), ("/small-print", "The small print"), ("/status", "Status"),
+        ("https://github.com/rj-mitchell/wherecouncilsstand", "Source code")]
+    assert ('<p class="wts-foot__maker">Made by <a href="https://wheretheystand.uk/about#rob-mitchell">Rob Mitchell</a>'
+            '</p>') in (FAMILY / "footer.html").read_text(encoding="utf-8")
     assert '<a href="/methodology">Methodology</a>' in links
     # the kit's stylesheet has the header's rules, and the site's own no longer lays the header out
     kit = (FAMILY / "family.css").read_text(encoding="utf-8")
-    assert all(rule in kit for rule in (".wts-masthead__inner {", ".wts-nav {", ".wts-phase {"))
+    assert all(rule in kit for rule in (".wts-masthead__inner {", ".wts-nav {", ".wts-phase-tag"))
     css = (FAMILY.parents[1] / "src" / "styles.css").read_text(encoding="utf-8")
     # the band, the links and the focus ring take the cloth from the kit's class on <body> (kit 2.5.0; decision 46)
     assert not re.search(r"--wts-(band|focus|link|gutter|shelf-width):", css)
