@@ -769,7 +769,8 @@ Where Councils Stand's now follows Where MPs Stand's, in this site's own cloth a
   700 to 1,300 words in place of 300 to 450. So it keeps the name the check box gave it, "Detailed briefing".
 - **What is sent.** Nothing new: an executive summary sends the summary mode; a detailed briefing sends the
   "comprehensive" mode, as the ticked box did; sources only sends the sources-only request with the summary's
-  search (24 passages), as the button did with the box unticked. A question to try is asked with the choice made.
+  search (24 passages), as the button did with the box unticked. A question to try was asked with the choice made
+  (until decision 57: it now fills the box).
   The choice is not remembered between visits.
 - **The checking panel** comes straight under the box, on a grey panel in the whole column: the heading "Checked
   against the council minutes" (as the strip on a briefing is headed), the family's line "Briefings are written by
@@ -1199,3 +1200,98 @@ owner's.
   and the name and marks are not covered by the licence, though they may be used to refer to the site. The Terms
   still ask, as CC BY does, that a changed version says so. `tests/test_pages.py`
   (`test_the_site_says_plainly_that_people_can_use_and_quote_it`).
+
+## 57. Family kit 2.8.0, and a site that sounds like a person (the owner, 5 December 2026)
+
+The owner's direction of 5 December 2026: the family should feel like a talented developer doing good work without
+much regard for how organisations have done it before, not like a government service, a think tank or a charity
+built from a template, while accuracy about the data and the checking of sources never suffers and nobody named on
+the site is mocked. The owner approved each change below on 5 December 2026. The words and choices marked as the
+implementer's are not the owner's.
+
+- **Kit 2.8.0 (the owner, 5 December 2026).** Synced into `web/public/family`; CI's kit job names 2.8.0.
+- **The phase tag (the owner, 5 December 2026).** The kit's `phase.html` stands after the site's name in the header:
+  the word "Beta", linking to the report form, which a screen reader hears as the whole phase banner of decision 56.
+  The strip under the header (`wts-phase`) is gone. The report form now has a heading, "Report a problem", and an
+  introduction that starts "This site is still being improved." (the rest of the introduction is the implementer's),
+  so the sentence a sighted reader no longer sees in the header is the first thing at the link's end. The form's
+  root is `#report-form`, inside the section `#report`, so `/corrections#report` lands on the introduction.
+- **Fewer grey boxes, bigger type (the owner, 5 December 2026).** The home page has the kit's display heading. The
+  home page's checking panel, a statement under the right of reply (decision 22) and the example on the page for
+  people who are named are set apart by the kit's spine (`wts-panel`); the "In brief" part of a briefing and the
+  routes on the page for people who are named have a rule above them, and the chips that say how a question was read
+  are edged, not grey. Which part got which is the implementer's choice.
+- **The home page's proof (the owner, 5 December 2026).** The three numbered steps are gone. The panel keeps its
+  heading, the family's line on AI briefings and the real Wokingham example of decision 56, then the kit's line
+  "Every quotation is checked word for word against the record before you see it." with "How it's checked", linking
+  to the methodology's section on AI briefings, then the fold-out "How the briefings are checked" (decision 23), which
+  the glossary still asks of a home page. The link "How every briefing is checked, on the methodology page" went, as
+  "How it's checked" says the same. The card's label is now "In a briefing written by AI", as on the hub (the
+  implementer's choice).
+- **Something live beside the question box (the owner, 5 December 2026; the rule is the implementer's).** The kit's
+  `wts-live` strip, beside the box from 56rem and under it on a phone, written by the server, so it is there without
+  scripts. It shows one vote from the home page's "Latest named votes" (decisions 32 and 56): of the newest 8 in that
+  list, those with every side's count, a title that says what was voted on, a result the minutes give that agrees
+  with the count, and a plain for and against (not a Scottish motion against an amendment), the one with the
+  smallest margin, the newest where two are as close. It is headed "A close vote" when the winners had no more than
+  five in eight of the votes for and against; when none of them was that close, the strip shows the newest of them,
+  headed "The latest named vote". Then the council and the date, the vote's heading with its result and count
+  ("Motion: Keeping the Taps Running, carried 25 to 21"), linking to the vote's page, and "More of the latest named
+  votes", linking to the list. Nothing in it moves or counts up. `live_vote` and `live_vote_text` in
+  `api/plaintext.py`; the layout is `.home-ask` in `styles.css`.
+- **Questions to try fill the question box (asked for in the brief for the owner's review, 5 December 2026).** A
+  question to try was asked at once when it was clicked, which spent a briefing from the day's budget on every
+  curious click; now it goes into the box, which takes the focus, as on Where MPs Stand, and nothing is asked until
+  the reader presses Ask. This replaces decision 43's sentence "A question to try is asked with the choice made.",
+  which described how the app then worked when the box was made to follow Where MPs Stand's; the owner had not chosen
+  it on its own.
+- **"Use it" (the owner, 5 December 2026).** The Press page is "Use it", at `/use-it`, its link, title and heading,
+  opening with decision 56's paragraph. `/press`, `/press.html` and `/press/` are sent to `/use-it` by a 301, with any
+  query kept. Its "Key facts" are "Facts in brief", and a few sentences are in the new voice (the implementer's
+  words).
+- **"The small print" (the owner, 5 December 2026).** The terms and the accessibility statement are one page,
+  `/small-print`, with `#terms`, `#reuse` (reusing what the site publishes) and `#accessibility`, and a short list of
+  them at the top. `/terms` and `/accessibility`, with `.html` or a slash, are sent to `/small-print#terms` and
+  `/small-print#accessibility` by a 301, with any query kept (`MOVED` in `api/app.py`). Nothing legally or factually
+  needed was dropped: who runs the site, that briefings are written by AI and must be checked, that they are not
+  advice, the independence line, the reuse terms and every source's licence and attribution, fair use, the liability
+  sentence, complaints and corrections, governing law, and the accessibility statement's features, testing record,
+  known limitations and response times. The terms' headings went, and the fair-use list is one sentence; the
+  wording is the implementer's. The page links to Status. Privacy, Corrections and "If you're named" keep their own
+  pages.
+- **The footer (the owner, 5 December 2026).** The kit's: About, Methodology, Use it, Corrections, Privacy, The small
+  print, Status, Source code, then the independence line, the licence sentence and "Made by Rob Mitchell".
+- **About (the owner, 5 December 2026; the words are the implementer's).** Rewritten in the site's own voice, with no
+  shared headings: what the site is for, named votes, AI briefings in brief (the full section stays on the
+  methodology page), impartiality, who makes it (Rob Mitchell, linking to his note on the hub) with the charity's
+  status and the sister sites, independence, and how to report a mistake. The anchors other pages used are kept:
+  `#fair`, `#impartiality`, `#running`, `#independence`, `#contact` and `#pages`.
+- **The voice (the owner, 5 December 2026; the words are the implementer's).** The family glossary's "Voice" on the
+  home page's panel, About, Use it, the small print, the 404 page ("We can't find a page at this address. …"), the
+  corrections page and its empty log ("Nothing yet. When we put something right, it's listed here with the date."),
+  and the list of councils when a name matches nothing ("No council is called “…”. Towns and villages are part of a
+  council: find yours by postcode on wheretheystand.uk.", or, when other choices rule everything out, "No council we
+  cover matches these choices. Try fewer of them."). Figures, findings, quotations and the method are unchanged.
+- **A line on the 404 page (the owner, 5 December 2026).** After the glossary's words: "Apologies for absence were
+  received from this page."
+- **The report's thank-you (the owner, 5 December 2026).** "Thank you. We have your report. Every report is read by a
+  person, and spotting mistakes is how the record stays right.", then its reference and the response times as before.
+  It is true: reports are kept in the site's database, listed by `councils reports list` and `councils waiting`, and
+  counted in the family's nightly check of what is waiting for a reply; a person decides each one
+  ([`OPERATIONS.md`](OPERATIONS.md), "Reports and the corrections log").
+- **A hello in the page source and a humans.txt (the owner, 5 December 2026).** Every page's head
+  (`partials/head.html`) starts with a comment saying where the source is, under which licence, who made it and how
+  to help; `/humans.txt` names the maker, the typefaces, the records and the source code.
+- **The tab's title while a briefing is made (the owner, 5 December 2026).** "Searching the record… | Where Councils
+  Stand", then "Writing… | Where Councils Stand" once the text begins, then "✓ Briefing ready | Where Councils Stand"
+  when it is checked, and the briefing's own title (decision 33) again three seconds after the reader is back on the
+  tab. Sources only, no records, an error or no briefing written go straight back to the briefing's own title.
+
+## 58. A set of hand-checked named votes, planned (the owner, 5 December 2026)
+
+Decision 15 said a test set of checked votes would be built before the beta; the site went to beta without it
+(decision 56). On 5 December 2026 the owner asked for the set to be planned, not yet built. The plan is
+[`CHECKED-VOTES-PLAN.md`](CHECKED-VOTES-PLAN.md): its purpose, a stratified sample of 400 votes across the systems the
+site reads, close and unanimous votes, what is checked against the minutes and how, how the results are measured and
+fed back into the parser, the test suite and the site's stated error rate, an estimate of the work, and five things
+the owner needs to decide. The numbers and methods in it are the implementer's proposals.
