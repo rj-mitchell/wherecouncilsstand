@@ -212,9 +212,9 @@ def plain(text: str) -> str:
 
 
 def test_the_home_page_shows_the_checking_without_a_script():
-    """The proof (family/BRIEFINGS.md, "The home page"): three steps, a sentence with a record quotation and its chip,
-    beside the passage it came from with the same words highlighted, and a link to the methodology, in the page's
-    HTML. The example is real (decision 56): a sentence of the topic briefing on climate and net zero prepared 29
+    """The proof (family/BRIEFINGS.md, "The home page"; kit 2.8.0, decision 57): a sentence with a record quotation
+    and its chip, beside the passage it came from with the same words highlighted, then the kit's one line and "How
+    it's checked", linking to the methodology, in the page's HTML, with no numbered steps. The example is real (decision 56): a sentence of the topic briefing on climate and net zero prepared 29
     November 2026, word for word as the briefing has it, its chip as the briefing shows it, and the passage it
     quotes, word for word in the site's copy of the minutes and in Wokingham Borough Council's own (a fixed copy of
     both, tests/fixtures/topics/); the page says where it is from, and the "page of minutes the site keeps for its
@@ -222,9 +222,9 @@ def test_the_home_page_shows_the_checking_without_a_script():
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     proof = page[page.index('<section class="wts-proof'):]
     proof = proof[:proof.index("</section>")]
-    steps = re.findall(r"<li>([^<]+)</li>", proof[:proof.index("</ol>")])
-    assert steps == ["Searches only the official record", "AI writes only from what was found",
-                     "Every citation and quotation is checked before you see it"]
+    assert "wts-proof__steps" not in proof and "<ol" not in proof
+    assert re.search(r'<p class="wts-proof__line">Every quotation is checked word for word against the record before '
+                     r'you see it\.\s+<a href="/methodology#ai-briefings">How it’s checked</a></p>', proof)
     example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
     segments, (source,) = example["answer"]["segments"], example["sources"]
     assert example["id"] == "Mh2cOviyLWk" and example["at"].startswith("2026-11-29")
@@ -261,23 +261,26 @@ def test_the_home_page_shows_the_checking_without_a_script():
     assert ('<p class="wts-proof__from">From the <a href="/b/Mh2cOviyLWk">topic briefing on climate and net zero</a>,'
             in proof) and "prepared 29 November 2026" in flat(proof)
     assert re.findall(r'<p class="wts-proof__label">([^<]+)</p>', proof) == [
-        "How a briefing quotes the minutes", "In the minutes it cites"]
+        "In a briefing written by AI", "In the minutes it cites"]
     assert "keeps for its tests" not in page and "Glasgow" not in page
     assert 'href="/methodology#ai-briefings"' in proof
-    assert "<script" not in proof and 'class="wts-proof wts-cloth--councils' in proof
+    assert "<script" not in proof and 'class="wts-proof wts-panel wts-cloth--councils' in proof
     # the kit's briefing parts are in kit.css, which the kit's head (in every page's head) links
     assert "/family/briefing.css" not in page and "<!--#include head-->" in page
     assert '<link rel="stylesheet" href="/family/kit.css">' in (ROOT / "web" / "public" / "family" / "head.html").read_text()
     # outside the app's root, so the server's text for readers without scripts leaves it in place
     assert page.index('<div id="app"></div>') < page.index('<section class="wts-proof')
     assert "wts-proof" in with_text(page, "<h1>Council decisions, from the minutes</h1>")
+    # set apart by the kit's spine, not a grey panel (kit 2.8.0)
+    assert '<section class="wts-proof wts-panel wts-cloth--councils proof"' in page
 
 
 def test_the_checking_panel_sits_straight_under_the_question_box_with_the_line_on_ai_briefings_in_it():
     """Decision 43, as Where MPs Stand has it: the app's two places in the page have the panel between them, the
     question box above it and what the record holds and the questions to try after it. The panel is headed as the
-    strip on a briefing is, has the family's line on AI briefings under its heading (said once on the page) and, at
-    its foot, the fold-out of decision 23 and the link to the methodology, all in the page's own HTML."""
+    strip on a briefing is, has the family's line on AI briefings under its heading (said once on the page), the
+    pair, the kit's line with its link to the methodology (decision 57) and, last, the fold-out of decision 23, all in
+    the page's own HTML."""
     page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     panel = page[page.index('<section class="wts-proof'):]
     panel = panel[:panel.index("</section>")]
@@ -287,12 +290,11 @@ def test_the_checking_panel_sits_straight_under_the_question_box_with_the_line_o
     assert '<h2 id="proof-head">Checked against the council minutes</h2>' in panel
     line = "Briefings are written by AI from the official record only, and every citation is checked."
     assert f'<p class="proof__line">{line}</p>' in panel and page.count(line) == 1
-    assert panel.index("proof__line") < panel.index("wts-proof__steps") < panel.index("wts-proof__pair")
-    foot = panel[panel.index('<div class="proof__foot">'):]
-    assert panel.index("wts-proof__pair") < panel.index('<div class="proof__foot">')
+    assert panel.index('class="proof__line"') < panel.index("wts-proof__pair") < panel.index("wts-proof__line")
+    foot = panel[panel.index("wts-proof__line"):]
+    assert foot.index('href="/methodology#ai-briefings"') < foot.index("<details")
     assert re.search(r"<details[^>]*>\s*<summary>How the briefings are checked</summary>", foot)
     assert len(re.findall(r"<li>", foot)) == 5 and "Councils’ minutes are read in every day." in foot
-    assert foot.index("</details>") < foot.index('href="/methodology#ai-briefings"')
     # the app no longer says either: they are the page's own
     assert not (ROOT / "web" / "src" / "components" / "Why.tsx").exists()
     assert line not in (ROOT / "web" / "src" / "ask.tsx").read_text(encoding="utf-8")

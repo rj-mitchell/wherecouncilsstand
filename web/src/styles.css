@@ -363,9 +363,11 @@ blockquote {
   font-size: var(--step--1);
 }
 
+/* tags with an edge, not grey boxes (kit 2.8.0) */
 .chips li {
-  background: var(--panel);
-  padding: 0.1em 0.55em;
+  border: 1px solid var(--wts-rule);
+  border-radius: var(--wts-radius);
+  padding: 0.05em 0.5em;
 }
 
 /* a briefing's question, in the head of the briefing: long questions wrap rather than run on */
@@ -402,10 +404,10 @@ blockquote {
   margin-block: var(--space-l) var(--space-xs);
 }
 
-/* "In brief", on a panel */
+/* "In brief", under a rule in the cloth, as the kit's wts-note is (no grey boxes since kit 2.8.0) */
 .answer .resolved {
-  padding: var(--space-s) var(--space-m);
-  background: var(--panel);
+  padding-block-start: var(--space-s);
+  border-block-start: 3px solid var(--wts-link);
 }
 
 .answer .resolved > h2:first-child,
@@ -417,19 +419,10 @@ blockquote {
   padding-inline-start: 1.2em;
 }
 
-@media (forced-colors: active) {
-  .statement,
-  .routes > li,
-  .answer .resolved {
-    border: 1px solid CanvasText;
-  }
-}
-
-/* a statement under the right of reply (decision 22): its author's words, set apart on a panel */
+/* a statement under the right of reply (decision 22): its author's words, set apart by the kit's spine (wts-panel
+   on the element; kit 2.8.0) */
 .statement {
   margin-block: var(--space-m);
-  padding: var(--space-s) var(--space-m);
-  background: var(--panel);
 }
 
 .statement .statement-head {
@@ -517,8 +510,8 @@ blockquote {
 .routes > li {
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  padding: var(--space-m);
+  padding-block-start: var(--space-s);
+  border-block-start: 3px solid var(--wts-link);
 }
 
 .routes > li > :last-child {
@@ -629,13 +622,45 @@ body.has-sheet {
   overflow: hidden;
 }
 
-/* The home page's proof of the checking (the kit's .wts-proof), on a panel in the whole column, straight under the
-   question box (decision 43): the heading with the family's line on AI briefings, the three steps, the two cards (the
-   page's own white, the kit's default), and the fold-out and the methodology link at its foot */
+/* The home page's question box with the live strip beside it (kit 2.8.0's wts-ask-live, given by the server with the
+   strip; decision 57). The heading and the introduction run across the column and the box and the strip share the
+   row under them, so the app's own block and its heading's block stand aside (display: contents) and their parts
+   join the grid. On a phone, the strip comes after the box. */
+.home-ask.wts-ask-live {
+  row-gap: 0;
+}
+
+.home-ask.wts-ask-live > #app,
+.home-ask.wts-ask-live .home-top {
+  display: contents;
+}
+
+.home-ask.wts-ask-live .home-top > * {
+  grid-column: 1 / -1;
+}
+
+.home-ask .live-vote {
+  margin-block: var(--space-l) 0;
+}
+
+@media (min-width: 56rem) {
+  .home-ask.wts-ask-live .home-top > :is(form, p:not(.wts-lede)) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .home-ask .live-vote {
+    grid-column: 2;
+    grid-row: 3;
+    margin-block-start: 0;
+  }
+}
+
+/* The home page's proof of the checking (the kit's .wts-proof), set apart by the cloth's spine (wts-panel, kit 2.8.0)
+   straight under the question box (decisions 43 and 57): the heading with the family's line on AI briefings, the two
+   cards (the page's own white, the kit's default), the kit's one line with "How it's checked", and the fold-out */
 .proof {
-  margin-block: var(--space-s) 0;
-  padding: var(--space-m) clamp(1rem, 0.8rem + 1vw, 1.5rem);
-  background: var(--panel);
+  margin-block: var(--space-xl) 0;
 }
 
 .proof[hidden] {
@@ -649,28 +674,10 @@ body.has-sheet {
 
 .proof__head > h2 {
   margin: 0;
-  font-size: var(--step-1);
 }
 
 .proof__line {
   margin: 0;
-  font-size: var(--step--1);
-}
-
-.proof__foot {
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.proof__more {
-  margin: 0;
-  font-size: var(--step--1);
-}
-
-@media (forced-colors: active) {
-  .proof {
-    border: 1px solid CanvasText;
-  }
 }
 
 .progress {

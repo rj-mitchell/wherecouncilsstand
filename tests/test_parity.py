@@ -1111,7 +1111,7 @@ def statements_marked(now, golden, at_least: int):
     as the site's own words": its markup carries ``data-nosnippet``). Every statement the pages showed is shown,
     each now marked so and none unmarked; ``now`` is returned as it would be without the mark, to compare the
     rest exactly."""
-    marked, plain = (json.dumps(tag)[1:-1] for tag in ('<article class="statement" data-nosnippet>',
+    marked, plain = (json.dumps(tag)[1:-1] for tag in ('<article class="statement wts-panel" data-nosnippet>',
                                                        '<article class="statement">'))
     was, is_now = json.dumps(golden), json.dumps(now)
     assert was.count(plain) >= at_least and is_now.count(marked) == was.count(plain) and plain not in is_now
@@ -1178,7 +1178,10 @@ def the_home_page_around_its_checking_panel(golden: dict, now: dict, app) -> dic
         return page[page.index('<div id="app">') + len('<div id="app">'):page.index("</div></main>")]
 
     was, new = text(golden["/"]["text"]), text(now["/"]["text"])
-    assert new == plaintext.home_text() and new.startswith("<h1>Council decisions, from the minutes</h1>")
+    # and on 5 December 2026 (decision 57): the heading is the kit's display heading, and the heading, the
+    # introduction and the note are in one block, as the app draws them, so the live strip can stand beside the box
+    assert new == plaintext.home_text()
+    assert new.startswith('<div class="home-top"><h1 class="wts-display">Council decisions, from the minutes</h1>')
     assert was.startswith("<h1>Council decisions, from the minutes</h1><p>Ask about anything councils across the UK")
     line = "Briefings are written by AI from the official record only, and every citation is checked."
     assert line in was and line not in new
