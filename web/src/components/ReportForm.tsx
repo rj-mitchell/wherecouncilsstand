@@ -171,7 +171,8 @@ export function ReportForm({ search }: { search: string }) {
   if (sent !== null)
     return (
       <p className="wts-note wts-note--ok" role="status">
-        Thank you. We have your report. Its reference is {sent}. {TIMES} {FIRST}
+        Thank you. We have your report. Every report is read by a person, and spotting mistakes is how the record stays
+        right. Its reference is {sent}. {TIMES} {FIRST}
       </p>
     );
   const choose = (

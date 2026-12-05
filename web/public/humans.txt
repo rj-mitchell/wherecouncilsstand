@@ -1,0 +1,10 @@
+/* TEAM */
+Maker: Rob Mitchell
+LinkedIn: https://www.linkedin.com/in/rj-mitchell
+Contact: admin@wheretheystand.uk
+
+/* SITE */
+Part of Where They Stand: https://wheretheystand.uk
+Typefaces: Source Serif 4 and Source Sans 3
+Records: councils' own minutes and votes, from their Modern.gov, CMIS and CoINS sites and their own websites; the council registry from MHCLG's local authority register, mySociety's MapIt and Local Democracy UK; councillors' parties from Open Council Data; constituencies from the ONS's ward to constituency lookup
+Source code: https://github.com/rj-mitchell/wherecouncilsstand
