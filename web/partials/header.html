@@ -1,13 +1,14 @@
 <a class="wts-skip" href="#main">Skip to main content</a>
-<!-- The family's header (the kit's wts-masthead, wts-nav and wts-phase, kit 2.4.0; its column, wts-wrap, and its
-     skip link, kit 2.5.0): the band, the brand, the menu and the phase banner are styled by the kit, in this site's
-     cloth (wts-cloth--councils on <body>) and the family's column (docs/DECISIONS.md, decisions 44 and 46). The
-     site's own classes are kept where its script, print styles and tests use them. -->
+<!-- The family's header (the kit's wts-masthead and wts-nav, kit 2.4.0; its column, wts-wrap, and its skip link, kit
+     2.5.0; the phase tag beside the name, kit 2.8.0): the band, the brand, the menu and the tag are styled by the
+     kit, in this site's cloth (wts-cloth--councils on <body>) and the family's column (docs/DECISIONS.md, decisions
+     44, 46 and 57). The site's own classes are kept where its script, print styles and tests use them. -->
 <header class="masthead wts-masthead">
   <div class="wts-wrap wts-masthead__inner">
     <div class="masthead-brand wts-masthead__brand">
       <a href="/" class="wts-masthead__mark" tabindex="-1" aria-hidden="true"><!--#include mark--></a>
       <a href="/" class="home-link wts-masthead__name"><span class="wordmark">Where Councils Stand</span></a>
+      <!--#include family/phase-->
       <!--#include family/endorsement-->
     </div>
     <nav class="site-nav wts-nav" aria-label="Main">
@@ -18,6 +19,3 @@
     </nav>
   </div>
 </header>
-<div class="phase-banner wts-phase">
-  <p class="wts-wrap"><strong class="wts-phase__tag">Beta</strong> <span>This site is still being improved. <a href="/corrections#report">Report a problem</a></span></p>
-</div>
