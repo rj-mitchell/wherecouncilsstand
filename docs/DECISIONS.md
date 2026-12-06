@@ -1316,7 +1316,7 @@ The charity's privacy plan (Part C, items 4 to 9; 5 December 2026), as Where MPs
   same with exactly the hosts in the kit's `measure-csp.json` added; and `Strict-Transport-Security:
   max-age=31536000`, with no `preload`, on answers sent over HTTPS only. `X-Content-Type-Options`,
   `Referrer-Policy` and `X-Frame-Options: DENY` are as they were. `style-src` keeps `'unsafe-inline'`, as the front
-  door's does.
+  door's does. (Replaced by decision 62: no `'unsafe-inline'`, and `base-uri 'none'`.)
 - **security.txt.** `/.well-known/security.txt` (RFC 9116) with Contact, Expires a year ahead, Preferred-Languages,
   Canonical and a link to `SECURITY.md`, which puts a way round the removal of private people's names first under
   what counts. A test fails once it has expired, and the charity's nightly check warns 60 days before.
@@ -1428,3 +1428,58 @@ wording, and each site held its own copy. They are now worded once, in the famil
 Tests: `tests/test_privacy_blocks.py` (the folder is the kit's, untouched and not served; each notice holds each
 block once), `web/src/__tests__/privacy.test.ts` (the build's own include step over both notices),
 `tests/test_pages.py`, `tests/test_measure.py`, `tests/test_family.py`.
+
+## 62. After the live audit of December 2026 (the audit plan of 6 December 2026)
+
+On 6 December 2026 the owner had an outside tool look at the live sites, and the charity's plan
+(`plans/2026-12-06-audit-plan.md`) kept what held up. These are this site's items; the audit's ids are given. Only
+the data page was the owner's own answer; the rest is the plan's, and the details are the implementer's.
+
+- **WCS-02: a question that matches nothing finds no records in "Sources only".** "zzzznonexistent9999" listed 24
+  records: the search by meaning always finds the passages nearest a question, however far, and the ranking lists
+  them. "Sources only" now ends a question the model reads as out of scope as a briefing does (no search, and "No
+  records found." with why), and also takes as out of scope a question that names nothing to narrow the search by
+  (a date window aside) and none of whose words is in the minutes searched, whoever read it. It says so in its own
+  words ("none of its words is in the minutes"), as the minutes were searched. `/api/search` does the same. It is
+  the words that decide, not the meaning: the plan said "nothing above the relevance floor", but the embedding model
+  scores "zzzznonexistent9999" as close to a sample of minutes as "bin collections" (0.62 at best for each, where
+  the floor is 0.5), so on the real record a meaningless question never fell below it. A question naming a council,
+  a party or a kind of meeting still lists what it names; briefings are unchanged (the model writing one says when
+  its records don't answer). `rag/pipeline.py` (`nothing_relevant`), `engine.py` (`SearchResult.by_words`),
+  `api/app.py`.
+- **WCS-03: no PDF debris in quoted minutes, and extracts cut at a word.** `parse/clean.py` takes out control
+  characters other than a tab and a new line (a carriage return, vertical tab or page break becomes a new line) and
+  pdfminer's `(cid:N)` glyphs (a run between two words leaves a space; anywhere else, nothing): where a document's
+  text is read (`sources/documents.py`, `pdf_text` and `minutes_text`, so new loads are stored clean), and where
+  minutes text and item titles are made ready to search or show (`scrub.minutes_text`, `scrub.item_title`, so text
+  stored before is served clean). "HYPER\u0002LOCAL NET ZERO INNOVATION PROGRAMME" is shown "HYPERLOCAL ...". The
+  extracts kept with a named vote (`parse/votes.py`) and a long declaration (`parse/declarations.py`) start and end
+  at a word, never inside one ("apman, Clarkson"), with "…" where they were cut. Stored extracts change when the
+  votes are read again (`councils parse`); stored minutes keep their debris until they are loaded again, but are
+  served without it.
+- **WCS-04: "Reset filters" on the councils page**, shown while any of the four choices is made, beside "Try fewer
+  of them" (or the line for a name that matches no council) when nothing matches. It puts all four back, shows the
+  whole list, says "Filters reset. Showing all N councils." in the page's polite live region (once: the next choice
+  clears it) and puts the cursor in the name box. It is the kit's secondary button, 44px tall everywhere.
+- **Data and API (the owner, 6 December 2026: the plan's question 8; XF-04, WCS-06).** A short page at `/data`:
+  what `/api/meta`, `/api/councils`, `/api/councils/{code}`, `/api/votes/{id}` and `/api/status` give, an example,
+  the licence (the site's own text and data CC BY 4.0; what comes from councils' records under its source's terms,
+  the Open Government Licence where so) and "Please be gentle" (one request at a time, keep what you fetch, say who
+  you are, email before taking much). Linked from About and Use it, not the footer (the glossary's "Footer links");
+  in the sitemap and the accessibility check. `/developers`, Where MPs Stand's address for its page, is sent to
+  `/data` for good. `/api/openapi.json` is answered but not mentioned (the implementer's choice): it describes the
+  questions, reports and statements as well, which aren't for reuse, and robots.txt keeps crawlers out of it. The
+  page says the addresses are the pages' own and can change.
+- **XF-07: the security policy.** The app's copy of the front door's policy (`measure.FRONT_DOOR_CSP`, decision 59)
+  is now `style-src 'self'`, without `'unsafe-inline'`, and `base-uri 'none'`; the front door (Where MPs Stand's
+  `deploy/Caddyfile`) is changed the same way in that repository. Before the change every page type was checked in
+  Chromium at 1440 × 900, 390 × 844 and as an iPhone 13, served with the stricter header: the home page, a question
+  in "Sources only" (with records and out of scope), `/councils`, a council's and an authority's page, a vote,
+  `/topics` and a topic, a saved briefing, `/corrections` with its report form, `/data` and the pages of text. None
+  reported a violation (a style attribute added on purpose was reported, so the check works). No page has a
+  `<style>` element or a style attribute in what the server sends; React's style props are set by script, which a
+  policy allows. The measured policy adds the kit's Google hosts to this one as before, and the measurement test
+  passes all 19 checks under it.
+
+Tests: `tests/test_api.py`, `tests/test_clean.py`, `tests/test_pages.py`, `tests/test_security.py`,
+`web/src/__tests__/councils.test.tsx`.
