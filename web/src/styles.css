@@ -122,6 +122,17 @@ main blockquote {
   margin-block-end: 0;
 }
 
+/* an example on the data page: kept as written, scrolled sideways on a narrow screen (focusable, so a keyboard can) */
+.prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-s) var(--space-m);
+  border-inline-start: 3px solid var(--wts-rule);
+  background: var(--wts-paper);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
 .meta,
 .small {
   font-size: var(--step--1);
