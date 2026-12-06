@@ -275,6 +275,21 @@ blockquote {
   flex: 1 1 12rem;
 }
 
+/* under the filters: what they found when it is nothing, with "Reset filters" beside it, or the button alone
+   (the councils page; WCS-04). The kit's button is 44px tall everywhere. */
+.filters-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--space-s);
+  margin-block: var(--space-m);
+}
+
+.filters-after .wts-note {
+  margin-block: 0;
+  margin-inline-end: var(--space-m);
+}
+
 /* on a tablet, two filters to a row, rather than three and one stretched under them (four to a row from about
    58rem, where each has room for its words) */
 @media (min-width: 40rem) and (max-width: 58rem) {
