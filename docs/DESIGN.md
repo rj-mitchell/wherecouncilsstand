@@ -80,6 +80,13 @@ link-preview tags, the publisher, the favicon, the link card and the theme colou
 are (`<!--#include family/shelf-->`, `family/footer` and `family/head` in the partials; `publisher.html` in the
 home page's head) and never edited here.
 
+The kit also words the parts of the privacy notice that every site in the family shares (kit 2.9.0; decision 61):
+its sync, given `--privacy web/privacy`, writes them into `web/privacy`, and the two notices include them
+(`<!--#include privacy/controller-->`, and `privacy/measurement/controller` in the notice for when measurement is
+on). The headings are the kit's `<h2>`, as the notices' own are. The paragraph about Cloudflare has no heading: it
+is one item of the list under "Visitors", so `styles.css` gives a paragraph alone in a list item no space below it.
+`web/privacy` is beside the pages and not under `web/public`, so nothing in it is at an address of its own.
+
 The kit's `measure.js` and `measure-csp.json` are the family's consent banner and Google tag loader, and the hosts
 a content security policy adds for it (the charity's `family/MEASUREMENT.md`). Both are unused while measurement is
 off, as it ships (decision 36): no page loads `measure.js` until `[ads] measurement` is on, and then the server adds

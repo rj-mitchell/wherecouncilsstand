@@ -46,6 +46,15 @@ curl -fsS "http://127.0.0.1:$PORT/privacy" | grep -q '/family/measure.js' \
 curl -fsSI "http://127.0.0.1:$PORT/privacy" | grep -i '^content-security-policy:' | grep -q 'https://www.googletagmanager.com' \
   || { echo "the site's content security policy does not name the Google tag's host" >&2; exit 1; }
 
+# The family kit's blocks for the notices (web/privacy; docs/DECISIONS.md, 61) reach a reader only inside a notice:
+# the build copied none of them, and none is at an address of its own. The measurement set says "charity number
+# NNNNNNN" until the charity is registered.
+[[ ! -e web/dist/privacy ]] || { echo "the build copied web/privacy into web/dist" >&2; exit 1; }
+for file in VERSION privacy.json controller.html measurement/controller.html measurement/measurement.html; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/privacy/$file")"
+  [[ "$code" == 404 ]] || { echo "/privacy/$file is served ($code): the kit's blocks must not be" >&2; exit 1; }
+done
+
 failed=0
 for page in /privacy /; do
   node scripts/measure-check.mjs "http://127.0.0.1:$PORT$page" || failed=1

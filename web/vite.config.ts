@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { withIncludes } from "./includes.ts";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -12,24 +13,14 @@ const kitHash = readFileSync(here("./public/family/VERSION"), "utf8").match(/sha
 const versionKit = (html: string) =>
   kitHash ? html.replace(/(href=")(\/family\/[\w-]+\.css)(")/g, `$1$2?v=${kitHash}$3`) : html;
 
-/** Pages share one head, header and footer: <!--#include header--> pulls in partials/header.html, and
- * <!--#include family/shelf--> the Where They Stand family kit's public/family/shelf.html (README, "The Where They
- * Stand family"). The kit's footer.html leaves <!-- wts:notices --> for the site's licence sentence, which is
- * partials/notices.html. */
+/** Pages share one head, header and footer, and the privacy notices take the family kit's shared blocks: each
+ * <!--#include name--> line is replaced by its file (includes.ts). */
 function partials(): Plugin {
-  const file = (name: string) =>
-    name.startsWith("family/") ? here(`./public/${name}.html`) : here(`./partials/${name}.html`);
   return {
     name: "html-partials",
     transformIndexHtml: {
       order: "pre",
-      handler: (html) => {
-        for (let depth = 0; depth < 5 && html.includes("<!--#include "); depth++) {
-          html = html.replace(/<!--#include ((?:family\/)?[\w-]+)-->/g, (_m, name: string) => readFileSync(file(name), "utf8"));
-        }
-        html = html.replace("<!-- wts:notices -->", () => readFileSync(file("notices"), "utf8").trim());
-        return versionKit(html);
-      },
+      handler: (html) => versionKit(withIncludes(html, (file) => readFileSync(here(`./${file}`), "utf8"))),
     },
   };
 }
