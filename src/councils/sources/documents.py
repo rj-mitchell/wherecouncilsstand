@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from councils.config import Settings
+from councils.parse.clean import clean
 
 log = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ def pdf_text(data: bytes) -> str:
     from pdfminer.high_level import extract_text
 
     try:
-        return extract_text(io.BytesIO(data)) or ""
+        return clean(extract_text(io.BytesIO(data)) or "")      # no control characters or (cid:N) (WCS-03)
     except Exception as e:  # damaged or encrypted documents
         log.warning("unreadable document: %s", e)
         return ""
@@ -164,7 +165,7 @@ def minutes_text(settings: Settings, data: bytes,
     text read by OCR from a document that has none (decision 40). ``("", "")`` where neither gives MIN_TEXT
     characters. A document with text of its own is never sent to OCR. ``text_of`` is the reader's own way of taking
     a document's text (CMIS repairs some documents first); ``pdf_text`` if none is given."""
-    text = (text_of or pdf_text)(data)
+    text = clean((text_of or pdf_text)(data))
     if len(text.strip()) >= MIN_TEXT:
         return text, DOCUMENT
     if is_word(data):

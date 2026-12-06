@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from councils.parse.clean import clip
 from councils.parse.votes import Matcher, Member, flatten, split_names
 
 _KIND = (r"(?:disclosable pecuniary|other registrable|non[- ]registrable|non[- ]pecuniary|pecuniary|personal and "
@@ -87,7 +88,8 @@ def parse(text: str, members: list[Member]) -> list[Declaration]:
         for m in rx.finditer(flat):
             start = flat.rfind(". ", 0, m.start()) + 1
             end = flat.find(". ", m.end())
-            excerpt = flat[start:end + 1 if end > 0 else len(flat)].strip()[:600]
+            excerpt = flat[start:end + 1 if end > 0 else len(flat)].strip()
+            excerpt = excerpt if len(excerpt) <= 600 else clip(excerpt, 0, 600)      # at a word, then "…"
             kind = re.sub(r"\s+", " ", (m.group("kind") or "").lower()).replace("non pecuniary", "non-pecuniary")
             titled = not re.match(r"(?:the |councill?ors?\b|cllrs?\b)", m.group("who"), re.I)
             for name in split_names(re.sub(r"^the (?:mayor|chair(?:man)?)\s*\(?", "", m.group("who"), flags=re.I)):
