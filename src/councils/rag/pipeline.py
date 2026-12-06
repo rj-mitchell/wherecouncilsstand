@@ -20,7 +20,7 @@ from wts_core.observe import SqliteBriefingLog, briefing_config
 from wts_core.ports import BriefingConfig, Document, ModelClient, NoStructuredAnswer
 
 from councils.config import INSTRUCTIONS_VERSION, SITE, Settings
-from councils.engine import Engine
+from councils.engine import Engine, SearchResult
 from councils.rag.answer import briefing_request
 from councils.rag.checks import LOADED_WORDS, VERIFIER
 from councils.rag.prompts import NO_RECORDS, OUT_OF_SCOPE
@@ -46,6 +46,30 @@ def configuration(settings: Settings, log: SqliteBriefingLog | None = None) -> B
         instructions=INSTRUCTIONS_VERSION, site_version=SITE.version,
         also={"answer": {k: v for k, v in settings.answer.items() if k not in ("model", "query_parse_model")},
               "embedding": dict(settings.embedding), "ranking": dict(settings.ranking)})
+
+
+def out_of_scope() -> Iterator[dict[str, Any]]:
+    """The end of a question that is not about what councils do: no sources, and "No records found." with why."""
+    yield {"type": "sources", "sources": [], "candidates": 0, "semantic": False, "evidence": {}}
+    yield {"type": "final", "answer": {"segments": [{"text": NO_RECORDS + " " + OUT_OF_SCOPE, "sources": [],
+           "cited": [], "status": "connective"}], "markdown": NO_RECORDS, "no_records": True,
+           "citations_total": 0, "citations_invalid": 0, "grounded_ratio": 1.0, "unsupported_segments": 0},
+           "usage": None}
+
+
+def nothing_relevant(plan: QueryPlan, result: SearchResult) -> bool:
+    """Whether a question that names nothing to narrow the search by (a date window aside) found nothing that
+    matches it at all: no word of it in any passage, and nothing near it in meaning above the embedding model's
+    floor. The ranking still orders such a search, every candidate at a relevance of nought, and listed them as if
+    they answered it: "zzzznonexistent9999" showed 24 records in "Sources only" (the audit of December 2026, WCS-02).
+    "Sources only" and ``/api/search`` take such a question as out of scope, whoever read it. With a council, a party
+    or a kind of meeting named, the records it names are what was asked for, and are shown as before. A briefing is
+    not decided this way: the model writing it says when its records don't answer the question."""
+    f = plan.filters
+    if f.councils or f.nations or f.regions or f.council_types or f.kinds or f.control or f.parties \
+            or f.named_votes_only:
+        return False
+    return bool(result.scored) and max(s.relevance for s in result.scored) <= 0.0
 
 
 @dataclass
@@ -148,6 +172,10 @@ class Pipeline:
                                     group_by=plan.group_by, without_councils=req.without_councils)
         return result, build_sources(self.settings, result.records, plan.group_by, without_votes=req.without_votes)
 
+    def nothing_relevant(self, plan: QueryPlan, result: SearchResult) -> bool:
+        """The module's ``nothing_relevant``, asked of the pipeline, so that a stand-in for it can answer too."""
+        return nothing_relevant(plan, result)
+
     def run(self, req: AskRequest, keep: Keep | None = None) -> Iterator[dict[str, Any]]:
         """``keep``, where given, is handed what the model was given and what it wrote, before the checks: an
         evaluation run keeps them as a fixture. Nothing a reader asks is ever kept this way."""
@@ -159,11 +187,7 @@ class Pipeline:
         if plan.out_of_scope:
             # Plainly not about what councils do (the model that read the question says so): no search and no
             # briefing, so a question asked only to make the site write something costs only its reading.
-            yield {"type": "sources", "sources": [], "candidates": 0, "semantic": False, "evidence": {}}
-            yield {"type": "final", "answer": {"segments": [{"text": NO_RECORDS + " " + OUT_OF_SCOPE, "sources": [],
-                   "cited": [], "status": "connective"}], "markdown": NO_RECORDS, "no_records": True,
-                   "citations_total": 0, "citations_invalid": 0, "grounded_ratio": 1.0, "unsupported_segments": 0},
-                   "usage": None}
+            yield from out_of_scope()
             return
         result, sources = self.find(plan, req)
         # The briefing desk sees for itself when the question was read, the sources sent and the first words

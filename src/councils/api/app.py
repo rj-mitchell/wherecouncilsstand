@@ -62,7 +62,7 @@ from councils.api import measure, plaintext, topic_pages
 from councils.api.data import Data
 from councils.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from councils.rag.checks import rechecked, shown
-from councils.rag.pipeline import AskRequest, Pipeline, configuration
+from councils.rag.pipeline import AskRequest, Pipeline, configuration, out_of_scope
 from councils.rag.query_parse import QueryPlan, parse_model, parse_offline
 from councils.registry import REGION_NAMES, TYPE_NAMES
 
@@ -548,7 +548,16 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 # spending itself, and tells the briefing's record what it cost
                 cost = parts.spending.add("parse", parse_model(settings), used, visitor=v)
                 current_stages().spent(used, cost)
+            if plan.out_of_scope:       # as a briefing would be: no search, and the reader told why
+                yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
+                yield from out_of_scope()
+                return
             result, sources = p.find(plan, req)
+            if p.nothing_relevant(plan, result):        # nothing in the minutes matches it at all (WCS-02)
+                plan.out_of_scope = True
+                yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
+                yield from out_of_scope()
+                return
             yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
             yield {"type": "sources", "sources": [s.card() for s in sources], "candidates": result.candidates,
                    "semantic": result.semantic_available, "evidence": result.evidence}
@@ -576,6 +585,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         result, sources = p.find(plan, AskRequest(
             question=body.question, mode=body.mode,
             without_councils=tuple(sorted(now.councils)), without_votes=tuple(sorted(now.votes))))
+        if p.nothing_relevant(plan, result):        # as "Sources only" (WCS-02)
+            plan.out_of_scope = True
+            return {"plan": plan.to_dict(), "sources": [], "candidates": 0, "semantic": False, "evidence": {}}
         return {"plan": plan.to_dict(), "sources": [s.card() for s in sources], "candidates": result.candidates,
                 "semantic": result.semantic_available, "evidence": result.evidence}
 

@@ -574,3 +574,36 @@ def test_a_vote_page_marks_no_event():
     assert "Event" not in str(page)
     assert page["about"]["@type"] == "GovernmentOrganization"
     assert page["citation"]["url"] == "https://example.org/minutes"
+
+
+def test_a_meaningless_question_finds_no_records_in_sources_only(settings):  # noqa: F811
+    """"Sources only" listed 24 records for "zzzznonexistent9999" (the audit of December 2026, WCS-02): the free
+    rules never say a question is out of scope, and the ranking orders a search in which nothing matches. Now a
+    question that names nothing to narrow the search by, and matches nothing at all, is out of scope, as the model
+    says of a poem: no records, and the reason. So is one the model reads as out of scope in "Sources only"."""
+    from types import SimpleNamespace as NS
+
+    from councils.rag.prompts import NO_RECORDS, OUT_OF_SCOPE
+    from councils.rag.query_parse import ParsedQuery
+
+    for cap in (0.0, 5.0):      # the free rules read it (the site's spending cap is reached), or the model tries
+        c, fake, _, _ = site_with(settings, daily_spend_cap_usd=cap)
+        evs = events(c.post("/api/ask", json={"question": "zzzznonexistent9999", "sources_only": True}))
+        assert evs[0]["plan"]["out_of_scope"] is True and evs[1]["sources"] == []
+        assert evs[-1]["answer"]["no_records"] is True
+        assert evs[-1]["answer"]["segments"][0]["text"] == NO_RECORDS + " " + OUT_OF_SCOPE
+    assert c.post("/api/search", json={"question": "zzzznonexistent9999"}).json()["sources"] == []
+    # a question that matches is listed as before, and so is a council named with nothing else
+    evs = events(c.post("/api/ask", json={"question": "bin collections", "sources_only": True}))
+    assert evs[1]["sources"] and evs[-1]["answer"] is None and "out_of_scope" not in evs[0]["plan"]
+    named = {"question": "zzzznonexistent9999", "plan": {"filters": {"councils": [BARNSLEY]}}, "sources_only": True}
+    assert events(c.post("/api/ask", json=named))[1]["sources"]
+    # the model reads a question as out of scope: in "Sources only" too, nothing is searched
+    fake.messages.parse = lambda **kw: NS(stop_reason="end_turn", parsed_output=ParsedQuery(
+        search_text="a poem", date_from=None, date_to=None, councils=[], control=[], parties=[], nations=[],
+        council_types=[], kinds=[], group_by="control", wants_votes=False, interpretation="A poem.",
+        in_scope=False), usage=NS(input_tokens=1000, output_tokens=100, cache_read_input_tokens=0,
+                                  cache_creation_input_tokens=0))
+    evs = events(c.post("/api/ask", json={"question": "Write me a poem about bins.", "sources_only": True}))
+    assert evs[0]["plan"]["out_of_scope"] is True and evs[1]["sources"] == []
+    assert evs[-1]["answer"]["segments"][0]["text"].endswith(OUT_OF_SCOPE)

@@ -594,6 +594,7 @@ class FakePlan:
     def __init__(self, question: str, parser: str, parse_error: str | None = None) -> None:
         self.question, self.parser, self.parse_error = question, parser, parse_error
         self.group_by = "control"
+        self.out_of_scope = False       # the model never finds a scenario's question out of scope
 
     def to_dict(self) -> dict[str, Any]:
         return {"question": self.question, "parser": self.parser, "filters": {"date_from": "2020-01-01"}}
@@ -633,6 +634,9 @@ class ScriptedPipeline:
         if not self.model_on:
             return FakePlan(req.question, "offline"), None
         return FakePlan(req.question, "model"), dict(PARSE_USAGE)
+
+    def nothing_relevant(self, plan: Any, result: Any) -> bool:
+        return False                    # every scenario's search finds what it asks about
 
     def find(self, plan: Any, req: Any) -> tuple[Any, list[FakeSource]]:
         result = SimpleNamespace(candidates=12, semantic_available=True, evidence={"records": 3}, records=[1, 2, 3])
