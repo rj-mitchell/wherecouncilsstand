@@ -63,6 +63,7 @@ from councils.api.data import Data
 from councils.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from councils.rag.checks import rechecked, shown
 from councils.rag.pipeline import AskRequest, Pipeline, configuration, out_of_scope
+from councils.rag.prompts import NO_WORD_FOUND
 from councils.rag.query_parse import QueryPlan, parse_model, parse_offline
 from councils.registry import REGION_NAMES, TYPE_NAMES
 
@@ -556,10 +557,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 yield from out_of_scope()
                 return
             result, sources = p.find(plan, req)
-            if p.nothing_relevant(plan, result):        # nothing in the minutes matches it at all (WCS-02)
+            if p.nothing_relevant(plan, result):        # no word of it is in the minutes (WCS-02)
                 plan.out_of_scope = True
                 yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
-                yield from out_of_scope()
+                yield from out_of_scope(NO_WORD_FOUND)
                 return
             yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
             yield {"type": "sources", "sources": [s.card() for s in sources], "candidates": result.candidates,

@@ -64,7 +64,7 @@ class QueryPlan:
     parse_error: str | None = None
     # the model found the question plainly not about what councils discuss, decide or vote on: no briefing is
     # written (rag/pipeline.py). Never set by the built-in rules or by a plan the reader edited; "Sources only" also
-    # sets it where nothing in the minutes matches a question that names nothing to narrow it by (WCS-02).
+    # sets it where no word of a question that names nothing to narrow it by is in the minutes (WCS-02).
     out_of_scope: bool = False
 
     def to_dict(self) -> dict[str, Any]:

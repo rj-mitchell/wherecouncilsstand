@@ -579,11 +579,11 @@ def test_a_vote_page_marks_no_event():
 def test_a_meaningless_question_finds_no_records_in_sources_only(settings):  # noqa: F811
     """"Sources only" listed 24 records for "zzzznonexistent9999" (the audit of December 2026, WCS-02): the free
     rules never say a question is out of scope, and the ranking orders a search in which nothing matches. Now a
-    question that names nothing to narrow the search by, and matches nothing at all, is out of scope, as the model
-    says of a poem: no records, and the reason. So is one the model reads as out of scope in "Sources only"."""
+    question that names nothing to narrow the search by, and none of whose words is in the minutes, is out of
+    scope, as the model says of a poem: no records, and the reason. So is one the model reads as out of scope in "Sources only"."""
     from types import SimpleNamespace as NS
 
-    from councils.rag.prompts import NO_RECORDS, OUT_OF_SCOPE
+    from councils.rag.prompts import NO_RECORDS, NO_WORD_FOUND, OUT_OF_SCOPE
     from councils.rag.query_parse import ParsedQuery
 
     for cap in (0.0, 5.0):      # the free rules read it (the site's spending cap is reached), or the model tries
@@ -591,7 +591,7 @@ def test_a_meaningless_question_finds_no_records_in_sources_only(settings):  # n
         evs = events(c.post("/api/ask", json={"question": "zzzznonexistent9999", "sources_only": True}))
         assert evs[0]["plan"]["out_of_scope"] is True and evs[1]["sources"] == []
         assert evs[-1]["answer"]["no_records"] is True
-        assert evs[-1]["answer"]["segments"][0]["text"] == NO_RECORDS + " " + OUT_OF_SCOPE
+        assert evs[-1]["answer"]["segments"][0]["text"] == NO_RECORDS + " " + NO_WORD_FOUND
     assert c.post("/api/search", json={"question": "zzzznonexistent9999"}).json()["sources"] == []
     # a question that matches is listed as before, and so is a council named with nothing else
     evs = events(c.post("/api/ask", json={"question": "bin collections", "sources_only": True}))

@@ -48,28 +48,30 @@ def configuration(settings: Settings, log: SqliteBriefingLog | None = None) -> B
               "embedding": dict(settings.embedding), "ranking": dict(settings.ranking)})
 
 
-def out_of_scope() -> Iterator[dict[str, Any]]:
+def out_of_scope(why: str = OUT_OF_SCOPE) -> Iterator[dict[str, Any]]:
     """The end of a question that is not about what councils do: no sources, and "No records found." with why."""
     yield {"type": "sources", "sources": [], "candidates": 0, "semantic": False, "evidence": {}}
-    yield {"type": "final", "answer": {"segments": [{"text": NO_RECORDS + " " + OUT_OF_SCOPE, "sources": [],
+    yield {"type": "final", "answer": {"segments": [{"text": NO_RECORDS + " " + why, "sources": [],
            "cited": [], "status": "connective"}], "markdown": NO_RECORDS, "no_records": True,
            "citations_total": 0, "citations_invalid": 0, "grounded_ratio": 1.0, "unsupported_segments": 0},
            "usage": None}
 
 
 def nothing_relevant(plan: QueryPlan, result: SearchResult) -> bool:
-    """Whether a question that names nothing to narrow the search by (a date window aside) found nothing that
-    matches it at all: no word of it in any passage, and nothing near it in meaning above the embedding model's
-    floor. The ranking still orders such a search, every candidate at a relevance of nought, and listed them as if
-    they answered it: "zzzznonexistent9999" showed 24 records in "Sources only" (the audit of December 2026, WCS-02).
-    "Sources only" and ``/api/search`` take such a question as out of scope, whoever read it. With a council, a party
-    or a kind of meeting named, the records it names are what was asked for, and are shown as before. A briefing is
-    not decided this way: the model writing it says when its records don't answer the question."""
+    """Whether a question that names nothing to narrow the search by (a date window aside) matches nothing in the
+    record: no word of it is in any passage searched. The search by meaning always finds something, and the ranking
+    listed it as if it answered the question: "zzzznonexistent9999" showed 24 records in "Sources only" (the audit of
+    December 2026, WCS-02). Meaning alone can't tell such a question from a real one: the embedding model scores
+    "zzzznonexistent9999" as close to a passage of minutes as "bin collections" (0.62 at best on a sample of
+    minutes, where the relevance floor is 0.5), so it is the words that decide. "Sources only" and ``/api/search``
+    take such a question as out of scope, whoever read it. With a council, a party or a kind of meeting named, the
+    records it names are what was asked for, and are shown as before. A briefing is not decided this way: the
+    model writing it says when its records don't answer the question."""
     f = plan.filters
     if f.councils or f.nations or f.regions or f.council_types or f.kinds or f.control or f.parties \
             or f.named_votes_only:
         return False
-    return bool(result.scored) and max(s.relevance for s in result.scored) <= 0.0
+    return bool(result.scored) and result.by_words == 0
 
 
 @dataclass
