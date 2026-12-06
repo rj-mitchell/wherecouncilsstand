@@ -1,7 +1,7 @@
 # Design
 
 The site's design: how it stays independent of councils, its layout, colours, type and mark. Where Councils Stand
-uses the Where They Stand family's design (family kit 2.8.0; decisions 46, 47 and 57), shared with its sister sites: a white page,
+uses the Where They Stand family's design (family kit 2.8.2; decisions 46, 47 and 57), shared with its sister sites: a white page,
 panels edged by a rule in the cloth rather than filled grey, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
 for everything else.
 
