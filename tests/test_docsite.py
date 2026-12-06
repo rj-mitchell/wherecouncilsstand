@@ -117,14 +117,14 @@ def test_attendance_with_a_column_of_roles():
         ("Councillor Lisa Evans", "Leader, Stockton-on-Tees Borough Council")]     # officers aren't kept
     found = minutes("teesvalley_cabinet_2022-07-22")      # the roles come after the list, past the first minute number
     assert [(a.name, a.representing) for a in found if a.attendance == "Present"][5:] == [
-        ("Councillor Mieka Smiles", "Deputy Mayor of Middlesbrough"), ("Siobhan McArdle", "Chair of Tees Valley LEP")]
+        ("Councillor Mieka Smiles", "Deputy Mayor of Middlesbrough"), ("Siobhan McAllen", "Chair of Tees Valley LEP")]
     assert ("Mayor Andy Preston", "", "Apologies") in _people(found)
     # councillors among "Officers and Others in Attendance" are kept; officers aren't
     assert [a.name for a in found if a.attendance == "In attendance"] == ["Councillor John Hobson",
                                                                           "Councillor Sandra Smith"]
     found = minutes("teesvalley_cabinet_2019-06-28")
     assert ("Mayor Andy Preston", "Mayor of Middlesbrough") in [(a.name, a.representing) for a in found]
-    assert ("Darren Hankey", "Associate member", "Present") in _people(found)
+    assert ("Darren Holbeck", "Associate member", "Present") in _people(found)
     # the apologies are local enterprise partnership members and officers, not written as councillors: not kept
     assert not any(a.attendance == "Apologies" for a in found)
 
@@ -141,8 +141,8 @@ def test_attendance_in_sentences():
     assert _people(minutes("hey_executive_board_2025-09-26")) == [
         ("Mayor Luke Campbell", "", "Present"), ("Councillor Handley", "", "Present"),
         ("Councillor Ross", "", "Present"), ("Councillor Tock", "Substitute", "Present"),
-        ("Councillor Tucker", "", "Present"), ("J. Evison", "", "Present"), ("J. Adamson", "", "Present"),
-        ("J. Speedy", "", "Present"), ("Councillor Dad", "", "Apologies")]
+        ("Councillor Tucker", "", "Present"), ("J. Eastcote", "", "Present"), ("J. Alderwick", "", "Present"),
+        ("J. Swiftwood", "", "Present"), ("Councillor Dad", "", "Apologies")]
     assert minutes("hey_executive_board_2025-09-26")[5].representing == "Humberside Police and Crime Commissioner"
     assert _people(minutes("cumbria_board_2026-07-17")) == [
         ("Councillor M Fryer", "Chair", "Present"), ("Councillor J Brook", "Vice Chair", "Present"),
@@ -169,8 +169,8 @@ def test_members_classified(tmp_path):
     assert roles[0] == ("Mayor Luke Campbell", "mayor") and out[0]["party"] == "REF"
     assert ("Councillor Tock", "substitute") in roles
     assert [r for n, r in roles if n == "[name removed]"] == ["appointed"] * 3
-    assert set(removed) == {"J. Adamson", "J. Speedy", "J. Evison"}
-    assert authority.remove_names("J. Evison asked about policing.", removed) == "[name removed] asked about policing."
+    assert set(removed) == {"J. Alderwick", "J. Swiftwood", "J. Eastcote"}
+    assert authority.remove_names("J. Eastcote asked about policing.", removed) == "[name removed] asked about policing."
     # a councillor named with the council in a column beside them is that council's member
     a = {"meeting_id": "m", "gss": TV, "date": d, "year": 2025, "member_id": "x", "member_type": "",
          "name": "Councillor Brenda Harrison", "role": "", "attendance": "Present", "party_label": "", "ward": "",
@@ -194,7 +194,7 @@ Members:
 
 Officers in attendance:
 
- Tom Bryant, TVCA Assistant Director of Infrastructure
+ Tom Bramley, TVCA Assistant Director of Infrastructure
 
 Apologies for absence:
 
@@ -260,11 +260,11 @@ Mayor Chris Cooke
 Councillor Alec Brown
 Councillor Paul Rowling
 
-Matthew Ord
+Matthew Orrell
 
 Officers
 
-Tom Bryant
+Tom Bramley
 
 Tees Valley Mayor
 Leader, Darlington Borough Council
@@ -284,7 +284,7 @@ Anything is possible
     found = {a.name: a.representing for a in docsite.attendees(text)}
     assert found["Mayor Chris Cooke"] == "Mayor of Middlesbrough, Middlesbrough Council"
     assert found["Councillor Paul Rowling"] == "Deputy Leader, Stockton-on-Tees Borough Council"
-    assert found["Matthew Ord"] == "Chair of the Business Board" and "Tom Bryant" not in found
+    assert found["Matthew Orrell"] == "Chair of the Business Board" and "Tom Bramley" not in found
     assert docsite.representing_council(found["Mayor Chris Cooke"]) == "Middlesbrough Council"
     assert docsite.representing_council(found["Councillor Paul Rowling"]) == "Stockton-on-Tees Borough Council"
     assert docsite.representing_council("Mayor of Middlesbrough") == "Middlesbrough"

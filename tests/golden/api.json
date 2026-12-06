@@ -797,7 +797,7 @@
    },
    {
     "closed": false,
-    "contact": "  c@d.org  ",
+    "contact": "  c@d.example  ",
     "id": 3,
     "kind": "unfair",
     "message": "A loaded word in a briefing.",
@@ -847,7 +847,7 @@
   "statements": [
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 1,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -866,7 +866,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 2,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -885,7 +885,7 @@
    },
    {
     "council": null,
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 3,
     "link": "",
     "log": [
@@ -904,7 +904,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 4,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -923,7 +923,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 5,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -942,7 +942,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 6,
     "link": "",
     "log": [
@@ -961,7 +961,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 7,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -980,7 +980,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 8,
     "link": "",
     "log": [
@@ -999,7 +999,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 9,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [

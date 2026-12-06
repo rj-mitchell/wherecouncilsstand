@@ -400,8 +400,44 @@ def test_the_familys_check_gets_counts_and_ages_and_nothing_a_reader_wrote(setti
     # weekly summary without reaching the server. No weekly report has been saved here yet.
     assert set(body) == {"site", "at", "versions", "waiting", "backups", "figures", "weekly"}
     assert body["site"] == "councils" and body["weekly"] == {"week": None, "figures": {}}
-    assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0}
+    # and one more count since the privacy plan of December 2026 (docs/DECISIONS.md, 59): how many of the open
+    # reports are complaints about how information is handled, which the law says are acknowledged within 30 days.
+    # The reader's report above is not one.
+    assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0,
+                               "complaints": 0}
     assert set(body["backups"]) == {"newest_hours", "offsite_hours", "offsite_ok"}
     assert body["figures"]["briefings"] == 1 and body["figures"]["checks"] == 2 and body["figures"]["errors"] == 0
     assert "bin collections" not in answer.text and "reader@example.org" not in answer.text
     assert "the-family-token" not in answer.text
+
+    # A complaint about how the site handles someone's information is a report of a kind of its own
+    # ("data-protection"), counted apart while it is open, and again as a count only: never a word of it
+    sent = c.post("/api/report", json={"kind": "data-protection", "contact": "complainer@example.org",
+                                       "message": "You kept my canary-complaint address after closing my report."})
+    assert sent.status_code == 200
+    answer = c.get("/api/check", headers=with_token)
+    assert (answer.json()["waiting"]["reports"], answer.json()["waiting"]["complaints"]) == (2, 1)
+    assert "canary-complaint" not in answer.text and "complainer@example.org" not in answer.text
+    (complaint,) = [r for r in site.replies.reports() if r["kind"] == "data-protection"]
+    assert complaint["contact"] == "complainer@example.org"       # stored, with the address to acknowledge it at
+    site.replies.close(complaint["id"], outcome="resolved", note="Acknowledged and answered.")
+    waiting = c.get("/api/check", headers=with_token).json()["waiting"]
+    assert (waiting["reports"], waiting["complaints"]) == (1, 0)      # open ones only
+    # a kind there is not is still refused, the sister sites' older words for other things among them
+    for kind in ("complaint", "privacy", "privacy-complaint"):
+        assert c.post("/api/report", json={"kind": kind, "message": "No such kind is taken."}).status_code == 422
+
+
+def test_the_report_form_offers_the_complaint_about_how_information_is_handled():
+    """The family glossary's "The Corrections page": the choice, after "Remove a private person's details" and
+    before "Something else", with the hint shown when it is chosen (web/src/components/ReportForm.tsx, whose own
+    test, web/src/__tests__/statements.test.tsx, renders it and sends one)."""
+    from pathlib import Path
+
+    form = (Path(__file__).parents[1] / "web" / "src" / "components" / "ReportForm.tsx").read_text(encoding="utf-8")
+    assert re.findall(r'<option value="([a-z-]+)">', form) == ["error", "unfair", "statement", "takedown",
+                                                                "data-protection", "other"]
+    assert '<option value="data-protection">A complaint about how we handle your information</option>' in form
+    assert ('"data-protection":\n    "Tell us what happened. We acknowledge every complaint within 30 days, keep you '
+            'told of progress and tell you the outcome.",') in form
+    assert '{HINT[kind]}' in form                                     # the hint of whichever choice is made

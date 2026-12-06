@@ -114,7 +114,8 @@ the charity is registered and its Google Ads account has the conversions set up 
    terms name if it is not simply "Google". Read it against the checklist, and merge it. Until it is finished the site
    will not start with measurement on.
 2. The front door. On this server Where MPs Stand's Caddy front door sends its own content security policy in place
-   of any site's, and it would block the Google tag; this app sends none of its own. Once Where MPs Stand carries
+   of any site's, and it would block the Google tag; this app's own policy, which adds the kit's hosts while
+   measuring, is replaced by it. Once Where MPs Stand carries
    `MEASURED_SITES` support (its own measurement work, or the charity's `family/front-door-measurement.patch` applied
    to `wherempsstand` and merged, then `cd /opt/hansardgpt/deploy && bash update.sh`), add this site's domain to
    `MEASURED_SITES` in `/opt/hansardgpt/deploy/.env` (space-separated, beside any other site already there, for

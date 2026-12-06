@@ -403,7 +403,8 @@ def test_the_pages_use_the_family_glossarys_words():
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
     assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
-    assert "Last updated 2 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
+    # (dated 6 December 2026 since decision 60: what was written in a closed report goes after six years)
+    assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
     assert ("We can’t find a page at this address. It may have been mistyped, or the page may have moved.</p>\n"
@@ -436,7 +437,7 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
         notice = read(name)
         assert "<h2>Legal basis</h2>" in notice and "on the basis of legitimate interests" in notice, name
         assert notice.index("<h2>Legal basis</h2>") < notice.index("<h2>Your rights</h2>"), name
-        assert "Last updated 2 December 2026" in notice, name
+        assert "Last updated 6 December 2026" in notice, name     # as above: decision 60 changed both
     assert "its legal basis is your consent" not in read("privacy.html")      # it measures nothing today
     assert read("privacy-measurement.html").count("legal basis is your consent") == 2
 

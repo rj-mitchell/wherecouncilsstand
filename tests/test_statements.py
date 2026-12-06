@@ -40,7 +40,7 @@ def with_vote(cfg) -> None:
 def body(**over) -> dict:
     return {"page": f"https://wherecouncilsstand.com/votes/{VOTE}", "name": "Steve Houghton",
             "role": "Councillor, Barnsley Metropolitan Borough Council", "text": WORDS,
-            "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1", "email": "cllr@barnsley.gov.uk",
+            "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1", "email": "cllr@barnsley.example",
             "acting": True, **over}
 
 
@@ -72,7 +72,7 @@ def test_a_statement_is_received_as_waiting_and_not_shown(site):
     assert r.status_code == 200 and r.json()["ok"]
     st = state.statement(r.json()["id"])
     assert st["status"] == "pending" and st["item"] == f"/votes/{VOTE}" and st["about"] == BARNSLEY
-    assert st["email"] == "cllr@barnsley.gov.uk" and st["text"] == WORDS
+    assert st["email"] == "cllr@barnsley.example" and st["text"] == WORDS
     assert c.get("/api/statements", params={"page": f"/votes/{VOTE}"}).json()["statements"] == []
 
 
@@ -116,13 +116,13 @@ def test_every_required_field_is_required(site, missing):
 def test_a_name_and_role_are_kept_on_one_line(site):
     """A name or role is never blank or only spaces (as Where Countries Stand); spaces around and within are tidied."""
     c, _, state, _ = site
-    first = sent(state, f"/votes/{VOTE}", BARNSLEY, "  Cllr  Steve\nHoughton ", "Councillor", "Words.", "", "a@b.gov.uk")
+    first = sent(state, f"/votes/{VOTE}", BARNSLEY, "  Cllr  Steve\nHoughton ", "Councillor", "Words.", "", "a@b.example")
     assert state.statement(first)["name"] == "Cllr Steve Houghton"
     for bad in ("", " ", "X", "  \t ", None):
         with pytest.raises(Refused, match="Give your name"):
-            sent(state, f"/votes/{VOTE}", BARNSLEY, bad, "Councillor", "Words.", "", "a@b.gov.uk")
+            sent(state, f"/votes/{VOTE}", BARNSLEY, bad, "Councillor", "Words.", "", "a@b.example")
     with pytest.raises(Refused, match="can be up to 200 characters"):
-        sent(state, f"/votes/{VOTE}", BARNSLEY, "A Name", "x" * 201, "Words.", "", "a@b.gov.uk")
+        sent(state, f"/votes/{VOTE}", BARNSLEY, "A Name", "x" * 201, "Words.", "", "a@b.example")
     r = c.post("/api/statements", json=body(name="  Steve   Houghton ", role=" Leader of  the council "))
     st = state.statement(r.json()["id"])
     assert (st["name"], st["role"]) == ("Steve Houghton", "Leader of the council")
@@ -175,11 +175,13 @@ def test_an_address_is_read_as_the_item_it_names():
 
 def test_the_report_form_takes_the_policys_routes_and_keeps_its_old_ones(site):
     c, _, state, _ = site
-    for kind in ("error", "unfair", "takedown", "other"):
+    # and, since the privacy plan of December 2026 (docs/DECISIONS.md, 59), a complaint about how the site handles
+    # the sender's information, stored as it is sent
+    for kind in ("error", "unfair", "takedown", "data-protection", "other"):
         assert c.post("/api/report", json={"kind": kind, "message": "Something to say"}).status_code == 200
     assert c.post("/api/report", json={"kind": "dispute", "message": "Something to say"}).status_code == 422
     # the newest first, but a request to take a person's name down before everything else
-    assert [r["kind"] for r in state.reports()] == ["takedown", "other", "unfair", "error"]
+    assert [r["kind"] for r in state.reports()] == ["takedown", "other", "data-protection", "unfair", "error"]
 
 
 # The owner's commands
@@ -199,16 +201,16 @@ def owners(tmp_path, monkeypatch, settings):  # noqa: F811
 
 def test_the_owner_lists_publishes_updates_declines_and_withdraws_statements(owners):
     state, archive = owners
-    first = sent(state, f"/votes/{VOTE}", BARNSLEY, "Steve Houghton", "Councillor", WORDS, "", "a@b.gov.uk")
+    first = sent(state, f"/votes/{VOTE}", BARNSLEY, "Steve Houghton", "Councillor", WORDS, "", "a@b.example")
     archive.save("Bins?", {}, [{"type": "final", "answer": None}], id="abc123")
     second = sent(state, "/b/abc123", None, "Barnsley Council", "Democratic services", "Our view.", "",
-                  "dem@barnsley.gov.uk")
+                  "dem@barnsley.example")
     run = CliRunner().invoke
 
     listing = run(cli, ["statements", "list"])
     out = listing.stdout
     assert listing.stderr == ""                                 # the name it has now says nothing more
-    assert f"#{first}" in out and f"#{second}" in out and "pending" in out and "confirm with: a@b.gov.uk" in out
+    assert f"#{first}" in out and f"#{second}" in out and "pending" in out and "confirm with: a@b.example" in out
     assert "(on no council's page: --council)" in out and f"(on {BARNSLEY}'s page)" in out and "(25 words)" in out
     # The name the command had before still works. From wts-core 0.3.0 it says what replaces it, on standard
     # error, before it does its work; standard output and the exit status are unchanged.
@@ -222,7 +224,7 @@ def test_the_owner_lists_publishes_updates_declines_and_withdraws_statements(own
     r = run(cli, ["statements", "publish", str(first), "--checked", "   "])
     assert r.exit_code == 1 and "say how you confirmed who sent it" in r.output
     # nor may the note hold the sender's address, which the privacy notice promises to delete
-    r = run(cli, ["statements", "publish", str(first), "--checked", "Reply from A@b.gov.uk"])
+    r = run(cli, ["statements", "publish", str(first), "--checked", "Reply from A@b.example"])
     assert r.exit_code == 1 and "leave their email address out of it" in r.output
     assert state.statement(first)["status"] == "pending"
     assert run(cli, ["statements", "publish", str(first), "--checked", CHECKED]).output.strip() == "published"
@@ -260,7 +262,7 @@ def test_the_owner_lists_publishes_updates_declines_and_withdraws_statements(own
     r = run(cli, ["statements", "withdraw", str(first)])
     assert r.exit_code == 1 and "is withdrawn, not pending or published" in r.output
 
-    third = sent(state, f"/councils/{BARNSLEY}", BARNSLEY, "X Y", "Z W", "Vote for me.", "", "x@y.org")
+    third = sent(state, f"/councils/{BARNSLEY}", BARNSLEY, "X Y", "Z W", "Vote for me.", "", "x@y.example")
     assert run(cli, ["statements", "decline", str(third), "--reason", "It appeals for votes."]).output.strip() == \
         "declined"
     r = run(cli, ["statements", "decline", str(third), "--reason", "again"])
@@ -295,7 +297,7 @@ def test_a_statement_that_breaks_the_rules_is_removed_and_the_log_says_why(owner
     7.2: "The charity can remove a statement that breaks these rules, and says why"). Withdrawing is for when its
     author asks. `statements show` and `statements log` read everything done to one."""
     state, _ = owners
-    sid = sent(state, f"/votes/{VOTE}", BARNSLEY, "Steve Houghton", "Councillor", WORDS, "", "a@b.gov.uk")
+    sid = sent(state, f"/votes/{VOTE}", BARNSLEY, "Steve Houghton", "Councillor", WORDS, "", "a@b.example")
     run = CliRunner().invoke
     r = run(cli, ["statements", "remove", str(sid), "--reason", "It names an officer."])
     assert r.exit_code == 1 and "is pending, not published" in r.output          # only what is shown
@@ -317,9 +319,9 @@ def test_the_confirming_address_is_deleted_three_months_after_a_statement_ends(t
     state = open_replies(db, lambda: None, open_archive(db, clock), clock)
     archive = open_archive(db, clock)
     archive.save("Bins?", {}, [{"type": "final", "answer": None}], id="abc123")
-    shown = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "shown@x.gov.uk")
-    gone = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "gone@x.gov.uk")
-    no = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "no@x.gov.uk")
+    shown = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "shown@x.example")
+    gone = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "gone@x.example")
+    no = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "no@x.example")
     state.publish(shown, checked=CHECKED)
     state.publish(gone, checked=CHECKED)
     state.withdraw(gone, "Withdrawn by its author.")
@@ -328,7 +330,7 @@ def test_the_confirming_address_is_deleted_three_months_after_a_statement_ends(t
     clock.set("2026-04-10T10:00:00+00:00")
     assert state.forget_old_emails() == 2
     assert state.statement(gone)["email"] is None and state.statement(no)["email"] is None
-    assert state.statement(shown)["email"] == "shown@x.gov.uk"         # kept while it is shown
+    assert state.statement(shown)["email"] == "shown@x.example"         # kept while it is shown
     assert months_before(datetime(2026, 5, 31, tzinfo=UTC), 3) == datetime(2026, 2, 28, tzinfo=UTC)
     assert months_before(datetime(2026, 2, 10, tzinfo=UTC), 3) == datetime(2025, 11, 10, tzinfo=UTC)
 
@@ -339,7 +341,7 @@ def test_the_address_is_kept_for_just_under_three_months(tmp_path, settings):  #
     archive = open_archive(db, clock)
     archive.save("Bins?", {}, [{"type": "final", "answer": None}], id="abc123")
     state = open_replies(db, lambda: None, archive, clock)
-    sid = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "a@x.gov.uk")
+    sid = sent(state, "/b/abc123", BARNSLEY, "A B", "B C", "Words.", "", "a@x.example")
     state.decline(sid, "Off topic.")
     clock.set("2026-11-13T11:00:00+00:00")
     assert state.forget_old_emails() == 0
@@ -361,7 +363,7 @@ def test_a_published_statement_is_shown_beside_its_item_and_on_its_councils_page
     [on_page] = c.get("/api/statements", params={"council": BARNSLEY.lower()}).json()["statements"]
     assert on_page["about"].startswith("Notice of Motion - Weekly Bin Collections, 26 February 2025")
     assert c.get("/api/statements").status_code == 422
-    assert "cllr@barnsley.gov.uk" not in json.dumps(beside) + json.dumps(on_page)
+    assert "cllr@barnsley.example" not in json.dumps(beside) + json.dumps(on_page)
 
 
 def test_the_pages_sent_to_readers_without_scripts_carry_the_statement_after_the_record(site, tmp_path):
@@ -375,7 +377,7 @@ def test_the_pages_sent_to_readers_without_scripts_carry_the_statement_after_the
     cfg.raw.setdefault("paths", {})["web_dist"] = str(dist)
     t = TestClient(create_app(cfg, state=state.db))
     sid = sent(state, f"/votes/{VOTE}", BARNSLEY, "Steve <Houghton>", "Councillor", "First para.\n\nSecond.",
-               "https://example.org/r", "a@b.gov.uk")
+               "https://example.org/r", "a@b.example")
     state.publish(sid, checked=CHECKED)
     vote = t.get(f"/votes/{VOTE}").text
     today = date.today()
@@ -398,7 +400,7 @@ def test_a_statement_never_reaches_the_ai_model_or_the_search(site):
     c, fake, state, _ = site
     for page in (f"/votes/{VOTE}", f"/councils/{BARNSLEY}"):
         state.publish(sent(state, page, BARNSLEY, "Steve Houghton", "Councillor",
-                           f"bin collections weekly {WORDS}", "", "a@b.gov.uk"), checked=CHECKED)
+                           f"bin collections weekly {WORDS}", "", "a@b.example"), checked=CHECKED)
     evs = events(c.post("/api/ask", json={"question": "What has Barnsley decided about weekly bin collections?"}))
     assert fake.calls and evs[-1]["type"] == "final"
     assert MARKER not in json.dumps(fake.calls, default=str) and MARKER not in json.dumps(evs)

@@ -1107,7 +1107,7 @@ WORDS = ("I voted against this motion because the council had already agreed a r
          "minutes of that meeting set it out.")
 FORM = {"page": f"https://wherecouncilsstand.com/votes/{VOTE}", "name": "Steve Houghton",
         "role": "Councillor, Barnsley Metropolitan Borough Council", "text": WORDS,
-        "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1", "email": "cllr@barnsley.gov.uk",
+        "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1", "email": "cllr@barnsley.example",
         "acting": True}
 
 
@@ -1182,7 +1182,7 @@ API_STEPS: list[dict[str, Any]] = [
             message="The vote is shown on the wrong side.", contact="reader@example.org"),
     _report("a request to take a name down", kind="takedown", page="/councils/E08000038",
             message="Please remove my name."),
-    _report("characterised unfairly", kind="unfair", message="A loaded word in a briefing.", contact="  c@d.org  "),
+    _report("characterised unfairly", kind="unfair", message="A loaded word in a briefing.", contact="  c@d.example  "),
     _report("another kind", kind="other", message="Something else entirely"),
     _report("a report with no kind is an error report", message="Wrong party", page=""),
     _report("a kind that is none of them", kind="dispute", message="Something to say"),
@@ -1208,14 +1208,14 @@ CHECKED = "Reply from the address on the council's website, 12 November."
 OWNER_SENT: list[dict[str, Any]] = [
     _statement("1: beside the vote"),
     _statement("2: beside a briefing", page="/b/abc123", name="Barnsley Council", role="Democratic services",
-               text="Our view.", link="", email="dem@barnsley.gov.uk"),
+               text="Our view.", link="", email="dem@barnsley.example"),
     _statement("3: beside the council's page, to be declined", page=f"/councils/{BARNSLEY}", name="X Y", role="Z W",
-               text="Vote for me.", link="", email="x@y.org"),
+               text="Vote for me.", link="", email="x@y.example"),
     _statement("4: beside Guildford's page, to be withdrawn while waiting", page=f"/councils/{GUILDFORD}",
                name="Julia McShane", role="Leader, Guildford Borough Council", text="First para.\n\nSecond.",
-               email="leader@guildford.gov.uk"),
+               email="leader@guildford.example"),
     _statement("5: beside the vote, left waiting", name="Hannah Kitching", role="Councillor", link="",
-               text="I moved this motion.", email="hk@barnsley.gov.uk"),
+               text="I moved this motion.", email="hk@barnsley.example"),
     _report("1", kind="error", page=f"/votes/{VOTE}", message="The vote is shown on the wrong side.",
             contact="reader@example.org"),
     _report("2", kind="takedown", page="/councils/E08000038", message="Please remove my name."),

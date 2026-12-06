@@ -918,8 +918,8 @@ def test_every_answer_to_a_report_or_a_statement_is_as_before(tmp_path):
         r["id"] -= 1
     # 3. A report's contact is kept without the spaces typed around it (the package's; nobody is shown it but the
     #    owner, who replies to it)
-    assert then["reports"][2]["contact"] == "  c@d.org  " and now["reports"][2]["contact"] == "c@d.org"
-    then["reports"][2]["contact"] = "c@d.org"
+    assert then["reports"][2]["contact"] == "  c@d.example  " and now["reports"][2]["contact"] == "c@d.example"
+    then["reports"][2]["contact"] = "c@d.example"
     assert now["reports"] == then["reports"]
     # 4. Text cleaning now closes runs of blank lines: line endings are made plain and three or more in a row become one blank line.
     #    The words themselves are never changed.

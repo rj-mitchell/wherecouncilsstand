@@ -11,7 +11,8 @@
     councils index && councils embed          # keyword index, then meaning search (slow; resumable)
     councils backup --to /backups             # copy the state database (scheduled)
     councils restore /backups/councils-state-2026-11-14.sqlite.gz    # put a backup back (stop the site first)
-    councils reports list                     # problems and takedown requests sent through the site
+    councils reapply-erased                   # after a restore: erase again what was erased since the backup
+    councils reports list                     # problems, takedown requests and complaints sent through the site
     councils reports close 12                 # mark one dealt with (its contact address is deleted)
     councils withdraw <id> --reason "..."     # withdraw a saved briefing (/b/<id>)
     councils statements list                  # statements under the right of reply, waiting and published
@@ -60,7 +61,7 @@ from wts_core.state import StateDB
 from wts_core.usage import PriceTable
 
 from councils.config import SITE, load_settings
-from councils.replies import OWNERS_MESSAGES, hidden_now, open_replies
+from councils.replies import COMPLAINT, COMPLAINT_LABEL, OWNERS_MESSAGES, hidden_now, open_replies
 from councils.state import (
     BACKUP_ALERTS,
     BACKUPS,
@@ -347,6 +348,8 @@ def _statement_lines(st: Mapping[str, Any]) -> list[str]:
 def _report_lines(r: Mapping[str, Any]) -> list[str]:
     lines = [f"#{r['id']}  {r['at']}  {r['kind']}  {r['page'] or '-'}{'  (closed)' if r['closed_at'] else ''}",
              f"    {r['message']}"]
+    if r["kind"] == COMPLAINT:      # the law's own timetable for it (Data Protection Act 2018, s.164A; decision 59)
+        lines.insert(1, f"    {COMPLAINT_LABEL}")
     if r["contact"]:
         lines.append(f"    reply to: {r['contact']}")
     if r["public_note"]:
@@ -513,7 +516,60 @@ OPS_WORDING = OpsWording(
     offsite_help="Check the off-site backup bucket: whether the key works, and how many of this site's backups are "
                  "there.",
 )
-app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lambda: CLOCK))
+
+
+def _forget_cached(briefing_id: str) -> None:
+    """Drop a withdrawn briefing's copies from the answer cache, as withdrawing it does."""
+    forget_replays(_state(), briefing_id, CLOCK)
+
+
+def _note_erased() -> None:
+    """Before a backup or a restore: add to the record of erasures what the database has erased (erased.py,
+    restored.py; decision 59), so that a restore first records what the database it replaces had erased. Never in
+    the way of the command itself."""
+    from councils import restored
+
+    try:
+        settings = load_settings()
+        state_db = settings.state_db
+        if state_db.with_name(state_db.name + ".before-restore").exists():
+            return  # an earlier restore's kept copy is still there: nothing is touched until the owner has dealt with it
+        restored.note(settings, CLOCK.now())
+    except Exception:  # noqa: BLE001 - a database too damaged to read is the very thing being restored
+        logging.getLogger(__name__).warning("the record of erasures could not be brought up to date", exc_info=True)
+
+
+app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lambda: CLOCK, before=_note_erased))
+
+
+def _tidy_old_reports() -> list[str]:
+    """The nightly step: what was written in a report closed more than six years ago is deleted (decision 60)."""
+    from councils import old_reports
+
+    return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
+
+
+def _tidy_erased() -> list[str]:
+    """The nightly step: erase again whatever a restore brought back, then note the day's erasures."""
+    from councils import restored
+
+    settings = load_settings()
+    done, rewritten = restored.reapply(settings, _state(), CLOCK.now(), forget_cached=_forget_cached)
+    return [restored.said(done, rewritten, restored.note(settings, CLOCK.now()))]
+
+
+@app.command("reapply-erased")
+def reapply_erased() -> None:
+    """After a restore: erase again what was erased after the backup was made (report contact addresses, ended
+    statements, withdrawn briefings, and the names on the suppression list in stored briefings), from the record
+    kept beside the database. The site does the same when it starts and every night; this is for doing it at once,
+    and for seeing what was put back."""
+    from councils import restored
+
+    settings = load_settings()
+    done, rewritten = restored.reapply(settings, _state(), CLOCK.now(), forget_cached=_forget_cached)
+    typer.echo(restored.said(done, rewritten))
+
 
 # Statistics, the weekly report and the nightly tidy: the shared package's commands
 
@@ -605,7 +661,10 @@ app.add_typer(_with_coverage(stats_commands(
     # the right of reply's deletions. The command itself then sees to the site's old tables, after these (so an
     # address deleted tonight is gone from the old row tonight), and last writes the file out afresh, so that
     # nothing deleted is left in its unused space (wts-core 0.3.0; the site had steps of its own for both)
-    also_tidy=[replies_tidy(_replies, REPLIES_WORDING)],
+    # and after them the record of erasures (erased.py, restored.py; decision 59): what a restore brought back is
+    # erased again, and the day's erasures are noted. Before it, the words of reports closed more than six years
+    # ago go (old_reports.py; decision 60).
+    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],
     # how long a cached answer is kept: the tidy deletes the older ones on a night when no new answer is stored
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     # the briefings whose questions `councils propose-questions` never proposes
