@@ -53,7 +53,8 @@ def test_the_app_sends_the_familys_security_headers_on_every_answer(settings, tm
         r = c.get(path)
         policy = policy_of(r)
         assert policy["default-src"] == "'self'", path
-        assert policy["object-src"] == "'none'" and policy["base-uri"] == "'self'", path
+        assert policy["object-src"] == "'none'" and policy["base-uri"] == "'none'", path
+        assert policy["style-src"] == "'self'", path          # no 'unsafe-inline' (XF-07; decision 62)
         assert policy["form-action"] == "'self'" and policy["frame-ancestors"] == "'none'", path
         assert "*" not in r.headers["content-security-policy"] and "https://" not in r.headers["content-security-policy"]
         assert r.headers["x-content-type-options"] == "nosniff", path

@@ -43,9 +43,12 @@ _LICENCE = re.compile(r'(<p class="wts-foot__notices">.*?</p>)', re.S)
 
 
 # The content security policy the front door sends for this site (Where MPs Stand's deploy/Caddyfile, the snippet
-# "other_site"): the family's set. The app sends the same when it is run without the front door.
-FRONT_DOOR_CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
-                  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+# "other_site"): the family's set. The app sends the same when it is run without the front door. Since the audit of
+# December 2026 (XF-07; decision 62) styles come only from the site's own files, with no 'unsafe-inline': a style
+# set by script (React's style props) is allowed by any policy, and no page has a <style> element or a style
+# attribute in what the server sends. base-uri is 'none': no page has a <base>.
+FRONT_DOOR_CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; connect-src 'self'; "
+                  "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 # the hosts the Google tag needs, as the family kit lists them (web/public/family, copied into the build)
 KIT_HOSTS = "measure-csp.json"
 
