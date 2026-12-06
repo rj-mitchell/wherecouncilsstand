@@ -395,7 +395,10 @@ def test_the_pages_use_the_family_glossarys_words():
     assert not re.search(r"<h2[^>]*>(Running the site|In the family|More about the site|Who runs it)</h2>", about)
     for anchor in ("fair", "impartiality", "running", "independence", "contact", "pages"):   # old links still land
         assert f'id="{anchor}"' in about, anchor
-    assert '<a href="/named">If you’re named on this site</a>' in about and 'href="https://wheretheystand.uk/about"' in about
+    assert '<a href="/named">If you’re named on this site</a>' in about and 'href="https://wheretheystand.uk/"' in about
+    # the hub's About sections for the charity and for how the sites are paid for (kit 2.8.2)
+    assert '<a href="https://wheretheystand.uk/about#charity">the charity</a>' in about
+    assert '<a href="https://wheretheystand.uk/about#money">how the sites are paid for</a>' in about
     assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
