@@ -154,6 +154,11 @@ councillor: Mrs Williams
 councillor: Ms Macdonald
 councillor: Ms Ward
 
+# Wokingham Borough Council's full council of 17 September 2026 (tests/fixtures/topics/climate-and-net-zero-Mh2cOviyLWk.json):
+# the minutes style him "Councillor Moses Iyengunmwena", and the briefing names him as a Conservative councillor; a
+# title of his motion is among the titles tests/test_sisters.py checks
+councillor: Moses Iyengunmwena  # "Councillor Moses Iyengunmwena" in the Wokingham minutes the fixture holds
+
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #
 # Hull and East Yorkshire's board of 26 September 2025: the commissioner and the two board chairs who sit with the
