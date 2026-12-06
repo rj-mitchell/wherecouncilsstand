@@ -279,7 +279,7 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 | `councils index` | Rebuild the search index for all councils, keeping the vectors of unchanged passages. Waits for the server's update lock |
 | `councils embed` | Embed passages not yet embedded (`--again` after a change of embedding model). Waits for the server's update lock, as `councils index` does |
 | `councils optimize` | Compact the search index and delete superseded files |
-| `councils reports`, `councils withdraw` | Reports and takedown requests, and withdrawn briefings |
+| `councils reports`, `councils withdraw` | Reports, takedown requests and complaints about how information is handled, and withdrawn briefings |
 | `councils statements` | Statements under the right of reply |
 | `councils hide`, `unhide`, `hidden` | Hide a page while a concern about it is decided |
 | `councils suppress add`, `suppress list` | Remove a name or phrase the automatic rules missed (the suppression list) |
@@ -287,6 +287,7 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 | `councils stats`, `weekly-report`, `propose-questions` | How briefings went, and test questions proposed from readers' own |
 | `councils tidy` | The nightly deletion, after each backup |
 | `councils backup`, `backup-check`, `offsite`, `restore` | The state database's backups |
+| `councils reapply-erased` | After a restore: erase again what was erased after the backup was made ("Putting a backup back", below) |
 | `councils evaluate`, `councils eval` | The briefing test set ([`EVALUATION.md`](EVALUATION.md)) |
 | `councils topics list`, `topics refresh` | The topic briefings: when each was written, and writing those that are due ("Topic briefings", below) |
 
@@ -406,9 +407,19 @@ logs app` says "no price for the-new-model".
 
 ### Reports and the corrections log
 
-Reports come in through the site's form on four routes (decisions 22 and 45): `error` ("An error"), `unfair`
+Reports come in through the site's form on five routes (decisions 22, 45 and 56): `error` ("An error"), `unfair`
 ("An unfair description"), `takedown` ("Remove a private person's details", from someone who isn't a councillor: deal
-with these first) and `other` ("Something else"). Reply within 5 working days and decide within 20, and log the decision and its reasons for the trustees.
+with these first), `data-protection` ("A complaint about how we handle your information") and `other` ("Something
+else"). Reply within 5 working days and decide within 20, and log the decision and its reasons for the trustees.
+
+A report of the kind `data-protection` is a complaint about how the site handles someone's information, and the law
+gives it a timetable of its own (Data Protection Act 2018, section 164A): acknowledge it within 30 days of the day
+it arrived, keep the person told of progress, and tell them the outcome. `councils reports list` says so under it.
+The site's check answer counts the open ones (`waiting.complaints`), and the email that says a new report is waiting
+names it as a complaint (Where MPs Stand's `deploy/waiting-alert.sh`, which reads every site on the server). Enter it
+in the charity's complaints and requests log, and follow the charity's
+`policies/data-protection/complaints-and-requests.md`. Closing the report deletes its contact address, so reply
+first.
 
 ```bash
 docker compose run --rm -T app councils reports list           # open reports, takedown requests first (--all for every one)
@@ -510,8 +521,8 @@ Names of people who aren't councillors are removed by rules (`src/councils/parse
 some. When a takedown request names one still shown, or you find one, put it on the suppression list:
 
 ```bash
-docker compose run --rm -T app councils suppress add "North Somerset" "Lucy Byrne" --note "takedown request 41"
-docker compose run --rm -T app councils suppress add E07000216 "Steve Dally" --item E07000216:1234:5678   # in one item only
+docker compose run --rm -T app councils suppress add "North Somerset" "Lucy Bexley" --note "takedown request 41"
+docker compose run --rm -T app councils suppress add E07000216 "Steve Darby" --item E07000216:1234:5678   # in one item only
 docker compose run --rm -T app councils suppress list
 docker compose run --rm -T app councils index E06000024        # then take it out of the search index (that council only)
 ```
@@ -620,9 +631,12 @@ It prints a line for each thing it does, in this order:
    for more than a day;
 5. statements' confirming addresses three months after a statement was withdrawn, declined or removed, and
    reports and statements nobody decided in three months;
-6. until 1 February 2027, the same deletions in the tables the site kept before wts-core; on that day it drops those
+6. anything a restore from a backup brought back is erased again, and the day's erasures are noted in the record
+   of erasures ("Putting a backup back", below): its line is "Nothing erased had come back: no restore to make
+   good.", or what it erased again, and how many erasures were newly noted in `erased.jsonl`;
+7. until 1 February 2027, the same deletions in the tables the site kept before wts-core; on that day it drops those
    tables ("The move onto wts-core, and going back", below);
-7. last, it writes the database out afresh, so that nothing deleted is left in the file's unused space, where
+8. last, it writes the database out afresh, so that nothing deleted is left in the file's unused space, where
    SQLite would otherwise keep it and every backup would copy it.
 
 If the site was using the file at that moment, the last line says the database was not written out afresh, and it
@@ -653,7 +667,45 @@ docker compose up -d app
 ```
 
 A backup no longer in `backups/` can be downloaded from the B2 bucket first. The backup is checked before anything
-is replaced (that it opens, is this site's, and has the tables), and the database it replaces is kept beside it.
+is replaced (that it opens, is this site's, and has the tables), and the database it replaces is kept beside it,
+as `/data/state.db.before-restore`. That copy holds what the site had deleted, so delete it once the restored site
+is right (`docker compose run --rm -T app sh -c 'rm -f /data/state.db.before-restore*'`). While it is there,
+another restore is refused, so the only copy of what the first restore replaced is never overwritten.
+
+A restore must not bring back what was erased after the backup was made: the contact address of a report closed
+since, a statement withdrawn, declined or removed since (and its confirming address), a briefing withdrawn since,
+and a name put on the suppression list since, in the stored copies of saved and cached briefings. The site keeps a
+record of erasures for this, `erased.jsonl`, beside the database in the data folder: numbers and times only, never
+a name or an address (`src/councils/erased.py`, the module every site on the server keeps). The suppression list
+is its own record: it is a file beside the database, which a restore leaves as it is. The restore command brings
+the record up to date from the database it is about to replace, and the site erases again whatever the record
+names, and rewrites the stored briefings without what is on the suppression list, when it starts
+(`src/councils/restored.py`). So the three commands above are enough. To do it at once and see what was put back:
+
+```bash
+docker compose run --rm -T app councils reapply-erased
+```
+
+It says, for example, "Erased again after a restore: 1 report contact address(es) deleted, 1 statement(s) ended,
+1 briefing(s) withdrawn. 2 stored briefings rewritten without what is on the suppression list." The nightly tidy
+does the same and notes the day's erasures. Then:
+
+- A report whose address was deleted again is open again, as it was in the backup: close it again
+  (`councils reports list`).
+- What is deleted by its age (a visitor's code, a failed question, an old address, the same in the site's old
+  tables) is deleted by the next `councils tidy`; run it straight after a restore rather than wait for the night.
+- Anything hidden while a concern was decided after the backup was made is shown again, and anything shown again
+  since is hidden again: check `councils hidden`, `councils reports list` and the charity's complaints and requests
+  log, and put it right by hand. Hiding is not recorded, because it erases nothing.
+- A statement published, or a report's public note written, after the backup was made is not in it: publish or
+  close again from the charity's log.
+- The search index and the minutes are not in the backup and are not changed by a restore. A name on the
+  suppression list stays out of the index only if the council was indexed again after it was added
+  ("Removing a name the rules missed", above).
+- The record and the suppression list are on the server only. After losing the server and its data folder there
+  is neither: write the suppression list again from the takedown requests' notes, go through the charity's
+  complaints and requests log for the two months before, and do again by hand what each entry says was deleted,
+  withdrawn or removed.
 
 `councils restore` refuses a backup made before the move onto wts-core, which has only the old tables. Put one back
 by hand, and the import ("The move onto wts-core, and going back", below) runs again when the site starts. A
@@ -665,6 +717,11 @@ gunzip -c backups/councils-state-2026-11-10.sqlite.gz > /tmp/state.db
 docker compose run --rm -T -v /tmp/state.db:/restore.db app sh -c 'cp /data/state.db /data/state.replaced.db && cp /restore.db /data/state.db'
 docker compose up -d app
 ```
+
+Put back by hand, the record of erasures is not brought up to date first (only `councils restore` and
+`councils backup` do that): run `docker compose run --rm -T app councils tidy` on the live database before
+replacing it, so the record holds what it had erased, and `councils reapply-erased` after. A backup that old was
+made before most of what the record could name.
 
 ## The move onto wts-core, and going back
 

@@ -41,8 +41,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # What `councils tidy` prints before its lines for the old tables and the file, since wts-core 0.3.0: the package's own deletions,
 # of which the notes of failed briefings (this site keeps none), the visitor secrets and the cached answers are
-# new lines, and then the site's one step, the right of reply's.
-def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str) -> list[str]:
+# new lines, and then the site's steps: the right of reply's, and, since the privacy plan of December 2026
+# (docs/DECISIONS.md, 56), the record of erasures': nothing had been restored on these nights, and what the database
+# holds as erased is noted for the day something is (``noted``: its reports without a contact address, its ended
+# statements and its withdrawn briefings, and the same in the old tables, of the age a backup could still hold as
+# they were).
+def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str, noted: int) -> list[str]:
     def counted(n: int, one: str) -> str:
         return f"{n} {one}{'' if n == 1 else 's'}"
 
@@ -54,7 +58,8 @@ def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str) -> li
             f"Deleted {counted(secrets, 'visitor secret')} of earlier days.",
             f"Deleted {counted(cached, 'cached answer')} older than the 168 hours the site keeps one.",
             "Deleted 0 copies of the database made before an import, older than 60 days.",
-            f"right of reply: {right_of_reply}"]
+            f"right of reply: {right_of_reply}",
+            f"Nothing erased had come back: no restore to make good. {noted} new erasure(s) noted in erased.jsonl."]
 
 
 AFRESH = "Wrote the database out afresh: nothing deleted is left in the file."
@@ -218,7 +223,7 @@ def test_reports_and_statements_are_kept_and_listed_as_before(moved):
     differ = [(a["id"], a["email"], b["email"]) for a, b in zip(golden["kept"]["statements"],
                                                                golden["kept_after_the_tidy"]["statements"], strict=True)
               if a != b]
-    assert differ == [(3, "tim@guildford.gov.uk", "")]
+    assert differ == [(3, "tim@guildford.example", "")]
     then = golden["kept_after_the_tidy"]
     for report in then["reports"]:           # a row the old table held with no page or contact at all
         report["page"], report["contact"] = report["page"] or "", report["contact"] or ""
@@ -226,7 +231,7 @@ def test_reports_and_statements_are_kept_and_listed_as_before(moved):
     # wts-core docs/adr/0008, "confirming the sender": the note of how a sender was confirmed never holds their
     # address. When the address is deleted it is taken out of the log's notes too, which the old code left there.
     was = then["statements"][2]["log"][1]
-    assert was == ["published", "Reply from tim@guildford.gov.uk, 12 August."]
+    assert was == ["published", "Reply from tim@guildford.example, 12 August."]
     assert now["statements"][2]["log"][1] == ["published", "Reply from [address deleted], 12 August."]
     then["statements"][2]["log"][1] = now["statements"][2]["log"][1]
     assert now == then
@@ -260,7 +265,7 @@ def test_what_nobody_decided_in_three_months_lapses_at_the_first_tidy(tmp_path, 
     _, _, app = a_site(tmp / "old", clock, state=open_state(site_settings(tmp / "old"), clock))
     replies = app.state.councils.replies
     waiting = replies.statement(6)
-    assert (waiting["status"], waiting["email"]) == ("pending", "leader@guildford.gov.uk")       # as imported
+    assert (waiting["status"], waiting["email"]) == ("pending", "leader@guildford.example")       # as imported
     assert replies.waiting().statements == 0                                                     # the first tidy
     lapsed = replies.statement(6)
     assert (lapsed["status"], lapsed["email"], lapsed["reason"]) == (
@@ -594,8 +599,8 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     codes = {r[0] for r in con.execute("SELECT visitor FROM usage WHERE visitor IS NOT NULL AND day < '2026-11-13'")}
     con.commit()
     con.close()
-    assert sorted(addresses) == ["c@d.org", "cllr@barnsley.gov.uk", "dem@barnsley.gov.uk", "leader@guildford.gov.uk",
-                                 "recent@barnsley.gov.uk", "tim@guildford.gov.uk"] and len(codes) >= 2
+    assert sorted(addresses) == ["c@d.example", "cllr@barnsley.example", "dem@barnsley.example", "leader@guildford.example",
+                                 "recent@barnsley.example", "tim@guildford.example"] and len(codes) >= 2
     s = site_settings(tmp / "old")
     environment(monkeypatch, s.data_dir)
 
@@ -620,24 +625,24 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     run("statements", "withdraw", "5")
     run("statements", "decline", "6", "--reason", "It is about another councillor's conduct.")
     # until the night's tidy the old rows are as they were, with what the package has already deleted
-    assert old("SELECT contact FROM reports WHERE id = 4") == [("c@d.org",)]
-    assert old("SELECT email FROM statements WHERE id = 3") == [("tim@guildford.gov.uk",)]
-    assert "tim@guildford.gov.uk" in old("SELECT log FROM statements WHERE id = 3")[0][0]
+    assert old("SELECT contact FROM reports WHERE id = 4") == [("c@d.example",)]
+    assert old("SELECT email FROM statements WHERE id = 3") == [("tim@guildford.example",)]
+    assert "tim@guildford.example" in old("SELECT log FROM statements WHERE id = 3")[0][0]
 
     said = run("tidy")["stdout"]
     # 1. a statement's address: gone from the old row wherever the package's row has none, and out of its old log
     #    (statement 3 was withdrawn three months before; the package deleted its address at the first listing)
     assert old("SELECT email, log FROM statements WHERE id = 3") == [
         ("", old("SELECT log FROM statements WHERE id = 3")[0][0])]
-    assert "tim@guildford.gov.uk" not in everything_in(path) and "[address deleted]" in \
+    assert "tim@guildford.example" not in everything_in(path) and "[address deleted]" in \
         old("SELECT log FROM statements WHERE id = 3")[0][0]
     #    while those ended today keep theirs for three months, in the old row as in the package's
     assert old("SELECT id, email FROM statements WHERE email != '' ORDER BY id") == [
-        (4, "cllr@barnsley.gov.uk"), (5, "dem@barnsley.gov.uk"), (6, "leader@guildford.gov.uk"),
-        (7, "recent@barnsley.gov.uk")]
+        (4, "cllr@barnsley.example"), (5, "dem@barnsley.example"), (6, "leader@guildford.example"),
+        (7, "recent@barnsley.example")]
     # 2. a closed report's contact
     assert old("SELECT count(*) FROM reports WHERE contact IS NOT NULL AND contact != ''") == [(0,)]
-    assert "c@d.org" not in everything_in(path)
+    assert "c@d.example" not in everything_in(path)
     # 3. visitors' codes of days gone by: off the old spending rows, and the old daily counts deleted; today's stay
     assert old("SELECT count(*) FROM usage WHERE visitor IS NOT NULL AND day < '2026-11-13'") == [(0,)]
     assert old("SELECT count(*) FROM usage WHERE visitor IS NOT NULL AND day = '2026-11-13'") != [(0,)]
@@ -655,7 +660,7 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     # from the old row tonight; and last the file written out afresh. The site's own second pass over the old
     # tables and its own VACUUM, which 0.2.1 needed, are gone (tidy_lines).
     nothing = "0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact addresses deleted"
-    assert said.splitlines() == tidy_lines(codes=6, secrets=1, cached=1, right_of_reply=nothing) + [
+    assert said.splitlines() == tidy_lines(codes=6, secrets=1, cached=1, right_of_reply=nothing, noted=18) + [
         "Kept the site's old tables within what it promises: 11 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
 
@@ -671,10 +676,12 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     assert set(OLD_TABLE_NAMES) <= open_state(s, clock).tables()
     clock.set("2027-02-01T04:00:00+00:00")
     # the command's own line says which tables went (0.2.1: the site's own second pass dropped them first, and
-    # this line was never printed), after the right of reply's line and before the last
-    assert run("tidy")["stdout"].splitlines()[-3:] == [
+    # this line was never printed), after the right of reply's line and the record of erasures' (decision 56), and
+    # before the last
+    assert run("tidy")["stdout"].splitlines()[-4:] == [
         "right of reply: 0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact "
         "addresses deleted",
+        "Nothing erased had come back: no restore to make good. 0 new erasure(s) noted in erased.jsonl.",
         "Dropped the site's old tables, kept since it moved to the shared package: kv, usage, questions, "
         "answer_cache, briefings, reports, statements.", AFRESH]
     tables = open_state(s, clock).tables()
@@ -718,18 +725,18 @@ def test_the_tidy_says_each_thing_it_did_once_and_in_order_on_a_quiet_night(move
     # week (0.2.1 left it until the next answer was stored), and in the old tables what matches both
     assert first["stdout"].splitlines() == tidy_lines(
         codes=4, secrets=0, cached=1, right_of_reply="1 confirming addresses deleted, 0 statements lapsed "
-        "undecided, 0 old reports' contact addresses deleted") + [
+        "undecided, 0 old reports' contact addresses deleted", noted=12) + [
         "Kept the site's old tables within what it promises: 8 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
     clock.set("2026-11-14T04:30:00+00:00")
     second = command(["tidy"], tmp)
     assert (second["exit_code"], second["stderr"]) == (0, "")
     # the next night: the day of the move is over, so its rows' codes and its secret go
-    assert second["stdout"].splitlines() == tidy_lines(codes=7, secrets=1, cached=0, right_of_reply=nothing) + [
+    assert second["stdout"].splitlines() == tidy_lines(codes=7, secrets=1, cached=0, right_of_reply=nothing, noted=0) + [
         "Kept the site's old tables within what it promises: 10 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
     again = command(["tidy"], tmp)["stdout"].splitlines()        # run twice in a night: nothing is left to do
-    assert again == tidy_lines(codes=0, secrets=0, cached=0, right_of_reply=nothing) + [
+    assert again == tidy_lines(codes=0, secrets=0, cached=0, right_of_reply=nothing, noted=0) + [
         "Kept the site's old tables within what it promises: 0 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
 

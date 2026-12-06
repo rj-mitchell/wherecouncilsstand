@@ -523,7 +523,7 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
 
 @dataclass(frozen=True)
 class Attendee:
-    name: str           # "Councillor Ian Blades", "Mayor Ben Houchen", "Darren Hankey"
+    name: str           # "Councillor Ian Blades", "Mayor Ben Houchen", "Darren Holbeck"
     role: str           # "Chair", "Vice Chair", "Substitute", "Associate member", "" (a member)
     attendance: str     # "Present", "Apologies", "In attendance"
     representing: str   # the body written beside the name: "Middlesbrough Council", "HEY Skills Board Chair"
@@ -611,7 +611,7 @@ def _looks_like_name(name: str, titled: bool) -> bool:
 
 def _person(token: str, attendance: str, section_role: str, titled_run: bool) -> Attendee | None:
     """One name in the list, with what is written beside it: "Councillor Ian Blades (Middlesbrough Council) (Chair)",
-    "Tock (substituting for Councillor Dad)", "J. Evison (Humberside Police and Crime Commissioner)"."""
+    "Tock (substituting for Councillor Dad)", "J. Eastcote (Humberside Police and Crime Commissioner)"."""
     token = token.replace("’", "'").strip(" .:-–")
     role, representing = section_role, ""
     sub = re.search(r"\s+(?:as\s+(?:a\s+)?substitute\s+for|substituting\s+for|on\s+behalf\s+of)\b.*$", token, re.I)

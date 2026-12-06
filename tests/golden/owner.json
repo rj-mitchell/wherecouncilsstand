@@ -37,7 +37,7 @@
   "statements": [
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 1,
     "link": "",
     "log": [
@@ -72,7 +72,7 @@
    },
    {
     "council": "E08000038",
-    "email": "dem@barnsley.gov.uk",
+    "email": "dem@barnsley.example",
     "id": 2,
     "link": "",
     "log": [
@@ -99,7 +99,7 @@
    },
    {
     "council": "E08000038",
-    "email": "x@y.org",
+    "email": "x@y.example",
     "id": 3,
     "link": "",
     "log": [
@@ -122,7 +122,7 @@
    },
    {
     "council": "E07000209",
-    "email": "leader@guildford.gov.uk",
+    "email": "leader@guildford.example",
     "id": 4,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -145,7 +145,7 @@
    },
    {
     "council": "E08000038",
-    "email": "hk@barnsley.gov.uk",
+    "email": "hk@barnsley.example",
     "id": 5,
     "link": "",
     "log": [
@@ -264,7 +264,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Hannah Kitching, Councillor\n    confirm with: hk@barnsley.gov.uk\n    I moved this motion.\n    (4 words)\n#4  2026-11-13T12:06:04+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.gov.uk\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    First para.\n    Second.\n    (3 words)\n#3  2026-11-13T12:05:03+00:00  pending  /councils/E08000038  (on E08000038's page)\n    from: X Y, Z W\n    confirm with: x@y.org\n    Vote for me.\n    (3 words)\n#2  2026-11-13T12:04:02+00:00  pending  /b/abc123  (on no council's page: --council)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.gov.uk\n    Our view.\n    (2 words)\n#1  2026-11-13T12:03:01+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.gov.uk\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    I voted against this motion because the council had already agreed a review of collections, and the minutes of that meeting set it out.\n    (24 words)\n"
+   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Hannah Kitching, Councillor\n    confirm with: hk@barnsley.example\n    I moved this motion.\n    (4 words)\n#4  2026-11-13T12:06:04+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.example\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    First para.\n    Second.\n    (3 words)\n#3  2026-11-13T12:05:03+00:00  pending  /councils/E08000038  (on E08000038's page)\n    from: X Y, Z W\n    confirm with: x@y.example\n    Vote for me.\n    (3 words)\n#2  2026-11-13T12:04:02+00:00  pending  /b/abc123  (on no council's page: --council)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.example\n    Our view.\n    (2 words)\n#1  2026-11-13T12:03:01+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.example\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    I voted against this motion because the council had already agreed a review of collections, and the minutes of that meeting set it out.\n    (24 words)\n"
   },
   {
    "args": [
@@ -618,7 +618,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Cllr Hannah Kitching, Councillor\n    confirm with: hk@barnsley.gov.uk\n    I moved this motion.\n    (4 words)\n#2  2026-11-13T12:04:02+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.gov.uk\n    Our newer view, as the council sent it.\n    (8 words; shown from 2026-11-13)\n"
+   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Cllr Hannah Kitching, Councillor\n    confirm with: hk@barnsley.example\n    I moved this motion.\n    (4 words)\n#2  2026-11-13T12:04:02+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.example\n    Our newer view, as the council sent it.\n    (8 words; shown from 2026-11-13)\n"
   },
   {
    "args": [
@@ -628,7 +628,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Cllr Hannah Kitching, Councillor\n    confirm with: hk@barnsley.gov.uk\n    I moved this motion.\n    (4 words)\n#4  2026-11-13T12:06:04+00:00  withdrawn  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.gov.uk\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    First para.\n    Second.\n    (3 words; withdrawn: Withdrawn by its author.)\n#3  2026-11-13T12:05:03+00:00  declined  /councils/E08000038  (on E08000038's page)\n    from: X Y, Z W\n    confirm with: x@y.org\n    Vote for me.\n    (3 words; declined: It appeals for votes.)\n#2  2026-11-13T12:04:02+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.gov.uk\n    Our newer view, as the council sent it.\n    (8 words; shown from 2026-11-13)\n#1  2026-11-13T12:03:01+00:00  withdrawn  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Leader\n    confirm with: cllr@barnsley.gov.uk\n    New words.\n    (2 words; withdrawn: It names an officer.)\n"
+   "stdout": "#5  2026-11-13T12:07:05+00:00  pending  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Cllr Hannah Kitching, Councillor\n    confirm with: hk@barnsley.example\n    I moved this motion.\n    (4 words)\n#4  2026-11-13T12:06:04+00:00  withdrawn  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.example\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    First para.\n    Second.\n    (3 words; withdrawn: Withdrawn by its author.)\n#3  2026-11-13T12:05:03+00:00  declined  /councils/E08000038  (on E08000038's page)\n    from: X Y, Z W\n    confirm with: x@y.example\n    Vote for me.\n    (3 words; declined: It appeals for votes.)\n#2  2026-11-13T12:04:02+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.example\n    Our newer view, as the council sent it.\n    (8 words; shown from 2026-11-13)\n#1  2026-11-13T12:03:01+00:00  withdrawn  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Leader\n    confirm with: cllr@barnsley.example\n    New words.\n    (2 words; withdrawn: It names an officer.)\n"
   },
   {
    "args": [

@@ -4,8 +4,8 @@ The rules in parse/redact.py remove most names of people who aren't councillors,
 reader asks for a name to be taken down, or the owner finds one, it goes on this list, for one council and, if
 wanted, for one meeting or agenda item only:
 
-    councils suppress add "North Somerset" "Lucy Byrne" --note "takedown request 41"
-    councils suppress add E07000216 "Steve Dally" --item E07000216:1234:5678
+    councils suppress add "North Somerset" "Lucy Bexley" --note "takedown request 41"
+    councils suppress add E07000216 "Steve Darby" --item E07000216:1234:5678
 
 The list is the file ``suppress.csv`` in the data folder (``/data`` on the server), beside ``settings.local.toml``.
 It is never in the repository, which is public: the list is itself a list of people's names. The state database

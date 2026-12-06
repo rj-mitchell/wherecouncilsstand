@@ -152,10 +152,10 @@ def test_members_roles_parties_and_who_is_named(tmp_path):
     assert lamb["party"] == "CON" and lamb["party_source"] == "home council" and lamb["home_gss"] == leeds
     appointed = [r for r in rows if r["member_role"] == "appointed"]
     assert len(appointed) == 2 and all(r["name"] == REMOVED and not r["member_id"] for r in appointed)
-    assert removed == ["Mandy Ridyard", "Asma Iqbal"] or sorted(removed) == ["Asma Iqbal", "Mandy Ridyard"]
+    assert removed == ["Mandy Rothwell", "Asma Idris"] or sorted(removed) == ["Asma Idris", "Mandy Rothwell"]
     assert not any(r["role"] in ("Officer", "Guest") for r in rows)
-    text = "Mandy Ridyard reported on the Business Board. Ms Ridyard thanked members. M Ridyard left."
-    assert "Ridyard" not in authority.remove_names(text, removed)
+    text = "Mandy Rothwell reported on the Business Board. Ms Rothwell thanked members. M Rothwell left."
+    assert "Rothwell" not in authority.remove_names(text, removed)
 
 
 def test_the_mayor_is_told_by_name_on_the_date():
@@ -257,7 +257,7 @@ def test_an_authority_is_loaded_like_a_council(tmp_path, monkeypatch):
     assert m["kind"] == "board" and m["committee_title"] == "Combined Authority Board"
     att = store.parquet.read(s.parquet_dir, "attendance", "E47000003")
     stored = repr(att) + repr(store.parquet.read(s.parquet_dir, "items", "E47000003"))
-    assert "Ridyard" not in stored and "Iqbal" not in stored
+    assert "Rothwell" not in stored and "Idris" not in stored
     assert {a["member_role"] for a in att} >= {"mayor", "constituent", "non_constituent", "substitute", "appointed"}
 
 

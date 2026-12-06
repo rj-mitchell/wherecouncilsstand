@@ -137,7 +137,7 @@
    },
    {
     "closed": false,
-    "contact": "c@d.org",
+    "contact": "c@d.example",
     "id": 4,
     "kind": "other",
     "message": "Something else entirely",
@@ -205,7 +205,7 @@
    },
    {
     "council": "E07000209",
-    "email": "tim@guildford.gov.uk",
+    "email": "tim@guildford.example",
     "id": 3,
     "link": "",
     "log": [
@@ -215,7 +215,7 @@
      ],
      [
       "published",
-      "Reply from tim@guildford.gov.uk, 12 August."
+      "Reply from tim@guildford.example, 12 August."
      ],
      [
       "withdrawn",
@@ -232,7 +232,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 4,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -259,7 +259,7 @@
    },
    {
     "council": "E08000038",
-    "email": "dem@barnsley.gov.uk",
+    "email": "dem@barnsley.example",
     "id": 5,
     "link": "",
     "log": [
@@ -282,7 +282,7 @@
    },
    {
     "council": "E07000209",
-    "email": "leader@guildford.gov.uk",
+    "email": "leader@guildford.example",
     "id": 6,
     "link": "",
     "log": [
@@ -305,7 +305,7 @@
    },
    {
     "council": "E08000038",
-    "email": "recent@barnsley.gov.uk",
+    "email": "recent@barnsley.example",
     "id": 7,
     "link": "",
     "log": [
@@ -360,7 +360,7 @@
    },
    {
     "closed": false,
-    "contact": "c@d.org",
+    "contact": "c@d.example",
     "id": 4,
     "kind": "other",
     "message": "Something else entirely",
@@ -438,7 +438,7 @@
      ],
      [
       "published",
-      "Reply from tim@guildford.gov.uk, 12 August."
+      "Reply from tim@guildford.example, 12 August."
      ],
      [
       "withdrawn",
@@ -455,7 +455,7 @@
    },
    {
     "council": "E08000038",
-    "email": "cllr@barnsley.gov.uk",
+    "email": "cllr@barnsley.example",
     "id": 4,
     "link": "https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1",
     "log": [
@@ -482,7 +482,7 @@
    },
    {
     "council": "E08000038",
-    "email": "dem@barnsley.gov.uk",
+    "email": "dem@barnsley.example",
     "id": 5,
     "link": "",
     "log": [
@@ -505,7 +505,7 @@
    },
    {
     "council": "E07000209",
-    "email": "leader@guildford.gov.uk",
+    "email": "leader@guildford.example",
     "id": 6,
     "link": "",
     "log": [
@@ -528,7 +528,7 @@
    },
    {
     "council": "E08000038",
-    "email": "recent@barnsley.gov.uk",
+    "email": "recent@barnsley.example",
     "id": 7,
     "link": "",
     "log": [
@@ -564,7 +564,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#7  2026-11-07T09:00:00+00:00  withdrawn  /councils/E08000038  (on E08000038's page)\n    from: Recent Author, Councillor\n    confirm with: recent@barnsley.gov.uk\n    Shown for a day only.\n    (5 words; withdrawn: Withdrawn by its author.)\n#6  2026-11-07T09:00:00+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.gov.uk\n    First para.\n    Second.\n    (3 words)\n#5  2026-11-07T09:00:00+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.gov.uk\n    Our view.\n    (2 words; shown from 2026-11-10)\n#4  2026-11-07T09:00:00+00:00  published  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.gov.uk\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    My newer words, as I sent them.\n    (7 words; shown from 2026-11-11)\n#3  2026-08-12T09:00:00+00:00  withdrawn  /councils/E07000209  (on E07000209's page)\n    from: Tim Anderson, Councillor\n    Withdrawn in August.\n    (3 words; withdrawn: Withdrawn by its author.)\n#2  2026-07-01T09:00:00+00:00  withdrawn  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    record: https://example.org/r?a=1&b=2\n    I voted against this motion because the council had already agreed a review of collections, and the minutes of that meeting set it out.\n    (24 words; withdrawn: Withdrawn by its author.)\n#1  2026-07-01T09:00:00+00:00  declined  /councils/E08000038  (on E08000038's page)\n    from: X  Y, Z W\n    Vote for me.\n    (3 words; declined: It appeals for votes.)\n"
+   "stdout": "#7  2026-11-07T09:00:00+00:00  withdrawn  /councils/E08000038  (on E08000038's page)\n    from: Recent Author, Councillor\n    confirm with: recent@barnsley.example\n    Shown for a day only.\n    (5 words; withdrawn: Withdrawn by its author.)\n#6  2026-11-07T09:00:00+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.example\n    First para.\n    Second.\n    (3 words)\n#5  2026-11-07T09:00:00+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.example\n    Our view.\n    (2 words; shown from 2026-11-10)\n#4  2026-11-07T09:00:00+00:00  published  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.example\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    My newer words, as I sent them.\n    (7 words; shown from 2026-11-11)\n#3  2026-08-12T09:00:00+00:00  withdrawn  /councils/E07000209  (on E07000209's page)\n    from: Tim Anderson, Councillor\n    Withdrawn in August.\n    (3 words; withdrawn: Withdrawn by its author.)\n#2  2026-07-01T09:00:00+00:00  withdrawn  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    record: https://example.org/r?a=1&b=2\n    I voted against this motion because the council had already agreed a review of collections, and the minutes of that meeting set it out.\n    (24 words; withdrawn: Withdrawn by its author.)\n#1  2026-07-01T09:00:00+00:00  declined  /councils/E08000038  (on E08000038's page)\n    from: X  Y, Z W\n    Vote for me.\n    (3 words; declined: It appeals for votes.)\n"
   },
   {
    "args": [
@@ -574,7 +574,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#5  2026-11-07T08:00:00+00:00  unfair  -  (closed)\n    A loaded word.\n#4  2026-11-07T08:00:00+00:00  other  -\n    Something else entirely\n    reply to: c@d.org\n#3  2026-11-07T08:00:00+00:00  takedown  /councils/E08000038\n    Please remove my name.\n#2  2026-11-07T08:00:00+00:00  error  /votes/E08000038:1:10:0  (closed)\n    The vote is shown on the wrong side.\n#1  2026-07-03T10:05:00+00:00  error  -\n    From a row with nothing else in it\n"
+   "stdout": "#5  2026-11-07T08:00:00+00:00  unfair  -  (closed)\n    A loaded word.\n#4  2026-11-07T08:00:00+00:00  other  -\n    Something else entirely\n    reply to: c@d.example\n#3  2026-11-07T08:00:00+00:00  takedown  /councils/E08000038\n    Please remove my name.\n#2  2026-11-07T08:00:00+00:00  error  /votes/E08000038:1:10:0  (closed)\n    The vote is shown on the wrong side.\n#1  2026-07-03T10:05:00+00:00  error  -\n    From a row with nothing else in it\n"
   },
   {
    "args": [
@@ -583,7 +583,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#6  2026-11-07T09:00:00+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.gov.uk\n    First para.\n    Second.\n    (3 words)\n#5  2026-11-07T09:00:00+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.gov.uk\n    Our view.\n    (2 words; shown from 2026-11-10)\n#4  2026-11-07T09:00:00+00:00  published  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.gov.uk\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    My newer words, as I sent them.\n    (7 words; shown from 2026-11-11)\n"
+   "stdout": "#6  2026-11-07T09:00:00+00:00  pending  /councils/E07000209  (on E07000209's page)\n    from: Julia McShane, Leader, Guildford Borough Council\n    confirm with: leader@guildford.example\n    First para.\n    Second.\n    (3 words)\n#5  2026-11-07T09:00:00+00:00  published  /b/abc123  (on E08000038's page)\n    from: Barnsley Council, Democratic services\n    confirm with: dem@barnsley.example\n    Our view.\n    (2 words; shown from 2026-11-10)\n#4  2026-11-07T09:00:00+00:00  published  /votes/E08000038:1:10:0  (on E08000038's page)\n    from: Steve Houghton, Councillor, Barnsley Metropolitan Borough Council\n    confirm with: cllr@barnsley.example\n    record: https://barnsley.moderngov.co.uk/ieListDocuments.aspx?MId=1\n    My newer words, as I sent them.\n    (7 words; shown from 2026-11-11)\n"
   },
   {
    "args": [
@@ -592,7 +592,7 @@
    "error": null,
    "exit_code": 0,
    "stderr": "",
-   "stdout": "#4  2026-11-07T08:00:00+00:00  other  -\n    Something else entirely\n    reply to: c@d.org\n#3  2026-11-07T08:00:00+00:00  takedown  /councils/E08000038\n    Please remove my name.\n#1  2026-07-03T10:05:00+00:00  error  -\n    From a row with nothing else in it\n"
+   "stdout": "#4  2026-11-07T08:00:00+00:00  other  -\n    Something else entirely\n    reply to: c@d.example\n#3  2026-11-07T08:00:00+00:00  takedown  /councils/E08000038\n    Please remove my name.\n#1  2026-07-03T10:05:00+00:00  error  -\n    From a row with nothing else in it\n"
   }
  ],
  "reads": [

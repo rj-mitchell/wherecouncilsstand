@@ -22,6 +22,20 @@ cd web && npm run typecheck && npm test && npm run build
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks, builds the Docker image, and runs
 an axe accessibility check (`scripts/a11y.mjs`) over the built site on the made-up record.
 
+CI has two more jobs. "secrets" scans the repository and its history for secrets (gitleaks) and runs two checks of
+the tests, which the test suite runs too:
+
+- `python3 scripts/check_fixtures.py` fails if a test holds an email address that could be a real person's: use an
+  address at example.org, or under `.example`.
+- `uv run python scripts/check_names.py` fails if a fixture, a recorded answer or a test names someone who is not on
+  the reviewed list, `scripts/fixture-names.txt`. A fixture cut from a real council page must name nobody but
+  councillors: put an invented name, in the same shape, in the place of each officer or member of the public before
+  committing it, then add each name the check lists to the reviewed list, as a councillor (say how the page shows
+  it), as invented or as not a name.
+
+"measurement" runs the consent banner in a real browser on a test build with measurement on:
+`bash scripts/measure-ci.sh`, after the web build, with Playwright installed.
+
 Add or update tests with any change in behaviour. The tests in `tests/test_parity.py` compare the site with
 recorded output in `tests/golden/`; a deliberate change to that output should be asserted in the test, with the
 reason. A change to how questions are read or evidence is chosen should be scored against the briefing test set

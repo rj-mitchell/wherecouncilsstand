@@ -431,7 +431,7 @@ Greater Manchester was loaded and indexed again first; its embedding was stopped
 Burnham's 24 sources still held 62 "[name removed]", 61 of them in the lists of members of Greater Manchester's
 bodies, a council a line with each member and their party ("Trafford", "Aidan Williams (Lab)", "[name removed]
 (Lab)"). The rule for a public speaker named in a transcript
-with their area ("Trevor Hammon (Ifield) It's really a question") took "(Lab)" for an area, and removed every
+with their area ("Trevor Harland (Ifield) It's really a question") took "(Lab)" for an area, and removed every
 member whose surname is not that of someone in the authority's own attendance lists, and could take the council's
 name on the line before with it. The 62nd, "the review of rail infrastructure, to be led by [name removed]", is not
 a councillor and is right. In the 355 briefings kept by the audit and both confirming runs, only Greater
