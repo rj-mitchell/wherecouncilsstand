@@ -41,8 +41,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # What `councils tidy` prints before its lines for the old tables and the file, since wts-core 0.3.0: the package's own deletions,
 # of which the notes of failed briefings (this site keeps none), the visitor secrets and the cached answers are
-# new lines, and then the site's one step, the right of reply's.
-def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str) -> list[str]:
+# new lines, and then the site's steps: the right of reply's, and, since the privacy plan of December 2026
+# (docs/DECISIONS.md, 59), the record of erasures': nothing had been restored on these nights, and what the database
+# holds as erased is noted for the day something is (``noted``: its reports without a contact address, its ended
+# statements and its withdrawn briefings, and the same in the old tables, of the age a backup could still hold as
+# they were).
+def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str, noted: int) -> list[str]:
     def counted(n: int, one: str) -> str:
         return f"{n} {one}{'' if n == 1 else 's'}"
 
@@ -54,7 +58,10 @@ def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str) -> li
             f"Deleted {counted(secrets, 'visitor secret')} of earlier days.",
             f"Deleted {counted(cached, 'cached answer')} older than the 168 hours the site keeps one.",
             "Deleted 0 copies of the database made before an import, older than 60 days.",
-            f"right of reply: {right_of_reply}"]
+            f"right of reply: {right_of_reply}",
+            # (and, since the owner's decision of 6 December 2026, 57: no report here was closed six years ago)
+            "Reports: 0 closed more than 6 years ago had what was written in them deleted.",
+            f"Nothing erased had come back: no restore to make good. {noted} new erasure(s) noted in erased.jsonl."]
 
 
 AFRESH = "Wrote the database out afresh: nothing deleted is left in the file."
@@ -655,7 +662,7 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     # from the old row tonight; and last the file written out afresh. The site's own second pass over the old
     # tables and its own VACUUM, which 0.2.1 needed, are gone (tidy_lines).
     nothing = "0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact addresses deleted"
-    assert said.splitlines() == tidy_lines(codes=6, secrets=1, cached=1, right_of_reply=nothing) + [
+    assert said.splitlines() == tidy_lines(codes=6, secrets=1, cached=1, right_of_reply=nothing, noted=18) + [
         "Kept the site's old tables within what it promises: 11 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
 
@@ -671,10 +678,13 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     assert set(OLD_TABLE_NAMES) <= open_state(s, clock).tables()
     clock.set("2027-02-01T04:00:00+00:00")
     # the command's own line says which tables went (0.2.1: the site's own second pass dropped them first, and
-    # this line was never printed), after the right of reply's line and before the last
-    assert run("tidy")["stdout"].splitlines()[-3:] == [
+    # this line was never printed), after the right of reply's line and the record of erasures' (decision 59), and
+    # before the last
+    assert run("tidy")["stdout"].splitlines()[-5:] == [
         "right of reply: 0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact "
         "addresses deleted",
+        "Reports: 0 closed more than 6 years ago had what was written in them deleted.",      # decision 60
+        "Nothing erased had come back: no restore to make good. 0 new erasure(s) noted in erased.jsonl.",
         "Dropped the site's old tables, kept since it moved to the shared package: kv, usage, questions, "
         "answer_cache, briefings, reports, statements.", AFRESH]
     tables = open_state(s, clock).tables()
@@ -718,18 +728,18 @@ def test_the_tidy_says_each_thing_it_did_once_and_in_order_on_a_quiet_night(move
     # week (0.2.1 left it until the next answer was stored), and in the old tables what matches both
     assert first["stdout"].splitlines() == tidy_lines(
         codes=4, secrets=0, cached=1, right_of_reply="1 confirming addresses deleted, 0 statements lapsed "
-        "undecided, 0 old reports' contact addresses deleted") + [
+        "undecided, 0 old reports' contact addresses deleted", noted=12) + [
         "Kept the site's old tables within what it promises: 8 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
     clock.set("2026-11-14T04:30:00+00:00")
     second = command(["tidy"], tmp)
     assert (second["exit_code"], second["stderr"]) == (0, "")
     # the next night: the day of the move is over, so its rows' codes and its secret go
-    assert second["stdout"].splitlines() == tidy_lines(codes=7, secrets=1, cached=0, right_of_reply=nothing) + [
+    assert second["stdout"].splitlines() == tidy_lines(codes=7, secrets=1, cached=0, right_of_reply=nothing, noted=0) + [
         "Kept the site's old tables within what it promises: 10 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
     again = command(["tidy"], tmp)["stdout"].splitlines()        # run twice in a night: nothing is left to do
-    assert again == tidy_lines(codes=0, secrets=0, cached=0, right_of_reply=nothing) + [
+    assert again == tidy_lines(codes=0, secrets=0, cached=0, right_of_reply=nothing, noted=0) + [
         "Kept the site's old tables within what it promises: 0 rows changed or deleted. They are dropped on "
         "2027-02-01.", AFRESH]
 

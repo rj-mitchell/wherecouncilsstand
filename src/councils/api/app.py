@@ -54,7 +54,7 @@ from wts_core.settings import Messages, require
 from wts_core.state import StateDB
 from wts_core.usage import cache_key, visitor_code
 
-from councils import cards, scrub, suppress
+from councils import cards, restored, scrub, suppress
 from councils import replies as right_of_reply
 from councils import state as state_database
 from councils import topics as topic_briefings
@@ -132,6 +132,10 @@ LATEST_VOTES, LATEST_PER_COUNCIL = 20, 2
 # the home page's title: the site's name, a colon and what it does (the family's glossary, "Home page title"; the
 # owner, 2 December 2026; decision 47)
 HOME_TITLE = "Where Councils Stand: what councils have discussed and decided"
+# What no page of the site uses, turned off in the browser; and how long a browser is told to use HTTPS only (a year,
+# with no "preload": that is the owner's to ask for). The family's set, as the front door sends it (decision 59).
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+HSTS = "max-age=31536000"
 # How many visitors the per-minute limiter holds before it forgets the idle ones
 FORGET_IDLE_VISITORS_OVER = 10_000
 
@@ -202,7 +206,9 @@ class ReportBody(BaseModel):
     # the policy's routes (impartiality policy 7.1): "error" is "An error", "unfair" is "An unfair description"; a
     # statement in someone's own words has its own form (StatementBody). "takedown" is the stored name of "Remove a
     # private person's details", from someone who isn't a councillor, which comes first (decision 45).
-    kind: Literal["error", "unfair", "takedown", "other"] = "error"
+    # "data-protection" is a complaint about how the site handles the sender's information (replies.py, COMPLAINT;
+    # decision 59).
+    kind: Literal["error", "unfair", "takedown", "data-protection", "other"] = "error"
     page: str = Field(default="", max_length=500)
     message: str = Field(min_length=5, max_length=5000)
     contact: str = Field(default="", max_length=300)
@@ -354,6 +360,16 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                random: Random = SYSTEM_RANDOM) -> FastAPI:
     settings = settings or load_settings()
     site_parts = build(settings, state, clock=clock, random=random)
+    # A restore from a backup must not bring back what was erased after the backup was made (restored.py; decision
+    # 56): whatever the record of erasures says and this database does not is erased again before a request is
+    # served, and the stored briefings are rewritten without what is on the suppression list.
+    try:
+        put_back, rewritten = restored.reapply(settings, site_parts.db, clock.now(),
+                                               forget_cached=site_parts.parts.cache.delete_briefing)
+        if any(put_back.values()) or rewritten:
+            log.warning(restored.said(put_back, rewritten))
+    except Exception:  # noqa: BLE001 - the site still starts; the nightly tidy tries again and says so
+        log.exception("what was erased before a restore could not be erased again at start")
     data, parts, desk, replies = site_parts.data, site_parts.parts, site_parts.desk, site_parts.replies
     archive, items = parts.archive, replies.items
     site = settings.section("site")
@@ -370,6 +386,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     google_tag = measure.tag(settings)
     if google_tag:
         measure.check_notice(dist)
+    # The family's security headers (the privacy plan of December 2026, Part C, item 5; decision 59). On the server
+    # the front door sets them for every site, in place of these; run without it, the app sends the same set
+    # itself. While measuring, the policy also allows exactly the hosts the kit lists for the Google tag.
+    content_security_policy = (measure.policy(measure.kit_hosts(dist)) if google_tag else measure.FRONT_DOOR_CSP)
 
     def as_sent(html: str) -> str:
         """A page as it is sent: as built, or while measuring with the script and "Measurement choices"."""
@@ -441,7 +461,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        response.headers.setdefault("Content-Security-Policy", content_security_policy)
+        if request.url.scheme == "https":      # never over plain HTTP (RFC 6797); a year, and no preload
+            response.headers.setdefault("Strict-Transport-Security", HSTS)
         return response
 
     # About the site
@@ -499,6 +522,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.get("/api/check", include_in_schema=False)
     def api_check(authorization: str | None = Header(None)):
         status_code, body = check(authorization)
+        if status_code == 200 and isinstance(body.get("waiting"), dict):
+            # how many of the open reports are complaints about how information is handled, which the law says
+            # are acknowledged within 30 days: a count, as the rest are (Where MPs Stand's deploy/waiting-alert.sh
+            # reads it, and names a new one as a complaint in the owner's email)
+            body["waiting"]["complaints"] = right_of_reply.open_complaints(replies)
         return JSONResponse(body, status_code=status_code)
 
     # Questions
@@ -1096,6 +1124,15 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         if not path.is_file():
             raise HTTPException(404, "Not found.")
         return FileResponse(path, media_type="image/vnd.microsoft.icon")
+
+    @app.get("/.well-known/security.txt", include_in_schema=False)
+    def security_txt():
+        """How to report a security problem (RFC 9116): web/public/.well-known/security.txt, as the build copies it
+        (SECURITY.md; decision 59). The route for single names, below, does not reach into a folder."""
+        path = dist / ".well-known" / "security.txt"
+        if not path.is_file():
+            raise HTTPException(404, "Not found.")
+        return FileResponse(path, media_type="text/plain; charset=utf-8")
 
     @app.get("/{name}", include_in_schema=False)
     def static_page(name: str, request: Request):

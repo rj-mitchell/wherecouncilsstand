@@ -226,11 +226,12 @@ def councillor_surnames(names: Iterable[str]) -> set[str]:
     return out
 
 
-def redact(text: str, councillors: set[str]) -> tuple[str, int]:
-    """(text with non-councillors' names removed, how many were removed). ``councillors`` is a set of surnames
-    (councillor_surnames)."""
+def found(text: str, councillors: set[str]) -> list[tuple[int, int]]:
+    """Where the names of people who aren't councillors are in ``text``: each (start, end), in order, none
+    overlapping. ``councillors`` is a set of surnames (councillor_surnames). ``redact`` removes these; the check of
+    the tests' own fixtures (scripts/check_names.py) lists them."""
     if not text:
-        return text, 0
+        return []
     spans: list[tuple[int, int]] = []
 
     def consider(name: str, start: int) -> bool:
@@ -278,8 +279,6 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
             if not sep:
                 break
             pos = sep.end()
-    if not spans:
-        return text, 0
     spans.sort()
     merged: list[list[int]] = []
     for a, b in spans:
@@ -287,9 +286,18 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
             merged[-1][1] = max(merged[-1][1], b)
         else:
             merged.append([a, b])
+    return [(a, b) for a, b in merged]
+
+
+def redact(text: str, councillors: set[str]) -> tuple[str, int]:
+    """(text with non-councillors' names removed, how many were removed). ``councillors`` is a set of surnames
+    (councillor_surnames)."""
+    spans = found(text, councillors)
+    if not spans:
+        return text, 0
     out, last = [], 0
-    for a, b in merged:
+    for a, b in spans:
         out += [text[last:a], REMOVED]
         last = b
     out.append(text[last:])
-    return "".join(out), len(merged)
+    return "".join(out), len(spans)

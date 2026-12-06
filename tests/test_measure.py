@@ -92,7 +92,10 @@ def test_off_every_page_is_sent_as_it_was_built(settings, tmp_path, ads):  # noq
     for address in ("/privacy-measurement", "/privacy-measurement.html"):
         assert site.get(address, follow_redirects=False).status_code == 404
     assert "privacy-measurement" not in site.get("/sitemaps/pages.xml").text
-    assert "content-security-policy" not in site.get("/").headers
+    # The policy is the front door's own, and names no other site. (Until the privacy plan of December 2026 the app
+    # sent none, and this line said so: decision 59; tests/test_security.py.)
+    assert site.get("/").headers["content-security-policy"] == measure.FRONT_DOOR_CSP
+    assert "https://" not in measure.FRONT_DOOR_CSP
 
 
 # ---------- on ----------
@@ -129,7 +132,10 @@ def test_on_every_page_loads_the_kit_and_offers_measurement_choices(settings, tm
     assert site.get("/no-such-page").status_code == 404
     assert "measure" not in site.get("/api/health").text
     assert site.head("/about").status_code == 200 and site.head("/about").content == b""
-    assert "content-security-policy" not in site.get("/").headers     # the front door's (docs/DEPLOY.md)
+    # The app's own policy while measuring adds the kit's hosts, as the front door's must (docs/DEPLOY.md). Until
+    # the privacy plan of December 2026 the app sent none, and this line said so (decision 59;
+    # tests/test_security.py holds the policy to the kit's list).
+    assert "script-src 'self' https://www.googletagmanager.com" in site.get("/").headers["content-security-policy"]
 
 
 def test_the_switch_can_be_set_on_the_server():

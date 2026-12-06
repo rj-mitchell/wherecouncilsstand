@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -141,12 +142,26 @@ STORED = (("wts_briefings", "id", True), ("briefings", "id", True), ("wts_answer
           ("answer_cache", "key", False))
 
 
-def stored_briefings(db: StateDB, root: Path, data_dir: Path) -> int:
+def _letters(text: str) -> str:
+    """The longest run of plain letters in a name or phrase, in lower case: what any stored copy of it must hold,
+    however its other characters were written down (a stored copy is JSON, which escapes some)."""
+    return max(re.findall(r"[a-z]+", text.lower()), key=len, default="")
+
+
+def stored_briefings(db: StateDB, root: Path, data_dir: Path, *, only_listed: bool = False) -> int:
     """Rewrite the saved and cached briefings kept in the state database as ``briefing_events`` shows them, and a
     saved one's question and plan through ``asked`` (and the question in its record, ``wts_briefing_log``), so that
     what is stored holds no more than what is shown. For ``councils suppress add``. Only rows that change are
-    written, each column as the package writes it; how many briefings changed is returned."""
+    written, each column as the package writes it; how many briefings changed is returned.
+
+    ``only_listed``: for after a restore from a backup, which brings the stored copies back as they were before a
+    name was put on the list (restored.py; decision 59). The same rewrite, for the whole list, of every row that
+    holds the letters of any entry on it; a row that holds none is not read further, so the site starts as
+    quickly as before, and with nothing on the list nothing is read at all."""
     sup = suppress.load(data_dir)
+    needles = sorted({_letters(e.text) for e in sup.entries})
+    if only_listed and not sup.entries:
+        return 0
     changed = 0
     with db.connect() as con:
         tables = {r["name"] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -155,6 +170,11 @@ def stored_briefings(db: StateDB, root: Path, data_dir: Path) -> int:
                 continue
             for row in con.execute(f"SELECT {key} AS k, {'question, options, ' if saved else ''}events "
                                    f"FROM {table}").fetchall():
+                if only_listed and "" not in needles:
+                    held = " ".join(str(row[c]) for c in (("question", "options", "events") if saved
+                                                           else ("events",))).lower()
+                    if not any(needle in held for needle in needles):
+                        continue
                 events = json.loads(row["events"])
                 councils = _councils(events)
                 old = {"events": events}
