@@ -75,7 +75,7 @@ def test_with_only_the_pre_launch_test_withdrawn_the_log_says_none_so_far(site):
     c, _, cfg = site
     withdrawn(cfg, "preLaunchT1", TEST_NOTE)
     assert c.get("/api/corrections").json() == {"corrections": []}
-    assert "None so far." in c.get("/corrections").text
+    assert "Nothing yet. When we put something right, it’s listed here with the date." in c.get("/corrections").text
 
 
 def test_with_nothing_left_off_every_withdrawn_briefing_is_on_the_log(site):

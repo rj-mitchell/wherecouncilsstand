@@ -41,7 +41,7 @@ def site(settings, tmp_path):  # noqa: F811
     for name, title in (("index", "Where Councils Stand"), ("councils", "Councils"), ("council", "Council"),
                         ("vote", "Named vote")):
         (dist / f"{name}.html").write_text(SHELL.format(title=title))
-    for name in ("about", "methodology", "press", "status", "named", "404"):
+    for name in ("about", "methodology", "use-it", "small-print", "status", "named", "404"):
         (dist / f"{name}.html").write_text(f"<!doctype html><title>{name}</title>")
     settings.raw.setdefault("paths", {})["web_dist"] = str(dist)
     store.parquet.write(settings.parquet_dir, "votes", BARNSLEY, [
@@ -100,7 +100,7 @@ def test_the_list_of_councils_and_the_home_page_can_be_read_without_scripts(site
     assert f'<a href="/councils/{BARNSLEY}">Barnsley Metropolitan Borough Council</a>' in html
     assert "Not covered yet" in html and 'rel="canonical" href="https://wherecouncilsstand.com/councils"' in html
     home = site.get("/").text
-    assert "<h1>Council decisions, from the minutes</h1>" in home and ld(home)["@type"] == "WebSite"
+    assert '<h1 class="wts-display">Council decisions, from the minutes</h1>' in home and ld(home)["@type"] == "WebSite"
     assert 'rel="canonical" href="https://wherecouncilsstand.com/"' in home
 
 
@@ -116,7 +116,7 @@ def test_the_home_page_without_scripts_says_how_to_read_the_site_around_the_chec
     home = site.get("/").text
     top = home[home.index('<div id="app">'):home.index('<section id="proof">')]
     rest = home[home.index('<div id="app-rest">'):home.index("</main>")]
-    assert "<h1>Council decisions, from the minutes</h1>" in top
+    assert '<h1 class="wts-display">Council decisions, from the minutes</h1>' in top
     assert "and England’s strategic authorities and Wales’s corporate joint committees at their boards" in top
     assert "Asking a question needs JavaScript. The rest of the site works without it" in top
     assert '<a href="/councils">list of councils</a>' in top and '<a href="/topics">topic briefings</a>' in top
@@ -158,7 +158,7 @@ def test_sitemap_lists_every_council_and_vote(site):
     assert maps[f"{base}/sitemaps/topics.xml"] == [(f"{base}/topics", "")]
     pages = [u for u, _ in maps[f"{base}/sitemaps/pages.xml"]]
     assert pages[:2] == [f"{base}/", f"{base}/councils"]
-    assert {f"{base}/about", f"{base}/press", f"{base}/status", f"{base}/named"} <= set(pages)
+    assert {f"{base}/about", f"{base}/use-it", f"{base}/small-print", f"{base}/status", f"{base}/named"} <= set(pages)
     assert f"{base}/404" not in pages and all(not when for _, when in maps[f"{base}/sitemaps/pages.xml"])
     councils = dict(maps[f"{base}/sitemaps/councils.xml"])
     # a council's date is that of its latest meeting read; one not covered has none
@@ -363,36 +363,55 @@ def test_the_pages_use_the_family_glossarys_words():
     footer = read("partials/footer.html") + read("public/family/footer.html").replace(
         "<!-- wts:notices -->", read("partials/notices.html").strip())
     assert '<a class="wts-skip" href="#main">Skip to main content</a>' in header
-    assert ('<strong class="wts-phase__tag">Alpha</strong> <span>This site is new and still being tested. '
-            '<a href="/corrections#report">Report a problem</a></span>') in header   # no full stop after the link
+    # the phase banner (the owner, 5 December 2026, decisions 56 and 57): the kit's tag beside the name, which a
+    # screen reader hears as the whole banner, and the report form's introduction starts with its sentence
+    assert "<!--#include family/phase-->" in header
+    assert ('<span class="wts-visually-hidden">. This site is still being improved. Report a problem</span>'
+            in read("public/family/phase.html"))   # no full stop after the link
+    form = read("corrections.html")
+    form = form[form.index('<section id="report"'):]
+    assert re.search(r'<h2 id="report-head">Report a problem</h2>\s*<p>This site is still being improved\. ', form)
     assert "Independent. Not affiliated with any council, the Local Government Association, Civica or Northgate." in footer
     assert re.search(r"The code is under <a [^>]+>AGPL-3.0</a> and the briefings and data under <a [^>]+>CC BY 4.0</a>\.",
                      footer)
-    # each page reached from the footer is named by its link's word
-    for name in ("About", "Methodology", "Corrections", "Accessibility", "Privacy"):
-        page = read(f"{name.lower()}.html")
+    # each page reached from the footer is named by its link's words (the glossary's "Page names", kit 2.8.0)
+    for name, file in (("About", "about"), ("Methodology", "methodology"), ("Use it", "use-it"),
+                       ("Corrections", "corrections"), ("Privacy", "privacy"), ("The small print", "small-print"),
+                       ("Status", "status")):
+        page = read(f"{file}.html")
         assert f"<title>{name} | Where Councils Stand</title>" in page and f"<h1>{name}</h1>" in page, name
+        assert f'<link rel="canonical" href="https://wherecouncilsstand.com/{file}" />' in page, name
     corrections, named = read("corrections.html"), read("named.html")
     assert f"{TIMES} {FIRST}" in corrections and FIRST in named
-    assert '<div id="report"></div>' in corrections and '<h2 id="log">Corrections log</h2>' in corrections
-    assert TIMES in read("accessibility.html")
+    assert '<div id="report-form"></div>' in corrections and '<h2 id="log">Corrections log</h2>' in corrections
+    small = read("small-print.html")
+    assert TIMES in small[small.index('<h2 id="accessibility">'):]
     about = read("about.html")
-    assert ("Running the site</h2>\n        <p>Where Councils Stand is a Where They Stand project. Where They Stand is "
-            "applying to register as a charity in England and Wales (") in about
-    assert ("Until it is registered, the site is run by its founder, Rob Mitchell; once it is registered, the charity "
-            "will run it.") in about
+    # About in the site's own words (decision 57): who makes it, the charity's status, and no shared headings
+    assert ('<a href="https://wheretheystand.uk/about#rob-mitchell">Rob Mitchell</a> makes Where Councils Stand, and '
+            "runs it for now, as a Where They Stand project. Where They Stand is applying to register as a charity in "
+            "England and Wales; once it is registered, the charity will run the site.") in about
+    assert about.index("<h1>About</h1>\n        <p class=\"wts-lede\">") >= 0
+    assert not re.search(r"<h2[^>]*>(Running the site|In the family|More about the site|Who runs it)</h2>", about)
+    for anchor in ("fair", "impartiality", "running", "independence", "contact", "pages"):   # old links still land
+        assert f'id="{anchor}"' in about, anchor
+    assert '<a href="/named">If you’re named on this site</a>' in about and 'href="https://wheretheystand.uk/"' in about
+    # the hub's About sections for the charity and for how the sites are paid for (kit 2.8.2)
+    assert '<a href="https://wheretheystand.uk/about#charity">the charity</a>' in about
+    assert '<a href="https://wheretheystand.uk/about#money">how the sites are paid for</a>' in about
     assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
             "Government Association, Civica or Northgate.") in about
     privacy = read("privacy.html")
     assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
-    # (dated 6 December 2026 since decision 57: what was written in a closed report goes after six years)
+    # (dated 6 December 2026 since decision 60: what was written in a closed report goes after six years)
     assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
-    assert "There is no page at this address. It may have been mistyped, or the page may have moved.</p>" in lost
+    assert ("We can’t find a page at this address. It may have been mistyped, or the page may have moved.</p>\n"
+            "        <p>Apologies for absence were received from this page.</p>") in lost
     assert 'If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.' in lost
-    for name in ("about", "accessibility", "corrections", "methodology", "named", "press", "privacy",
-                 "privacy-measurement", "status", "terms", "404", "index"):
+    for name in ("about", "small-print", "corrections", "methodology", "named", "use-it", "privacy",
+                 "privacy-measurement", "status", "404", "index"):
         assert not re.search(r"takedown|an AI model|a draft\b|new service", read(f"{name}.html")), name
 
 
@@ -405,22 +424,46 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
     assert f"<title>{home_title}</title>" in read("index.html")
     home = site.get("/").text
     assert f"<title>{home_title}</title>" in home and f'<meta property="og:title" content="{home_title}" />' in home
-    press = read("press.html")
-    assert "<title>Press | Where Councils Stand</title>" in press and "<h1>Press</h1>" in press
-    assert '<a href="/press">Press</a>' in read("about.html") and "Press and" not in press
+    # the press page is "Use it" since kit 2.8.0 (decision 57)
+    use = read("use-it.html")
+    assert "<title>Use it | Where Councils Stand</title>" in use and "<h1>Use it</h1>" in use
+    assert '<a href="/use-it">Use it</a>' in read("about.html") and "Press and" not in use
     about = read("about.html")
     assert '<span id="fair"></span>\n        <h2 id="impartiality">Impartiality</h2>' in about   # old links still land
     assert "Fair to every party" not in about and 'href="/about#impartiality">Impartiality</a>' in read("partials/why.html")
     assert ("To the extent the law allows, Where They Stand is not liable for any loss arising from use of, or reliance "
-            "on, the site or its briefings.") in read("terms.html")
+            "on, the site or its briefings.") in read("small-print.html")
     for name in ("privacy.html", "privacy-measurement.html"):
         notice = read(name)
         assert "<h2>Legal basis</h2>" in notice and "on the basis of legitimate interests" in notice, name
         assert notice.index("<h2>Legal basis</h2>") < notice.index("<h2>Your rights</h2>"), name
-        assert "Last updated 6 December 2026" in notice, name     # as above: decision 57 changed both
+        assert "Last updated 6 December 2026" in notice, name     # as above: decision 60 changed both
     assert "its legal basis is your consent" not in read("privacy.html")      # it measures nothing today
     assert read("privacy-measurement.html").count("legal basis is your consent") == 2
 
+
+
+def test_the_site_says_plainly_that_people_can_use_and_quote_it():
+    """Decision 56 (the owner, 5 December 2026: "make it obvious that people can use and quote this, that's the point
+    of the site"): the footer's licence sentence opens with the permission, the Use it page (the Press page until
+    decision 57) says it straight after its heading, and where the site talks about reuse it leads with what people
+    may do."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    notices = read("partials/notices.html").strip()
+    assert notices.startswith("Quote it, share it, use it: just say where it came from. The code is under <a ")
+    footer = read("public/family/footer.html").replace("<!-- wts:notices -->", notices)    # as the build puts it
+    assert footer.index("Quote it, share it, use it: just say where it came from.") < footer.index("The code is under")
+    press = read("use-it.html")
+    use = ("Use it. Quote it, cite it, screenshot it and share it, in print, on air or online, commercial or not. "
+           "That’s what it’s for. Just say where it came from: credit Where Councils Stand and link to the page.")
+    assert f'<h1>Use it</h1>\n        <p class="wts-lede">{use}</p>' in press
+    assert '<meta name="description" content="Use, quote and share Where Councils Stand, with credit:' in press
+    assert "<p>Quote and cite anything on the site." in press
+    terms = read("small-print.html")
+    assert ('<p class="wts-lede">The short version: quote it, share it and use it freely, check the sources, and say '
+            "where it came from.") in terms
+    assert "<p>You may quote, copy, share and adapt the site’s own text" in terms
+    assert "may be reused" not in terms + read("about.html")
 
 
 def test_the_privacy_notices_after_the_owners_privacy_audit():
@@ -539,6 +582,44 @@ def test_an_address_with_a_slash_on_the_end_is_moved_for_good(site):
     assert site.get("/").status_code == 200
 
 
+def test_the_pages_that_moved_are_sent_to_their_new_addresses_for_good(site):
+    """Kit 2.8.0 (decision 57): Press is "Use it", and the terms and the accessibility statement are sections of "The
+    small print". Every old form of each address goes there in one step, its query kept; a fragment in the reader's
+    link is kept by the browser, as the new address for Press names none."""
+    for path, to in (("/press", "/use-it"), ("/press.html", "/use-it"), ("/press/", "/use-it"),
+                     ("/press?utm_source=x", "/use-it?utm_source=x"),
+                     ("/terms", "/small-print"), ("/terms.html", "/small-print"),
+                     ("/terms/", "/small-print"), ("/terms?a=b", "/small-print?a=b"),
+                     ("/accessibility", "/small-print#accessibility"),
+                     ("/accessibility.html", "/small-print#accessibility"),
+                     ("/accessibility/", "/small-print#accessibility")):
+        r = site.get(path, follow_redirects=False)
+        assert (r.status_code, r.headers["location"]) == (301, to), path
+        assert site.head(path, follow_redirects=False).status_code == 301, path
+    assert site.get("/use-it").status_code == 200 and site.get("/small-print").status_code == 200
+    # a form posted to an old address is not turned into a GET
+    assert site.post("/press", follow_redirects=False).status_code != 301
+
+
+def test_every_page_says_hello_in_its_source_and_humans_txt_says_who_made_it():
+    """The owner, 5 December 2026 (decision 57): a comment for anyone reading a page's source, in the site's own head
+    (not the kit's), and /humans.txt."""
+    head = (WEB / "partials" / "head.html").read_text(encoding="utf-8")
+    assert ("<!-- Hello. You’re reading the source of Where Councils Stand. All of it is at "
+            "https://github.com/rj-mitchell/wherecouncilsstand (AGPL-3.0). Made by Rob Mitchell: "
+            "https://wheretheystand.uk/about#rob-mitchell. Found a bug, or want to help? admin@wheretheystand.uk -->"
+            ) in head
+    assert head.index("<!-- Hello.") < head.index("<!--#include family/head-->")
+    for page in sorted(WEB.glob("*.html")):
+        assert "<!--#include head-->" in page.read_text(encoding="utf-8"), page.name
+    humans = (WEB / "public" / "humans.txt").read_text(encoding="utf-8")
+    for line in ("/* TEAM */", "Maker: Rob Mitchell", "LinkedIn: https://www.linkedin.com/in/rj-mitchell",
+                 "Contact: admin@wheretheystand.uk", "/* SITE */", "Part of Where They Stand: https://wheretheystand.uk",
+                 "Typefaces: Source Serif 4 and Source Sans 3", "Records: ",
+                 "Source code: https://github.com/rj-mitchell/wherecouncilsstand"):
+        assert line in humans, line
+
+
 def test_a_saved_briefing_is_never_listed_by_search_engines(site):
     archive = site.app.state.councils.parts.archive
     archive.save("What about bins?", {}, [{"type": "final", "answer": None}], id="bins123")
@@ -547,16 +628,20 @@ def test_a_saved_briefing_is_never_listed_by_search_engines(site):
 
 
 def test_the_site_names_its_publisher_as_the_family_does(site):
-    """Kit 2.5.0: every page's head includes the kit's publisher.html, the charity as the site's publisher; the home
-    page's own description is of the same site, under the same id, and names no publisher of its own."""
+    """Kit 2.5.0: every page's head includes the kit's publisher.html, the charity as the site's publisher, and since
+    kit 2.8.0 its founder as the site's creator; the home page's own description is of the same site, under the same
+    id, and names no publisher of its own."""
     head = (WEB / "partials" / "head.html").read_text(encoding="utf-8")
     assert "<!--#include family/head-->\n<!--#include family/publisher-->" in head
     kit = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',
                                (WEB / "public" / "family" / "publisher.html").read_text(encoding="utf-8")).group(1))
-    org, website = kit["@graph"]
+    org, person, website = kit["@graph"]
+    maker = "https://wheretheystand.uk/about#rob-mitchell"
     assert org == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org", "name": "Where They Stand",
-                   "url": "https://wheretheystand.uk/"}
+                   "url": "https://wheretheystand.uk/", "founder": {"@id": maker}}
+    assert person["@type"] == "Person" and person["@id"] == maker and person["name"] == "Rob Mitchell"
     assert website["@id"] == "https://wherecouncilsstand.com/#website" and website["publisher"] == {"@id": org["@id"]}
+    assert website["creator"] == {"@id": maker}
     data = ld(site.get("/").text)
     assert data["@id"].endswith("/#website") and "publisher" not in data
     # nor its own copies of the kit's link-preview tags (the site's name, locale and card size)

@@ -508,7 +508,7 @@ def vote_data(v: dict[str, Any], url: str, base: str) -> list[dict[str, Any]]:
 
 
 CORRECTIONS_LOG = '<div id="corrections-log">'
-NOTHING_CORRECTED = "None so far."
+NOTHING_CORRECTED = "Nothing yet. When we put something right, it’s listed here with the date."
 
 
 def corrections_text(entries: list[dict[str, Any]]) -> str:
@@ -556,7 +556,7 @@ def statements_text(rows: list[dict[str, Any]], here: str) -> str:
         words = "".join(f"<p>{e(p.strip())}</p>" for p in re.split(r"\n\s*\n", r["text"]) if p.strip())
         link = f"<p>{_link(r['link'], 'The record they point to')}</p>" if safe_link(r.get("link")) else ""
         # data-nosnippet: a search engine may show the page, but never quotes a statement as the site's own words
-        parts.append(f'<article class="statement" data-nosnippet><h{level}>Statement from {e(r["name"])}, {e(long_date(r["shown_on"]))}'
+        parts.append(f'<article class="statement wts-panel" data-nosnippet><h{level}>Statement from {e(r["name"])}, {e(long_date(r["shown_on"]))}'
                      f"</h{level}><p>{e(r['role'])}</p>{about if gathered else ''}{words}{link}"
                      f"<p><em>In their own words. Not checked or endorsed by {SITE}.</em></p></article>")
     return "".join(parts)
@@ -689,6 +689,8 @@ def councils_text(directory: dict[str, Any]) -> str:
 
 
 LATEST_VOTES_ROOT = '<div id="latest-votes"></div>'
+LATEST_WELL_NAMED = ("The newest named votes in the record whose minutes give every side’s count and whose title says "
+                     "what was voted on, at most two from any one council or strategic authority, newest first.")
 
 
 def latest_result(v: dict[str, Any]) -> str:
@@ -704,19 +706,24 @@ def latest_result(v: dict[str, Any]) -> str:
 
 
 def latest_votes_text(votes: list[dict[str, Any]]) -> str:
-    """The home page's latest named votes (decision 32), at most two from any one council (``LATEST_PER_COUNCIL``
-    in api/app.py): each vote's heading (as its own page has it) linking to its page, its council, its date in full,
-    and its result and counts."""
+    """The home page's latest named votes (decisions 32 and 56), at most two from any one council
+    (``LATEST_PER_COUNCIL`` in api/app.py), those with a full count and a title that says what they were about first
+    (``Data.latest_votes``): each vote's heading (as its own page has it) linking to its page, its council, its date
+    in full, and its result and counts."""
     if not votes:
         return ""
     items = "".join(
         f'<li><a href="{e(vote_path(v["vote_id"]))}">{e(v.get("heading") or v.get("item") or "Named vote")}</a>'
         f'<p class="meta">{e(v["council"])}, <time datetime="{e(v.get("date") or "")}">{e(long_date(v.get("date")))}'
         f'</time></p><p class="latest-result">{e(latest_result(v))}</p></li>' for v in votes)
+    # what the list is (decision 56): where every vote in it has a full count and a title that says what it was
+    # about, the sentence says so; a list filled from the others, where those are too few, says what it was before
+    which = (LATEST_WELL_NAMED if all(titles.well_named(v) for v in votes) else
+             "The newest named votes in the record, at most two from any one council or strategic authority, "
+             "newest first.")
     return ('<section class="latest-votes" aria-labelledby="latest-votes-heading">'
             '<h2 id="latest-votes-heading">Latest named votes</h2>'
-            "<p>The newest named votes in the record, at most two from any one council or strategic authority, "
-            "newest first. Each links to the vote’s own page, with how each councillor voted and their party on "
+            f"<p>{which} Each links to the vote’s own page, with how each councillor voted and their party on "
             f'the date.</p><ol class="latest-list">{items}</ol>'
             '<p><a href="/councils">Every council’s named votes, from the list of councils</a></p></section>')
 
@@ -727,6 +734,66 @@ def with_latest_votes(page: str, votes: list[dict[str, Any]]) -> str:
     if LATEST_VOTES_ROOT not in page:
         return page
     return page.replace(LATEST_VOTES_ROOT, f'<div id="latest-votes">{latest_votes_text(votes)}</div>', 1)
+
+
+# The live strip beside the question box (kit 2.8.0's wts-live; decision 57): the newest close named vote, from the
+# newest few of the home page's latest named votes
+LIVE_ROOT = '<div id="live-vote"></div>'
+LIVE_ASK = '<div class="home-ask" id="home-ask">'
+LIVE_FROM = 8       # how many of the newest votes in the list the closest is chosen from
+
+
+def _for_against(v: dict[str, Any]) -> tuple[int, int]:
+    c = v.get("counts") or {}
+    return c.get("for", 0), c.get("against", 0)
+
+
+def live_vote(votes: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The vote for the live strip. Of the newest ``LIVE_FROM`` votes in the home page's list (newest first), those
+    with every side's count and a title that says what was voted on (``titles.well_named``), a result the minutes
+    give that agrees with the count, and a plain for and against (not a Scottish choice between a motion and an
+    amendment): the one with the smallest margin, the newest of those where two are as close, if it was close
+    (``is_close``); otherwise the newest of them. None if there is none."""
+    few = [v for v in votes[:LIVE_FROM]
+           if titles.well_named(v) and v.get("question") != MOTION_OR_AMENDMENT and titles.outcome(v)
+           and sum(_for_against(v)) > 0]
+    if not few:
+        return None
+    closest = min(few, key=lambda v: abs(_for_against(v)[0] - _for_against(v)[1]))
+    return closest if is_close(closest) else few[0]
+
+
+def is_close(v: dict[str, Any]) -> bool:
+    """Whether a vote was close: both sides had votes, and the winners had no more than five in eight of them
+    (25 to 21 is close; 41 to 12 is not)."""
+    ayes, noes = _for_against(v)
+    return ayes > 0 and noes > 0 and abs(ayes - noes) * 4 <= ayes + noes
+
+
+def live_vote_text(v: dict[str, Any]) -> str:
+    """The strip: what it is ("A close vote", or "The latest named vote" where none of the newest was close), the
+    council and the date, the vote's heading with its result and count, linking to the vote's page, and a link to the
+    rest of the list. Words and figures are the record's; nothing in it moves."""
+    ayes, noes = _for_against(v)
+    label = "A close vote" if is_close(v) else "The latest named vote"     # live_vote's choice, said
+    heading = v.get("heading") or v.get("item") or "Named vote"
+    return ('<aside class="wts-live live-vote" aria-labelledby="live-vote-head">'
+            f'<h2 class="wts-live__label" id="live-vote-head">{label}</h2>'
+            f'<p class="wts-live__meta">{e(v["council"])}, <time datetime="{e(v.get("date") or "")}">'
+            f'{e(long_date(v.get("date")))}</time></p>'
+            f'<p class="wts-live__title"><a href="{e(vote_path(v["vote_id"]))}">{e(heading)}, '
+            f'{e(titles.outcome(v))} {ayes} to {noes}</a></p>'
+            '<p class="wts-live__more"><a href="#latest-votes">More of the latest named votes</a></p></aside>')
+
+
+def with_live_vote(page: str, votes: list[dict[str, Any]]) -> str:
+    """The home page with the live strip beside the question box, its block given the kit's wts-ask-live, which sets
+    the two side by side; unchanged where there is no vote to show."""
+    v = live_vote(votes)
+    if v is None or LIVE_ROOT not in page or LIVE_ASK not in page:
+        return page
+    page = page.replace(LIVE_ASK, '<div class="home-ask wts-ask-live" id="home-ask">', 1)
+    return page.replace(LIVE_ROOT, live_vote_text(v), 1)
 
 
 def briefing_title(at: str | None) -> str:
@@ -747,13 +814,13 @@ def home_text() -> str:
     """The top of the home page for readers without scripts and search engines, in the app's own words: the heading
     and the introduction, and in place of the question box, what a reader without scripts can do. The checking
     panel that follows is the page's own HTML (web/index.html), with the line on AI briefings in it."""
-    return ("<h1>Council decisions, from the minutes</h1>"
+    return ('<div class="home-top"><h1 class="wts-display">Council decisions, from the minutes</h1>'
             '<p class="wts-lede">Ask about anything councils across the UK have discussed, decided or voted on at full '
             "council and cabinet, and England’s strategic authorities and Wales’s corporate joint committees at their "
             "boards and scrutiny committees.</p>"
             "<p>Asking a question needs JavaScript. The rest of the site works without it: every council’s page, "
             'with its named votes, from the <a href="/councils">list of councils</a>, and the '
-            '<a href="/topics">topic briefings</a>.</p>')
+            '<a href="/topics">topic briefings</a>.</p></div>')
 
 
 def home_rest_text(totals: dict[str, Any], examples: list[str]) -> str:

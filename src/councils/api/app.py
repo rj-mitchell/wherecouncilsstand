@@ -107,6 +107,22 @@ class KitFiles(StaticFiles):
 # there), never as pages of their own at /vote, /index.html ... And the measurement version of the privacy notice,
 # served at /privacy only while measurement is on (decision 36), never at an address of its own.
 TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", measure.NOTICE}
+# Pages that moved (kit 2.8.0; the owner, 5 December 2026; decision 57): Press is "Use it", and the terms and the
+# accessibility statement are the sections of one page, "The small print". Each old address, with ".html" or a slash
+# on the end, is sent, for good, to the new one, its query kept; a fragment the reader's link had is kept by the
+# browser where the new address names none.
+MOVED = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility"}
+
+
+def moved(path: str, query: str) -> str | None:
+    """The new address of a page that moved, with the request's query, or None."""
+    to = MOVED.get(path.strip("/").removesuffix(".html"))
+    if to is None:
+        return None
+    page, hash_, fragment = to.partition("#")
+    return page + (f"?{query}" if query else "") + hash_ + fragment
+
+
 # the most addresses one sitemap may hold (the sitemaps protocol allows 50,000)
 SITEMAP_MAX = 45_000
 # the named votes on the home page, newest first across every council, and the most from any one council or
@@ -117,7 +133,7 @@ LATEST_VOTES, LATEST_PER_COUNCIL = 20, 2
 # owner, 2 December 2026; decision 47)
 HOME_TITLE = "Where Councils Stand: what councils have discussed and decided"
 # What no page of the site uses, turned off in the browser; and how long a browser is told to use HTTPS only (a year,
-# with no "preload": that is the owner's to ask for). The family's set, as the front door sends it (decision 56).
+# with no "preload": that is the owner's to ask for). The family's set, as the front door sends it (decision 59).
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 HSTS = "max-age=31536000"
 # How many visitors the per-minute limiter holds before it forgets the idle ones
@@ -191,7 +207,7 @@ class ReportBody(BaseModel):
     # statement in someone's own words has its own form (StatementBody). "takedown" is the stored name of "Remove a
     # private person's details", from someone who isn't a councillor, which comes first (decision 45).
     # "data-protection" is a complaint about how the site handles the sender's information (replies.py, COMPLAINT;
-    # decision 56).
+    # decision 59).
     kind: Literal["error", "unfair", "takedown", "data-protection", "other"] = "error"
     page: str = Field(default="", max_length=500)
     message: str = Field(min_length=5, max_length=5000)
@@ -370,7 +386,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     google_tag = measure.tag(settings)
     if google_tag:
         measure.check_notice(dist)
-    # The family's security headers (the privacy plan of December 2026, Part C, item 5; decision 56). On the server
+    # The family's security headers (the privacy plan of December 2026, Part C, item 5; decision 59). On the server
     # the front door sets them for every site, in place of these; run without it, the app sends the same set
     # itself. While measuring, the policy also allows exactly the hosts the kit lists for the Google tag.
     content_security_policy = (measure.policy(measure.kit_hosts(dist)) if google_tag else measure.FRONT_DOOR_CSP)
@@ -430,6 +446,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.middleware("http")
     async def without_trailing_slash(request: Request, call_next):
         path = request.url.path
+        if request.method in ("GET", "HEAD") and (to := moved(path, request.url.query)):
+            return RedirectResponse(to, status_code=301)
         if len(path) > 1 and path.endswith("/"):
             to = path.rstrip("/") or "/"
             query = request.url.query
@@ -764,6 +782,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 log.exception("the topics were not written into the home page")
             votes = data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes),
                                       per_council=LATEST_PER_COUNCIL)
+            try:
+                html = plaintext.with_live_vote(html, votes)
+            except Exception:  # noqa: BLE001 - the list below is made all the same
+                log.exception("the live strip was not written into the home page")
             return plaintext.with_latest_votes(html, votes)
 
         return readable("index", build, more=latest)
@@ -1106,7 +1128,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.get("/.well-known/security.txt", include_in_schema=False)
     def security_txt():
         """How to report a security problem (RFC 9116): web/public/.well-known/security.txt, as the build copies it
-        (SECURITY.md; decision 56). The route for single names, below, does not reach into a folder."""
+        (SECURITY.md; decision 59). The route for single names, below, does not reach into a folder."""
         path = dist / ".well-known" / "security.txt"
         if not path.is_file():
             raise HTTPException(404, "Not found.")

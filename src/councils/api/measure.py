@@ -15,7 +15,7 @@ valid tag, every page the server sends:
 
 On the shared server the front door sets every site's security headers in place of the site's own, and must allow
 the Google tag's hosts before the switch is turned on (docs/DEPLOY.md, "Measurement"). Run without the front door,
-the app sends the same policy itself (``FRONT_DOOR_CSP``; api/app.py; docs/DECISIONS.md, 56), and while measuring
+the app sends the same policy itself (``FRONT_DOOR_CSP``; api/app.py; docs/DECISIONS.md, 59), and while measuring
 the same with exactly the hosts in the kit's ``measure-csp.json`` added (``policy``).
 """
 

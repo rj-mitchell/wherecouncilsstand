@@ -1,5 +1,5 @@
 """After a restore from a backup: erase again what was erased after the backup was made (the charity's privacy plan
-of December 2026, Part C, item 8; docs/DECISIONS.md, 56).
+of December 2026, Part C, item 8; docs/DECISIONS.md, 59).
 
 Three things, each safe to run at any time, and each doing nothing where nothing was restored:
 

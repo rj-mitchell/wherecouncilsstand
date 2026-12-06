@@ -125,12 +125,28 @@ describe("the question box", () => {
     expect(asked).toEqual([{ question: Q, mode: "summary", sources_only: true }]);
   });
 
-  it("asks a question to try with the choice made", async () => {
+  it("puts a question to try in the box, and asks nothing until the reader does (decision 57)", async () => {
     await act(async () => fireEvent.click(radio(/Detailed briefing/)));
     await act(async () => fireEvent.click(document.querySelector<HTMLButtonElement>(".examples button")!));
     await tick();
-    expect(asked).toEqual([{ question: "What about libraries?", mode: "comprehensive", sources_only: false }]);
+    expect(asked).toEqual([]);
     expect(box().value).toBe("What about libraries?");
+    expect(document.activeElement).toBe(box());
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
+    await tick();
+    expect(asked).toEqual([{ question: "What about libraries?", mode: "comprehensive", sources_only: false }]);
+  });
+
+  it("says in the tab's title how the briefing is getting on, and gives the title back after", async () => {
+    await type(Q);
+    const set = vi.spyOn(document, "title", "set");
+    await act(async () => fireEvent.submit(document.querySelector("form.wts-ask")!));
+    await tick();
+    const titles = set.mock.calls.map(([t]) => t);
+    set.mockRestore();
+    expect(titles[0]).toBe("Searching the record… | Where Councils Stand");
+    // no briefing was written (the stub's answer): the briefing's own title at once
+    expect(document.title).toMatch(/^Briefing from council minutes, .* \| Where Councils Stand$/);
   });
 
   it("says “Type a question first.” when asked with nothing typed: under the box, in the status region, and as the box's description", async () => {

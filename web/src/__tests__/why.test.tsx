@@ -30,19 +30,24 @@ describe("the line on AI briefings and its fold-out, in the home page's checking
     expect(panel().querySelector("script")).toBeNull();
   });
 
-  it("has a real disclosure at its foot, closed until the reader opens it", () => {
-    const details = panel().querySelector(".proof__foot details")!;
+  it("has a real disclosure after the proof's line, closed until the reader opens it", () => {
+    const details = panel().querySelector("details.why")!;
     expect(details.hasAttribute("open")).toBe(false);
     expect(flat(details.querySelector("summary")!)).toBe("How the briefings are checked");
+    expect(details.previousElementSibling!.classList.contains("wts-proof__line")).toBe(true);
   });
 
-  it("opens to the family's five points as plain sentences, then a link to the methodology", () => {
-    const foot = panel().querySelector(".proof__foot")!;
-    expect([...foot.querySelectorAll("details li")].map(flat)).toEqual(POINTS);
-    expect(foot.querySelector("details strong")).toBeNull();
-    const link = foot.querySelector("details + p a")!;
-    expect(flat(link)).toBe("How every briefing is checked, on the methodology page");
+  it("opens to the family's five points as plain sentences; the proof's line links to the methodology (kit 2.8.0)", () => {
+    const details = panel().querySelector("details.why")!;
+    expect([...details.querySelectorAll("li")].map(flat)).toEqual(POINTS);
+    expect(details.querySelector("strong")).toBeNull();
+    const line = panel().querySelector(".wts-proof__line")!;
+    expect(flat(line)).toBe("Every quotation is checked word for word against the record before you see it. How it’s checked");
+    const link = line.querySelector("a")!;
+    expect(flat(link)).toBe("How it’s checked");
     expect(link.getAttribute("href")).toBe("/methodology#ai-briefings");
+    // no numbered steps since kit 2.8.0 (the owner, 5 December 2026)
+    expect(panel().querySelector(".wts-proof__steps")).toBeNull();
   });
 });
 
@@ -55,7 +60,11 @@ describe("the longer section on the About and methodology pages", () => {
     expect(partial).not.toContain("<strong>");
   });
 
-  it("is on both pages", () => {
-    for (const page of [about, methodology]) expect(page).toContain("<!--#include why-->");
+  it("is on the methodology page; About says it in its own words, under the same heading (decision 57)", () => {
+    expect(methodology).toContain("<!--#include why-->");
+    expect(about).toContain('<h2 id="ai-briefings">AI briefings</h2>');
+    expect(about).toContain("written by AI from the minutes found for your question and nothing else");
+    expect(about).toContain("sentences that no source supports are flagged");
+    expect(about).toContain("the site says “No records found”");
   });
 });

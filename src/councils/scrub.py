@@ -155,7 +155,7 @@ def stored_briefings(db: StateDB, root: Path, data_dir: Path, *, only_listed: bo
     written, each column as the package writes it; how many briefings changed is returned.
 
     ``only_listed``: for after a restore from a backup, which brings the stored copies back as they were before a
-    name was put on the list (restored.py; decision 56). The same rewrite, for the whole list, of every row that
+    name was put on the list (restored.py; decision 59). The same rewrite, for the whole list, of every row that
     holds the letters of any entry on it; a row that holds none is not read further, so the site starts as
     quickly as before, and with nothing on the list nothing is read at all."""
     sup = suppress.load(data_dir)

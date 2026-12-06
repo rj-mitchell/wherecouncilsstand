@@ -348,7 +348,7 @@ def _statement_lines(st: Mapping[str, Any]) -> list[str]:
 def _report_lines(r: Mapping[str, Any]) -> list[str]:
     lines = [f"#{r['id']}  {r['at']}  {r['kind']}  {r['page'] or '-'}{'  (closed)' if r['closed_at'] else ''}",
              f"    {r['message']}"]
-    if r["kind"] == COMPLAINT:      # the law's own timetable for it (Data Protection Act 2018, s.164A; decision 56)
+    if r["kind"] == COMPLAINT:      # the law's own timetable for it (Data Protection Act 2018, s.164A; decision 59)
         lines.insert(1, f"    {COMPLAINT_LABEL}")
     if r["contact"]:
         lines.append(f"    reply to: {r['contact']}")
@@ -525,7 +525,7 @@ def _forget_cached(briefing_id: str) -> None:
 
 def _note_erased() -> None:
     """Before a backup or a restore: add to the record of erasures what the database has erased (erased.py,
-    restored.py; decision 56), so that a restore first records what the database it replaces had erased. Never in
+    restored.py; decision 59), so that a restore first records what the database it replaces had erased. Never in
     the way of the command itself."""
     from councils import restored
 
@@ -543,7 +543,7 @@ app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lamb
 
 
 def _tidy_old_reports() -> list[str]:
-    """The nightly step: what was written in a report closed more than six years ago is deleted (decision 57)."""
+    """The nightly step: what was written in a report closed more than six years ago is deleted (decision 60)."""
     from councils import old_reports
 
     return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
@@ -661,9 +661,9 @@ app.add_typer(_with_coverage(stats_commands(
     # the right of reply's deletions. The command itself then sees to the site's old tables, after these (so an
     # address deleted tonight is gone from the old row tonight), and last writes the file out afresh, so that
     # nothing deleted is left in its unused space (wts-core 0.3.0; the site had steps of its own for both)
-    # and after them the record of erasures (erased.py, restored.py; decision 56): what a restore brought back is
+    # and after them the record of erasures (erased.py, restored.py; decision 59): what a restore brought back is
     # erased again, and the day's erasures are noted. Before it, the words of reports closed more than six years
-    # ago go (old_reports.py; decision 57).
+    # ago go (old_reports.py; decision 60).
     also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],
     # how long a cached answer is kept: the tidy deletes the older ones on a night when no new answer is stored
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),

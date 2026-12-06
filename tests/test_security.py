@@ -1,5 +1,5 @@
 """The security headers, security.txt, SECURITY.md, and the checks that the tests hold no real person's address or
-name (the charity's privacy plan of December 2026, Part C, items 5, 6 and 7; docs/DECISIONS.md, 56)."""
+name (the charity's privacy plan of December 2026, Part C, items 5, 6 and 7; docs/DECISIONS.md, 59)."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ def test_the_tests_hold_no_email_address_that_could_be_a_real_persons():
 def test_no_tracked_file_holds_a_gmail_address():
     """The charity's operations mailbox is at Google. Its address is in the server's mail settings and the
     charity's own operations notes, never in this repository, which is public (the owner, 6 December 2026;
-    docs/DECISIONS.md, 57). The privacy notice names the service, "the charity's email account at Google (Gmail)",
+    docs/DECISIONS.md, 60). The privacy notice names the service, "the charity's email account at Google (Gmail)",
     which is not an address."""
     import subprocess
 

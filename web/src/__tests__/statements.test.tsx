@@ -64,7 +64,7 @@ describe("ReportForm", () => {
     vi.unstubAllGlobals();
   });
 
-  // Six choices since the privacy plan of December 2026 (docs/DECISIONS.md, 56): the glossary's row "The Corrections
+  // Six choices since the privacy plan of December 2026 (docs/DECISIONS.md, 59): the glossary's row "The Corrections
   // page" gained "A complaint about how we handle your information", after the removal request and before
   // "Something else". It was five.
   it("offers the family glossary's six choices, by its legend, and stores them under the service's own names", () => {

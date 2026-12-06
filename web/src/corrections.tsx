@@ -7,7 +7,7 @@ import { ReportForm } from "./components/ReportForm";
 import { markNav } from "./format";
 
 markNav();
-createRoot(document.getElementById("report")!).render(
+createRoot(document.getElementById("report-form")!).render(
   <StrictMode>
     <ReportForm search={location.search} />
   </StrictMode>,

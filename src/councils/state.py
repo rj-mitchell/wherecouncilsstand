@@ -168,7 +168,7 @@ OLD_TABLES = OldTables(
         "DELETE FROM answer_cache WHERE substr(at, 1, 10) < date(:today, '-7 days')",
     ))
 
-# What the record of erasures (erased.py; decision 56) is told of the old tables, beside the package's own, so that
+# What the record of erasures (erased.py; decision 59) is told of the old tables, beside the package's own, so that
 # a restore from a backup does not bring back what the nightly statements above took out of them: the contact of a
 # report the owner has closed since. (What goes by its age alone, a statement's confirming address or the contact
 # of a report nobody decided, needs no record: the night's tidy takes it out again.) It is (what it is called, in

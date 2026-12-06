@@ -1,5 +1,5 @@
 """What was written in a closed report is deleted six years after it is closed (src/councils/old_reports.py; the
-charity's retention schedule; the owner, 6 December 2026; docs/DECISIONS.md, 57)."""
+charity's retention schedule; the owner, 6 December 2026; docs/DECISIONS.md, 60)."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def test_the_notices_say_six_years_and_a_database_with_no_reports_is_left_alone(
         assert "Last updated 6 December 2026" in words, notice
     assert "what was written in a report closed more than six years ago" in " ".join(
         (web.parent / "docs" / "OPERATIONS.md").read_text(encoding="utf-8").split())
-    assert old_reports.REPORT_YEARS == 6 and "docs/DECISIONS.md, 57" in (old_reports.__doc__ or "")
+    assert old_reports.REPORT_YEARS == 6 and "docs/DECISIONS.md, 60" in (old_reports.__doc__ or "")
     leap = datetime(2032, 2, 29, 12, tzinfo=UTC)
     assert old_reports._years_before(leap, 6) == "2026-02-28"
     assert old_reports.forget_old_reports(tmp_path / "nothing.db", leap) == 0

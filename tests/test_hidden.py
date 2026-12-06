@@ -64,9 +64,9 @@ def test_the_corrections_log_starts_empty_and_says_so(site):
     assert c.get("/api/corrections").json() == {"corrections": []}
     page = c.get("/corrections")
     assert page.status_code == 200 and "<h2 id=\"log\">Corrections log</h2>" in page.text
-    assert "None so far." in page.text
-    assert "can't be shown just now" not in page.text       # the line the page keeps for when the log can't be read
-    assert 'name="kind"' not in page.text and '<div id="report"></div>' in page.text    # the form is still the app's
+    assert "Nothing yet. When we put something right, it’s listed here with the date." in page.text
+    assert "can’t show the corrections log just now" not in page.text    # the page’s line for a log it can’t read
+    assert 'name="kind"' not in page.text and '<div id="report-form"></div>' in page.text    # the form is the app's
 
 
 def test_the_log_lists_withdrawn_briefings_and_public_notes_and_nothing_a_reader_sent(site):

@@ -478,6 +478,10 @@ class Data:
         the next newest votes of other councils. Each as its council's page lists it (its heading is its own
         page's, api/titles.py), with the council's code and name.
 
+        Only votes with a full count and a title that says what they were about (``titles.well_named``; the owner,
+        5 December 2026, decision 56) are taken while there are enough of them; the list is filled from the others,
+        newest first under the same cap, only where they are too few. Every vote stays on its council's page.
+
         Kept until the record, the suppression list or what is hidden (``shown``, the caller's key for it) changes.
         Each council's named votes come from what is kept for that council's own pages, so a change to one council
         makes only its votes again."""
@@ -487,9 +491,11 @@ class Data:
     def _latest_votes(self, n: int, hidden: Callable[[str], bool], per_council: int) -> list[dict[str, Any]]:
         every = councils()
         taken: Counter[str] = Counter()     # how many of each council's votes are in the list
-        out: list[dict[str, Any]] = []
+        seen: list[dict[str, Any]] = []     # in the list's order: newest day first, then by council, then place
+        good: list[dict[str, Any]] = []     # those taken
+        others: list[dict[str, Any]] = []   # the rest, for filling a list too short without them
         for _, day in groupby(self.vote_dates(), key=lambda vote: vote[1]):     # newest day first
-            if len(out) >= n:
+            if len(good) >= n:
                 break
             by_council: dict[str, set[str]] = {}     # the day's votes that may be shown, by council
             for vote_id, _ in day:
@@ -498,18 +504,29 @@ class Data:
                     by_council.setdefault(gss, set()).add(vote_id)
             on_day = []
             for gss, wanted in by_council.items():
-                room = per_council - taken[gss]
-                if room <= 0:
+                if taken[gss] >= per_council:
                     continue                          # it has its two already: the places go to other councils
-                # the council's votes of the day as its page lists them, the first that fit
-                mine = [{**_link(v), "title": v.get("title"), "gss": gss, "council": every[gss].name,
-                         "place": place}
-                        for place, v in enumerate(self.votes(gss)) if v["vote_id"] in wanted][:room]
-                taken[gss] += len(mine)
-                on_day += mine
+                # the council's votes of the day as its page lists them
+                on_day += [{**_link(v), "title": v.get("title"), "gss": gss, "council": every[gss].name,
+                            "place": place}
+                           for place, v in enumerate(self.votes(gss)) if v["vote_id"] in wanted]
             on_day.sort(key=lambda v: (v["council"], v["place"]))     # on one day, by council
-            out += on_day
-        return [{k: x for k, x in v.items() if k != "place"} for v in out[:n]]
+            seen += on_day
+            for v in on_day:
+                if not titles.well_named(v):
+                    others.append(v)
+                elif taken[v["gss"]] < per_council:   # of a council's votes on one day, the first that fit
+                    taken[v["gss"]] += 1
+                    good.append(v)
+        out = good[:n]
+        for v in others:                              # too few: the others, newest first, under the same cap
+            if len(out) >= n:
+                break
+            if taken[v["gss"]] < per_council:
+                taken[v["gss"]] += 1
+                out.append(v)
+        chosen = {id(v) for v in out}
+        return [{k: x for k, x in v.items() if k != "place"} for v in seen if id(v) in chosen]
 
     def directory(self) -> dict[str, Any]:
         self._fresh()

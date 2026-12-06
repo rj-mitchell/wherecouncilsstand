@@ -60,6 +60,10 @@ const KINDS: [Kind, string, string][] = [
 ];
 /** Said under the box, and once in the status region, when Ask is pressed with no question in it. */
 const TYPE_FIRST = "Type a question first.";
+// the tab's title while a briefing is made (decision 57): " | Where Councils Stand" follows each
+const TITLE_SEARCHING = "Searching the record…";
+const TITLE_WRITING = "Writing…";
+const TITLE_READY = "✓ Briefing ready";
 
 const EMPTY: State = { question: "", phase: "idle", plan: null, sources: [], evidence: null, text: "", answer: null,
   note: null, error: null, briefingId: null, cached: false, savedAt: null, lit: [], topic: null };
@@ -143,6 +147,36 @@ function App() {
   const saved = useMemo(() => /^\/b\/[\w-]+/.test(location.pathname), []);
 
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
+
+  /* The tab's title says how a briefing is getting on, so a reader in another tab sees when it is ready: "Searching
+   * the record…", "Writing…", then "✓ Briefing ready", and the briefing's own title again once they are back on the
+   * page (the owner, 5 December 2026; decision 57). */
+  const normalTitle = useRef("");
+  const titleBack = useRef<(() => void) | null>(null);
+  const keepTitle = (title: string) => {
+    titleBack.current?.();
+    titleBack.current = null;
+    setTitle(title);
+  };
+  const readyTitle = () => {
+    keepTitle(TITLE_READY);
+    let timer = 0;
+    const back = () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", seen);
+      if (document.title.startsWith(TITLE_READY)) setTitle(normalTitle.current);
+    };
+    const seen = () => {
+      if (!document.hidden) timer = window.setTimeout(back, 3000);
+    };
+    document.addEventListener("visibilitychange", seen);
+    seen();
+    titleBack.current = () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", seen);
+    };
+  };
+  useEffect(() => () => titleBack.current?.(), []);
   const stopTimers = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
@@ -255,6 +289,7 @@ function App() {
     } else if ((ev.type === "text" || ev.type === "citation") && before.text === "" && !before.lit.length) {
       dealtAll(after.sources.length);
       setWait((w) => ({ ...w, stage: 2 }));
+      if (!sourcesOnly) keepTitle(TITLE_WRITING);
       setSaid(after.sources.length === 1 ? "Writing the briefing from this one record only."
         : `Writing the briefing from these ${after.sources.length} records only.`);
     } else if (ev.type === "progress" && ev.step === "checking") {
@@ -265,6 +300,7 @@ function App() {
     } else if (ev.type === "final") {
       const a = ev.answer;
       if (a && !a.no_records) {
+        readyTitle();
         dealtAll(after.sources.length);
         // already said when the server said the checks had begun (a cached briefing's replay has no such event)
         if (before.phase !== "checking") setSaid("Checking every citation and quotation.");
@@ -277,16 +313,19 @@ function App() {
             strip.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
         });
       } else if (!a && after.sources.length) {
+        keepTitle(normalTitle.current);
         // sources only (or no briefing could be written): the records dealt in full, then the list of sources
         setWait((w) => ({ ...w, sourcesOnly: true, stage: 2 }));
         setSaid(`${after.sources.length} records found. ${sourcesOnly ? "Sources only: no" : "No"} briefing was written.`);
         const end = () => (dealing.current !== null ? later(end, 100) : later(() => finish(null), 900));
         end();
       } else {
+        keepTitle(normalTitle.current);
         finish(null);
         setSaid(a?.no_records ? "No records found." : ev.note || "");
       }
     } else if (ev.type === "error") {
+      keepTitle(normalTitle.current);
       finish(null);
       setSaid(ev.message);
     }
@@ -305,7 +344,8 @@ function App() {
     setS(st);
     setWait({ ...NO_WAIT, live: true, sourcesOnly, stage: 0 });
     setSaid("Reading the question.");
-    setTitle(briefingTitle(new Date().toISOString()));
+    normalTitle.current = briefingTitle(new Date().toISOString());
+    keepTitle(TITLE_SEARCHING);
     if (location.pathname !== "/") history.replaceState(null, "", "/");
     requestAnimationFrame(() => resultRef.current?.focus());
     try {
@@ -317,6 +357,7 @@ function App() {
       }, ctrl.signal);
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
+        keepTitle(normalTitle.current);
         finish(null);
         setS({ ...st, phase: "error", error: (e as Error).message });
         setSaid((e as Error).message);
@@ -516,7 +557,12 @@ function App() {
             <ul className="examples">
               {meta.examples.map((q) => (
                 <li key={q}>
-                  <button type="button" onClick={() => { setQuestion(q); setHint(false); run(q, kind); }}>
+                  <button type="button" onClick={() => {
+                      // fills the box, as on Where MPs Stand, so nothing is spent until the reader asks (decision 57)
+                      setQuestion(q);
+                      setHint(false);
+                      questionRef.current?.focus();
+                    }}>
                     {q}
                   </button>
                 </li>
@@ -618,7 +664,8 @@ function App() {
   const Heading = saved ? "h2" : "h1";
   const top = (
     <div className="home-top">
-      <Heading>Council decisions, from the minutes</Heading>
+      {/* the home page's one large heading (kit 2.8.0's wts-display); a smaller one under a saved briefing */}
+      <Heading className={saved ? undefined : "wts-display"}>Council decisions, from the minutes</Heading>
       <p className="wts-lede">
         Ask about anything councils across the UK have discussed, decided or voted on at full council and cabinet, and
         England’s strategic authorities and Wales’s corporate joint committees at their boards and scrutiny committees.

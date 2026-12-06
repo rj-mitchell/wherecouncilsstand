@@ -52,7 +52,7 @@ def test_ci_calls_the_shared_workflows_at_the_tag_of_the_package_installed():
     version = re.search(r"/download/(v[\d.]+)/", requirement())[1]
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     called = re.findall(r"uses: rj-mitchell/wts-core/(\S+)@(\S+)", ci)
-    # (the set-up action is called by three jobs since the privacy plan of December 2026, decision 56: the
+    # (the set-up action is called by three jobs since the privacy plan of December 2026, decision 59: the
     # accessibility check, as before, and the two new ones, "secrets" and "measurement"; it was called once)
     assert sorted({what for what, _ in called}) == [
         ".github/actions/a11y", ".github/actions/setup", ".github/workflows/docker.yml", ".github/workflows/kit.yml",

@@ -34,7 +34,7 @@ def test_reports_are_listed_closed_and_briefings_withdrawn(tmp_path, monkeypatch
     r = run(app, ["reports", "close", str(rid)])
     assert r.exit_code == 1 and r.output.strip() == f"error: no open report {rid}"
     assert replies.reports(open_only=False)[0]["status"] == "resolved"
-    # a complaint about how information is handled is listed with the law's timetable under it (decision 56)
+    # a complaint about how information is handled is listed with the law's timetable under it (decision 59)
     cid = replies.report(kind="data-protection", page=None, message="You kept my address.", contact="me@example.org")
     assert run(app, ["reports", "list"]).output.splitlines()[:3] == [
         run(app, ["reports", "list"]).output.splitlines()[0],

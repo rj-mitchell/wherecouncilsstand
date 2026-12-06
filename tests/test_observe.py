@@ -400,7 +400,7 @@ def test_the_familys_check_gets_counts_and_ages_and_nothing_a_reader_wrote(setti
     # weekly summary without reaching the server. No weekly report has been saved here yet.
     assert set(body) == {"site", "at", "versions", "waiting", "backups", "figures", "weekly"}
     assert body["site"] == "councils" and body["weekly"] == {"week": None, "figures": {}}
-    # and one more count since the privacy plan of December 2026 (docs/DECISIONS.md, 56): how many of the open
+    # and one more count since the privacy plan of December 2026 (docs/DECISIONS.md, 59): how many of the open
     # reports are complaints about how information is handled, which the law says are acknowledged within 30 days.
     # The reader's report above is not one.
     assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0,

@@ -3,7 +3,7 @@
  * gives them for every Where They Stand site. The option values are what the service stores: a request to remove a
  * private person's details is stored as "takedown", and links ask for it as ?kind=remove (?kind=takedown still works).
  * A complaint about how the site handles the sender's information is "data-protection": the electronic way to
- * complain that the law asks for (Data Protection Act 2018, section 164A; docs/DECISIONS.md, 56). */
+ * complain that the law asks for (Data Protection Act 2018, section 164A; docs/DECISIONS.md, 59). */
 import { useState, type FormEvent } from "react";
 import { sendReport, sendStatement } from "../api";
 
@@ -176,7 +176,8 @@ export function ReportForm({ search }: { search: string }) {
   if (sent !== null)
     return (
       <p className="wts-note wts-note--ok" role="status">
-        Thank you. We have your report. Its reference is {sent}. {TIMES} {FIRST}
+        Thank you. We have your report. Every report is read by a person, and spotting mistakes is how the record stays
+        right. Its reference is {sent}. {TIMES} {FIRST}
       </p>
     );
   const choose = (

@@ -51,7 +51,7 @@ _ITEM = re.compile(r"^/(councils|votes|b)/([^/\s]+)$")
 
 # A complaint about how the site handles someone's information: a report of a kind of its own, so that it can be
 # counted apart and acknowledged within the 30 days the law gives (Data Protection Act 2018, section 164A; the
-# family glossary, "The Corrections page"; docs/DECISIONS.md, 56). Not "complaint" or "privacy", which older links
+# family glossary, "The Corrections page"; docs/DECISIONS.md, 59). Not "complaint" or "privacy", which older links
 # on the sister sites use for an unfair description and for a removal request.
 COMPLAINT = "data-protection"
 # What the owner's list of reports says under one (`councils reports list`; cli.py)

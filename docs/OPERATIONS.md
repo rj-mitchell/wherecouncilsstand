@@ -633,7 +633,7 @@ It prints a line for each thing it does, in this order:
    reports and statements nobody decided in three months;
 6. what was written in a report closed more than six years ago, with the owner's private note and the page or
    briefing it was about; its day, its kind and any public note stay, since the corrections log is made of them
-   (decision 57);
+   (decision 60);
 7. anything a restore from a backup brought back is erased again, and the day's erasures are noted in the record
    of erasures ("Putting a backup back", below): its line is "Nothing erased had come back: no restore to make
    good.", or what it erased again, and how many erasures were newly noted in `erased.jsonl`;

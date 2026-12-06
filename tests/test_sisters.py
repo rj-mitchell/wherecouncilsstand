@@ -206,6 +206,57 @@ def test_the_home_page_lists_the_latest_named_votes_from_every_council(site, set
     assert "This page needs JavaScript" not in html
 
 
+def test_the_home_page_shows_a_vote_beside_the_question_box_without_scripts(site, settings, tmp_path):  # noqa: F811
+    """Kit 2.8.0's live strip (decision 57), written by the server beside the app's place for the question box, whose
+    block then takes the kit's wts-ask-live. Here neither vote was close, so it is the newest, said so."""
+    (tmp_path / "dist" / "index.html").write_text(INDEX.replace(
+        '<div id="app"></div>', '<div class="home-ask" id="home-ask"><div id="app"></div><div id="live-vote"></div></div>'))
+    guildford = guildford_votes(settings, date(2025, 3, 5))
+    html = site.get("/").text
+    assert '<div class="home-ask wts-ask-live" id="home-ask"><div id="app">' in html
+    strip = re.search(r'<aside class="wts-live live-vote".*?</aside>', html, re.S).group(0)
+    assert html.index('<div id="app">') < html.index(strip) < html.index('<div id="latest-votes">')
+    assert '<h2 class="wts-live__label" id="live-vote-head">The latest named vote</h2>' in strip
+    assert ('<p class="wts-live__meta">Guildford Borough Council, <time datetime="2025-03-05">5 March 2025</time></p>'
+            in strip)
+    assert (f'<p class="wts-live__title"><a href="/votes/{guildford[0]}">Waste and Recycling Strategy, carried 2 to 1'
+            '</a></p>') in strip
+    assert '<p class="wts-live__more"><a href="#latest-votes">More of the latest named votes</a></p>' in strip
+    assert "<script" not in strip
+
+
+def test_the_live_strip_takes_the_closest_of_the_newest_votes():
+    from councils.api.plaintext import (
+        LIVE_FROM,
+        is_close,
+        live_vote,
+        live_vote_text,
+        with_live_vote,
+    )
+
+    def vote(n: int, ayes: int, noes: int, **more) -> dict:
+        return {"vote_id": f"{GUILDFORD}:2:20:{n}", "heading": f"Motion: Subject {n}", "item": f"Subject {n}",
+                "council": "Guildford Borough Council", "date": f"2026-11-{30 - n:02d}",
+                "counts": {"for": ayes, "against": noes, "abstain": 0},
+                "outcome": "carried" if ayes > noes else "lost", "question": "motion", **more}
+
+    votes = [vote(0, 40, 2), vote(1, 25, 21), vote(2, 30, 26), vote(3, 21, 25)]
+    assert live_vote(votes)["vote_id"].endswith(":1")       # 25 to 21 and 21 to 25 are as close: the newer
+    assert is_close(vote(1, 25, 21)) and not is_close(vote(0, 41, 12)) and not is_close(vote(0, 12, 0))
+    # one side read, a title that says nothing, a Scottish motion against an amendment, a result that disagrees with
+    # the count: none is chosen
+    assert live_vote([vote(0, 20, 19, partial=True), vote(1, 20, 19, item="Motions"),
+                      vote(2, 20, 19, question="motion or amendment"), vote(3, 20, 19, outcome="lost")]) is None
+    # only the newest few are looked at; with none close, the newest of them, said so
+    assert live_vote([vote(n, 40, 1) for n in range(LIVE_FROM)] + [vote(LIVE_FROM, 20, 19)])["vote_id"].endswith(":0")
+    text = live_vote_text(vote(1, 25, 21))
+    assert '<h2 class="wts-live__label" id="live-vote-head">A close vote</h2>' in text
+    assert ">Motion: Subject 1, carried 25 to 21</a>" in text and "29 November 2026" in text
+    # nothing to show: the page as it was, the box alone
+    page = '<div class="home-ask" id="home-ask"><div id="app"></div><div id="live-vote"></div></div>'
+    assert with_live_vote(page, []) == page
+
+
 def test_the_latest_named_votes_are_kept_until_the_record_changes_and_leave_out_what_is_hidden(settings):  # noqa: F811
     data = Data(settings)
     guildford_votes(settings, *[date(2025, 3, d) for d in range(1, 25)])      # 24 votes, newer than Barnsley's
@@ -260,13 +311,87 @@ def test_the_lists_sentence_says_at_most_two_from_a_council():
     from councils.api import app
     from councils.api.plaintext import latest_votes_text
 
-    vote = {"vote_id": f"{GUILDFORD}:2:20:0", "heading": "A vote", "council": "Guildford Borough Council",
+    vote = {"vote_id": f"{GUILDFORD}:2:20:0", "heading": "A vote", "item": "Waste and Recycling Strategy",
+            "council": "Guildford Borough Council",
             "date": "2025-03-05", "counts": {"for": 2, "against": 1, "abstain": 0}, "outcome": "carried",
             "question": "motion"}
     text = latest_votes_text([vote])
     assert app.LATEST_VOTES == 20 and app.LATEST_PER_COUNCIL == 2
-    assert "The newest named votes in the record, at most two from any one council or strategic authority" in text
+    assert "The newest named votes in the record whose minutes give every side’s count and whose title says what was " \
+        "voted on, at most two from any one council or strategic authority, newest first." in text   # decision 56
     assert "20 newest" not in text
+
+
+# Titles that say nothing (the owner, 5 December 2026; the rule is the implementer's: decision 56). The examples are
+# item titles of named votes on the live site between June and November 2026.
+SAY_NOTHING = [
+    None, "", "Minutes", "Minutes of the meeting held on 2 September 2026", "Minutes Standing Referred to Council",
+    "Motion", "Motions", "Notices of Motion", "NOTICES OF MOTION", "Notice of Motions", "Motions on Notice",
+    "NOTICE OF MOTION (Standing Order 17)", "Notice of Motion - 1", "Motions for Time Limited Debate",
+    "Motions on Notice deferred from the previous meeting", "Notice of Motion by Councillor Boulton",
+    "Motion on Notice from Councillor Chapelard", "NOTICE OF MOTION SUBMITTED BY COUNCILLORS ROB EVANS AND NYSIA EVANS",
+    "Motion 542 submitted by Moses Iyengunmwena", "Standing in the name of Councillor Heather Williams",
+    "To consider the following motion submitted under rule 10.1 of the Council's Rules of Procedure",
+    "Councillor Kerr to move:", "Cllr Stuart Graham", "Councillor Bernie O’Neill",
+    "Planning Policy Committee - 3 September 2026", "Council - Thursday, 16 July 2026",
+    "Questions by Councillors", "Public Questions (20 Minutes)", "Urgent Business", "Chair's Business",
+    "Any other urgent business to be dealt with on the night", "Communications and Apologies for Absence",
+    "RECOMMENDATIONS OF CABINET AND COUNCIL COMMITTEES", "Report of the Head of Democratic Services",
+]
+SAY_WHAT = [
+    "Climate Emergency", "Council Tax Base 2027-2028", "Motion: Keeping the Taps Running", "Motion - Charter Trustees",
+    "Notice of Motion Relating to Manorbier School", "Motion on Notice - Opposition to Antisemitism in Charnwood",
+    "Motion submitted by Cllr I Spratt - Local Government Reorganisation",
+    "Liverpool Foundation Homes by Councillor Carl Cashman, seconded by Councillor Josie Mullen",
+    "Removal of Oxford's Traffic Filter and Review LTN (ANPR) Access Filter Scheme (proposed by Cllr David Henwood, "
+    "seconded by Cllr Ian Yeatman)",
+    "Notices of Motion- Notice of Motion 1 - Farming (Agenda item 12)",
+    "Small Boat Disembarkation at Eastney, 6 September 2026",
+    "Cabinet 30 September 2026 - Minute No. 63 - Lease of premises - Southbourne Promenade",
+    "Petition - Save Park Farm Community Centre From Sale", "Exclusion of the Public", "Councillor Allowances Scheme",
+    "Vote of No Confidence in the Portfolio Holder for Economic Development",
+]
+
+
+@pytest.mark.parametrize(("item", "says"), [(t, False) for t in SAY_NOTHING] + [(t, True) for t in SAY_WHAT])
+def test_a_title_says_what_a_vote_was_about_unless_it_is_only_a_heading_a_name_or_a_meeting(item, says):
+    from councils.api.titles import says_what, well_named
+
+    assert says_what({"item": item}) is says
+    assert well_named({"item": item, "partial": False}) is says
+    assert well_named({"item": item, "partial": True}) is False
+
+
+def test_the_latest_named_votes_prefer_a_full_count_and_a_title_that_says_what_was_voted_on(settings):  # noqa: F811
+    """Decision 56: votes with a full count and a title that says what they were about are taken first, newest first
+    and two at most from a council; the others fill the list only where those are too few."""
+    from councils.api.plaintext import LATEST_WELL_NAMED, latest_votes_text
+
+    data = Data(settings)
+    other = other_councils(1)[0]
+    newest = council_votes(settings, other, date(2025, 3, 20), date(2025, 3, 20))   # no item title: says nothing
+    # Guildford's on "Waste and Recycling Strategy": the newest has names on one side only, and the minutes say
+    # nothing of the other
+    day = {0: date(2025, 3, 12), 1: date(2025, 3, 10), 2: date(2025, 3, 9)}
+    store.parquet.write(settings.parquet_dir, "votes", GUILDFORD, [
+        {"vote_id": f"{GUILDFORD}:2:20:{n}", "item_id": f"{GUILDFORD}:2:20", "meeting_id": f"{GUILDFORD}:2",
+         "gss": GUILDFORD, "date": day[n], "year": 2025, "question": "motion", "outcome": "carried", "member_id": m,
+         "name": name, "vote": side,
+         "excerpt": "The Mayor declared the motion carried." if n == 0 else "The motion was put to the vote."}
+        for n in range(3)
+        for m, name, side in (("7", "McShane", "for"), ("8", "Anderson", "for"), ("9", "Spooner", "against"))
+        if n or side == "for"])
+    votes = {v["vote_id"]: v for v in data.votes(GUILDFORD)}
+    assert votes[f"{GUILDFORD}:2:20:0"]["partial"] and not votes[f"{GUILDFORD}:2:20:1"]["partial"]
+    two = data.latest_votes(2)
+    assert [v["vote_id"] for v in two] == [f"{GUILDFORD}:2:20:1", f"{GUILDFORD}:2:20:2"]
+    assert LATEST_WELL_NAMED in latest_votes_text(two)
+    # too few of those: the others fill the list, newest first, under the same cap (Guildford has its two)
+    five = data.latest_votes(5)
+    assert [v["vote_id"] for v in five] == newest + [f"{GUILDFORD}:2:20:1", f"{GUILDFORD}:2:20:2"]
+    text = latest_votes_text(five)
+    assert LATEST_WELL_NAMED not in text
+    assert "The newest named votes in the record, at most two from any one council or strategic authority" in text
 
 
 @pytest.mark.parametrize("partial", [False, True])

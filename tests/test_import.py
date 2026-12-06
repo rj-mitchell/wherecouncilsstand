@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # What `councils tidy` prints before its lines for the old tables and the file, since wts-core 0.3.0: the package's own deletions,
 # of which the notes of failed briefings (this site keeps none), the visitor secrets and the cached answers are
 # new lines, and then the site's steps: the right of reply's, and, since the privacy plan of December 2026
-# (docs/DECISIONS.md, 56), the record of erasures': nothing had been restored on these nights, and what the database
+# (docs/DECISIONS.md, 59), the record of erasures': nothing had been restored on these nights, and what the database
 # holds as erased is noted for the day something is (``noted``: its reports without a contact address, its ended
 # statements and its withdrawn briefings, and the same in the old tables, of the age a backup could still hold as
 # they were).
@@ -678,12 +678,12 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     assert set(OLD_TABLE_NAMES) <= open_state(s, clock).tables()
     clock.set("2027-02-01T04:00:00+00:00")
     # the command's own line says which tables went (0.2.1: the site's own second pass dropped them first, and
-    # this line was never printed), after the right of reply's line and the record of erasures' (decision 56), and
+    # this line was never printed), after the right of reply's line and the record of erasures' (decision 59), and
     # before the last
     assert run("tidy")["stdout"].splitlines()[-5:] == [
         "right of reply: 0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact "
         "addresses deleted",
-        "Reports: 0 closed more than 6 years ago had what was written in them deleted.",      # decision 57
+        "Reports: 0 closed more than 6 years ago had what was written in them deleted.",      # decision 60
         "Nothing erased had come back: no restore to make good. 0 new erasure(s) noted in erased.jsonl.",
         "Dropped the site's old tables, kept since it moved to the shared package: kv, usage, questions, "
         "answer_cache, briefings, reports, statements.", AFRESH]

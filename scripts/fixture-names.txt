@@ -1,5 +1,5 @@
 # Every personal name the tests may hold, reviewed (scripts/check_names.py reads this; the charity's privacy plan of
-# December 2026, Part C, item 7; docs/DECISIONS.md, 56). A line is "kind: name  # how we know".
+# December 2026, Part C, item 7; docs/DECISIONS.md, 59). A line is "kind: name  # how we know".
 #
 #   councillor   a councillor, an elected mayor or an honorary alderman, as the fixture itself shows
 #   invented     made up for the tests, or put in the place of a real person who is not a councillor
@@ -153,6 +153,11 @@ councillor: Mr T Smith
 councillor: Mrs Williams
 councillor: Ms Macdonald
 councillor: Ms Ward
+
+# Wokingham Borough Council's full council of 17 September 2026 (tests/fixtures/topics/climate-and-net-zero-Mh2cOviyLWk.json):
+# the minutes style him "Councillor Moses Iyengunmwena", and the briefing names him as a Conservative councillor; a
+# title of his motion is among the titles tests/test_sisters.py checks
+councillor: Moses Iyengunmwena  # "Councillor Moses Iyengunmwena" in the Wokingham minutes the fixture holds
 
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #

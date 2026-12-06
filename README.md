@@ -2,56 +2,56 @@
 
 [![CI](https://github.com/rj-mitchell/wherecouncilsstand/actions/workflows/ci.yml/badge.svg)](https://github.com/rj-mitchell/wherecouncilsstand/actions/workflows/ci.yml)
 
-Where Councils Stand publishes sourced briefings on what councils across the UK have discussed, decided and voted
-on, drawn from the minutes they publish for full council and cabinet. Readers can ask a question and get a short,
-balanced briefing in which every point cites the council's own record, or look up a council and see its named votes
-with each councillor's party on the date. It is a project of Where They Stand, which is applying to register as a
-charity in England and Wales ([wheretheystand.uk](https://wheretheystand.uk)).
-
-Live site: [wherecouncilsstand.com](https://wherecouncilsstand.com). It is a public alpha: still being built and
-tested, and it says so on every page. The main piece of work before the beta is a test set of checked votes
-([decision 15](docs/DECISIONS.md#15-vote-accuracy-in-the-alpha)).
+[Where Councils Stand](https://wherecouncilsstand.com) lets you look up what councils across the UK have discussed,
+decided and voted on, and check every point against the council's own minutes. It reads the minutes of full council
+and cabinet, and of England's strategic authorities, every night, back to May 2018. Ask a question and you get a
+short, balanced briefing written by AI from those minutes, with every point cited and every quotation checked word for
+word against the record; or look up a council and see its named votes, with each councillor's party on the day. It is
+free, has no cookies and needs no account. It is a project of [Where They Stand](https://wheretheystand.uk), which is
+applying to register as a charity in England and Wales, and it is in beta: still being improved, and it says so on
+every page ([decision 56](docs/DECISIONS.md#56-beta-a-real-example-better-latest-votes-and-reuse-the-owner-5-december-2026)).
 
 Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local Government
 Association, Civica or Northgate.
 
-## Features
-
-- Lists every principal council in the UK, England's 20 strategic authorities and Wales's four corporate joint
-  committees, and reads the meetings of those whose minutes are published through Modern.gov, CMIS or CoINS, or
-  (for four strategic authorities and five councils) on their own websites. Coverage starts in May 2018, and the
-  data is brought up to date every night.
-- Reads attendance with each member's party on the date, named votes and declarations of interest from the minutes.
-  Names of people who aren't councillors are removed before anything is indexed or shown.
-- Answers questions with streamed briefings written by AI from the minutes found, with every citation and
-  quotation checked against the source. Evidence is drawn in turn from councils under each party's control.
-- Gives every council, strategic authority and named vote its own page, readable without JavaScript.
-- Offers a corrections route, a right of reply for councillors and councils, and a public corrections log.
-
-Known limitations are listed on the site's [methodology page](https://wherecouncilsstand.com/methodology). The main
-ones are that minutes are summaries written by council officers, and that about 1 named vote in 100 has a
-councillor on the wrong side ([`docs/PILOT.md`](docs/PILOT.md)).
-
 ## How it works
 
-The council registry (`data_static/councils.csv`) is built from MHCLG's local-authority register, MapIt and Local
-Democracy UK. Readers for each kind of meetings site (`src/councils/sources/`) fetch each council's meetings
-politely, one request at a time and at least a second apart, and cache every response. The minutes are parsed into
-meetings, attendance, named votes and declarations (`src/councils/parse/`), stored as Parquet and queried with
-DuckDB, then split into passages for a LanceDB index with keyword and vector search.
+**Councils.** The registry (`data_static/councils.csv`) lists every principal council in the UK, England's 20
+strategic authorities and Wales's four corporate joint committees, built from MHCLG's local-authority register,
+mySociety's MapIt and Local Democracy UK. A council is read if its minutes are published through Modern.gov, CMIS or
+CoINS, or (for four strategic authorities and five councils) on its own website.
 
-A question is read into filters (by built-in rules or the model), the evidence is retrieved and balanced across
-councils and party control (`src/councils/rank/`), and the model writes a briefing from that evidence only
-(`src/councils/rag/`). `councils serve` runs the web service (FastAPI) and serves the front end (React and Vite, in
-`web/`). Much of the shared machinery (the state database, limits, the answer cache, the checks on briefings, the
-model client and the index store) comes from [wts-core](https://github.com/rj-mitchell/wts-core), the package the
-Where They Stand sites share.
+**Reading.** A reader for each kind of meetings site (`src/councils/sources/`) fetches each council's meetings
+politely, one request at a time and at least a second apart, and caches every response. The minutes are parsed into
+meetings, attendance with each member's party on the date, named votes and declarations of interest
+(`src/councils/parse/`). Names of people who aren't councillors are removed before anything is indexed or shown. The
+record is stored as Parquet and queried with DuckDB, and split into passages for a LanceDB index with keyword and
+vector search. [`docs/DATA.md`](docs/DATA.md) has the detail for each kind of site.
 
-## Quick start
+**Answering.** A question is read into filters (by built-in rules or the model), and evidence is retrieved and drawn
+in turn from councils run by different parties (`src/councils/rank/`). The model writes a briefing from that evidence
+only (`src/councils/rag/`), streamed to the page as it is written.
 
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end. Reading scanned
-minutes also needs the [Tesseract](https://github.com/tesseract-ocr/tesseract) program; without it everything else
-works, and scanned documents are skipped.
+**Checking.** Before a briefing is shown, every citation is checked against the passage it cites, every quotation is
+checked word for word against the minutes, and sentences that no source supports are flagged. If the minutes hold
+nothing relevant, the site says "No records found" rather than writing anything. Named votes are read automatically,
+and hand checks found about 1 vote in 100 with a councillor on the wrong side ([`docs/PILOT.md`](docs/PILOT.md)); a
+set of hand-checked votes to measure that on every change is planned
+([`docs/CHECKED-VOTES-PLAN.md`](docs/CHECKED-VOTES-PLAN.md)). The site's
+[methodology page](https://wherecouncilsstand.com/methodology) says how all of this works, and what it gets wrong.
+
+**Serving.** `councils serve` runs the web service (FastAPI) and serves the front end (React and Vite, in `web/`).
+Every council, strategic authority and named vote has its own page, readable without JavaScript. Reports of mistakes
+are stored and read by a person, councillors and councils can add a statement in their own words, and what is put
+right is listed in a public corrections log. Much of the shared machinery (the state database, limits, the answer
+cache, the checks on briefings, the model client and the index store) comes from
+[wts-core](https://github.com/rj-mitchell/wts-core), the package the Where They Stand sites share.
+
+## Run it locally
+
+You need Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 for the front end. Reading scanned minutes
+also needs the [Tesseract](https://github.com/tesseract-ocr/tesseract) program; without it everything else works, and
+scanned documents are skipped.
 
 To run the website on a small made-up record of three councils and a strategic authority:
 
@@ -78,22 +78,41 @@ uv run councils ask "What have Labour-run councils decided about bin collections
 (or `ANTHROPIC_API_KEY`, or the file `data/anthropic_api_key`); without one, `ask` and the site show the evidence
 only. Settings are in `config/settings.toml`.
 
+## Test it
+
+```bash
+uv run ruff check
+uv run pytest
+cd web && npm run typecheck && npm test && npm run build
+```
+
+With the made-up site running, the accessibility check runs axe over every page at phone and desktop widths, in light
+and dark modes (it needs `playwright` and `axe-core` installed where Node can find them):
+
+```bash
+node scripts/a11y.mjs http://127.0.0.1:8000
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of these, checks the family kit's copy, and builds
+the Docker image. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the conventions, and how the recorded output in
+`tests/golden/` is changed.
+
 ## Documentation
 
 [`docs/README.md`](docs/README.md) lists every document and who it is for. The main ones:
 
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): the product decisions, which take precedence over everything else.
 - [`docs/DATA.md`](docs/DATA.md): data sources, and how each kind of meetings site is read.
+- [`docs/DESIGN.md`](docs/DESIGN.md): the design, and how it uses the family kit.
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) and [`docs/OPERATIONS.md`](docs/OPERATIONS.md): installing and running the site
   on the charity's server.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md): tests, checks and style for contributors.
 
 ## The Where They Stand family
 
-Where Councils Stand shares its design, header, footer shelf and favicon with its sister sites through the family
-kit, copied into `web/public/family` from the charity's repository and not edited here; `tests/test_family.py`
-checks the copy against the hash in its `VERSION` file. To update it, from a checkout of the charity's repository
-beside this one:
+Where Councils Stand shares its design, header, footer and favicon with its sister sites through the family kit,
+copied into `web/public/family` from the charity's repository and not edited here; `tests/test_family.py` checks the
+copy against the hash in its `VERSION` file. To update it, from a checkout of the charity's repository beside this
+one:
 
 ```bash
 node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family
@@ -122,9 +141,12 @@ Stand.
   Ordnance Survey notice).
 - Each constituency's MP: Where MPs Stand's public list of current members.
 
-Text written by the site, including briefings, and the data it publishes are licensed under CC BY 4.0 (see the
-site's terms page). The name and mark are not covered by these licences.
+Text written by the site, including briefings, and the data it publishes are licensed under CC BY 4.0
+([the small print](https://wherecouncilsstand.com/small-print#reuse); [Use it](https://wherecouncilsstand.com/use-it)
+says how to cite it). The name and mark are not covered by these licences.
 
 ## Licence
 
 The code is licensed under the GNU Affero General Public License v3.0 only ([LICENSE](LICENSE)).
+
+Made by [Rob Mitchell](https://wheretheystand.uk/about#rob-mitchell), for Where They Stand.

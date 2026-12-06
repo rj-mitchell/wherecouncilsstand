@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check that the tests name nobody from real minutes but councillors (the charity's privacy plan of December 2026,
-Part C, item 7; docs/DECISIONS.md, 56).
+Part C, item 7; docs/DECISIONS.md, 59).
 
     uv run python scripts/check_names.py            # fails, listing each name that is not on the reviewed list
     uv run python scripts/check_names.py --list     # every name found, with where, for a review

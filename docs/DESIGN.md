@@ -1,8 +1,8 @@
 # Design
 
 The site's design: how it stays independent of councils, its layout, colours, type and mark. Where Councils Stand
-uses the Where They Stand family's design (family kit 2.7.0; decisions 46 and 47), shared with its sister sites: a white page, light grey
-panels, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
+uses the Where They Stand family's design (family kit 2.8.2; decisions 46, 47 and 57), shared with its sister sites: a white page,
+panels edged by a rule in the cloth rather than filled grey, the site's cloth as a solid band across the top of every page, Source Serif 4 for headings and Source Sans 3
 for everything else.
 
 ## Independence from councils
@@ -20,11 +20,12 @@ The site must look like a record of councils' decisions. Nothing on it should re
 
 ## Layout
 
-- The header is the family's, from the kit (`wts-masthead`, `wts-nav`, `wts-phase`; decision 44): a band of the
+- The header is the family's, from the kit (`wts-masthead`, `wts-nav`, `wts-phase-tag`; decisions 44 and 57): a band of the
   site's cloth, Buckram brown, across the full width, with the mark, the site's name, the family's endorsement ("A
   Where They Stand project") and the menu in white. The menu is Ask, Topics, Councils, About: on the right on a
   computer, and on one line under the name on a phone. The page a reader is on is in bold with a thicker underline.
-  The alpha banner sits under the band on a light grey strip. The kit sets the sizes, the gaps and the phone
+  The phase tag ("Beta", the kit's `phase.html`) sits straight after the site's name and links to the report form,
+  where the form starts "This site is still being improved." The kit sets the sizes, the gaps and the phone
   layout, as on the sister sites, and edges the endorsement's spine so it shows on the band; the band takes its
   cloth from `wts-cloth--councils` on `<body>`, and the site's stylesheet keeps only the mark's colours and a
   smallest width of 24px for a link in the menu. The skip link ("Skip to main content") is the kit's.
@@ -35,30 +36,40 @@ The site must look like a record of councils' decisions. Nothing on it should re
   lists of votes and sources, and the filters use the whole column.
 - Where a short block would sit alone, two blocks share the row (`.split`): a council's introduction beside its figures, members by party beside the party
   in control, meetings by year beside the latest meetings.
-- Panels and notes are the kit's (`wts-panel`, `wts-note` with `--warn`, `--error` or `--ok`); statements and the
-  routes on the page for people who are named are light grey too, with no border or coloured edge. A council's
+- Panels and notes are the kit's (`wts-panel`, `wts-note` with `--warn`, `--error` or `--ok`). Since kit 2.8.0
+  (decision 57) a panel is a rule in the cloth down its side, not a grey box; statements are panels, the routes on
+  the page for people who are named are separated by a rule above each, and the chips of example questions are
+  edged, not filled. A council's
   figures are a short list of terms and values.
 - Buttons and fields are the kit's (`wts-button`, `wts-button--secondary`, `wts-field`, `wts-label`, `wts-hint`,
   `wts-choice`): 44px high, the button in the cloth, a field's edge at 7:1 against the page.
-- The home page has the question box first, as Where MPs Stand has it (decision 43): one line as wide as the
-  column that grows with the question, "Ask" beside it, and under them the choice of an executive summary, a
-  detailed briefing or the sources only, three in a row and one under another on a phone. Straight under it comes
-  the proof of the checking on a grey panel ("The home page", below), then the line on what the record holds, the
-  questions to try, the topics and "Latest named votes" (decision 32): the newest named votes, 20 in all and at
-  most two from any one council, in as many columns as fit the whole column (one on a phone, two on a wide
+- The home page has the question box first, as Where MPs Stand has it (decision 43): the heading in the kit's
+  display size (`wts-display`), one line as wide as the column that grows with the question, "Ask" beside it, and
+  under them the choice of an executive summary, a detailed briefing or the sources only, three in a row and one
+  under another on a phone. From 56rem a close named vote sits beside the box (the kit's `wts-ask-live` and
+  `wts-live`; decision 57), written by the server so it shows without scripts: of the eight newest votes in "Latest
+  named votes" that are fully counted, well named and not a choice between a motion and an amendment, the one with
+  the smallest margin, headed "A close vote" when the winning side had no more than five in eight of the votes, or
+  else the newest, headed "The latest named vote". It names the council and the date, links to the vote's page with
+  its result and counts, and links down to the rest of the latest votes. On a phone it follows the box. Straight
+  under them comes the proof of the checking in a panel ("The home page", below), then the line on what the record holds, the
+  questions to try, the topics and "Latest named votes" (decisions 32 and 56): the newest named votes with a full
+  count and a title that says what was voted on, 20 in all and at most two from any one council, in as many columns as fit the whole column (one on a phone, two on a wide
   screen). Each has its vote's heading as a link in the heading face, then the council and the date
   in full, then the result and counts with their sides named. A thin rule above each separates them. The server
   writes it outside the app's root, so it is the same with and without scripts.
 - A council's or authority's page lists "MPs whose seats overlap this council" (decision 31) under its members and
   control: Where MPs Stand's spine and name, a line saying where the seats come from, then each MP as a link with
   their party and seat, in as many columns as fit.
-- The footer is the family shelf, then the kit's `footer.html`: six links (About, Methodology, Corrections,
-  Accessibility, Privacy, Source code) and one short paragraph with the independence line, then the licence notice
-  and the notice about councils' minutes (`web/partials/notices.html`, put in the kit's place for them). The shelf
-  starts where `<main>` ends, with no strip of page between them. Terms, Press, Status and the page
-  for people who are named are linked from the About page. While measurement for Google Ad Grants is on (decision 36; off as
+- The footer is the family shelf, then the kit's `footer.html`: eight links (About, Methodology, Use it,
+  Corrections, Privacy, The small print, Status, Source code) and one short paragraph with the independence line,
+  then the licence notice and the notice about councils' minutes (`web/partials/notices.html`, put in the kit's place
+  for them), and last "Made by Rob Mitchell" (decision 57). The shelf starts where `<main>` ends, with no strip of
+  page between them. The page for people who are named is linked from the About page. The terms and the
+  accessibility statement are one page, the small print (`/small-print#terms`, `#accessibility`), and Press is now
+  Use it (`/use-it`); the old addresses are sent there by a 301. While measurement for Google Ad Grants is on (decision 36; off as
   it ships), a line of its own follows the paragraph: "Measurement choices", which opens the family's consent banner
-  again (a control, not a page, so not one of the six links).
+  again (a control, not a page, so not one of the eight links).
 
 ## The family binding
 
@@ -195,14 +206,16 @@ the list of sources.
 
 ### The home page
 
-Straight under the question box (decision 43), the proof of the checking on a grey panel, in the page's HTML so
+Straight under the question box (decision 43), the proof of the checking in a panel, in the page's HTML so
 that it needs no script: the heading "Checked against the council minutes" with the family's line on AI briefings
-under it, the three steps in large type, then two cards of the same height (kit 2.3.0): on the left a sentence with a
+under it, then two cards of the same height (kit 2.3.0): on the left a sentence with a
 record quotation and its chip, and under it where the example comes from; on the right the page of minutes it came
 from with the same words highlighted, joined by a rule across the gutter at the cards' middle. Its labels share a row
-from 48rem, so the cards start level although the passage's label is long. The example is a genuine minute from the
-site's test record, Glasgow City Council's City Administration Committee of 25 January 2024, and the page says where
-it comes from. The fold-out "How the briefings are checked" (decision 23) and a link to the methodology end it. It is
+from 48rem, so the cards start level. The example is real (decision 56): a sentence of the topic briefing on climate
+and net zero prepared 29 November 2026, quoting the minutes of Wokingham Borough Council of 17 September 2026, with
+"From the topic briefing on climate and net zero, prepared 29 November 2026" under it, linking to that briefing. Under the cards, the kit's proof line: "Every quotation is checked word for word against
+the record before you see it." with "How it’s checked", a link to the methodology (decision 57; the three steps that
+were above the cards are gone). The fold-out "How the briefings are checked" (decision 23) ends it. It is
 hidden once a briefing is shown.
 
 ### Share cards

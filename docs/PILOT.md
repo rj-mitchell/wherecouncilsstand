@@ -429,7 +429,8 @@ dates, so it can be done; it has not been decided.
 ## Open items
 
 - Record each council's licence statement ([decision 10](DECISIONS.md#10-reuse)).
-- Build a test set of checked votes before the beta ([decision 15](DECISIONS.md#15-vote-accuracy-in-the-alpha)).
+- Build a test set of checked votes ([decision 15](DECISIONS.md#15-vote-accuracy-in-the-alpha); the site went to beta
+  before it was built, decision 56).
 - Repeat the check for names that should have been removed, on the full record.
 - Councils whose sites refuse or don't answer the server are asked for permission by letter
   ([`outreach/`](../outreach/)).

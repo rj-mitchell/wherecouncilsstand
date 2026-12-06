@@ -133,6 +133,9 @@ function App({ all }: { all: CouncilRow[] }) {
   const count = (k: Coverage) => rows.filter((r) => r.coverage === k).length;
   const covered = rows.filter((r) => r.loaded && match(r) && (!control || r.control?.name === control));
   const missing = rows.filter((r) => !r.loaded && match(r));
+  // a name that matches nothing at all (a town or village, usually): said in words, not as an empty table
+  const wanted = q.trim().toLowerCase();
+  const nameless = wanted !== "" && !all.some((r) => r.name.toLowerCase().includes(wanted));
   return (
     <>
       <h1>Councils</h1>
@@ -198,6 +201,19 @@ function App({ all }: { all: CouncilRow[] }) {
           </select>
         </div>
       </div>
+      <div aria-live="polite">
+        {nameless && (
+          <p className="wts-note">
+            No council is called “{q.trim()}”. Towns and villages are part of a council: find yours by postcode on{" "}
+            <a href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
+          </p>
+        )}
+        {!nameless && covered.length === 0 && (
+          <p className="wts-note">No council we cover matches these choices. Try fewer of them.</p>
+        )}
+      </div>
+      {nameless || covered.length === 0 ? null : (
+      <>
       <h2>Covered ({number(covered.length)})</h2>
       {/* On a phone each row is a block: the council as its heading, then the rest as labelled pairs (data-label;
           docs/DESIGN.md, "Tables"). The roles keep it a table for screen readers once the display changes. */}
@@ -236,6 +252,8 @@ function App({ all }: { all: CouncilRow[] }) {
         “In overall control” is read from the councillors listed at the council’s latest full council meeting: a party with
         more than half of them, otherwise no overall control. It is reported as the council recorded it.
       </p>
+      </>
+      )}
       {!control && missing.length > 0 && (
         <>
           <h2>Not covered yet ({number(missing.length)})</h2>

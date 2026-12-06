@@ -8,77 +8,79 @@
   <body class="wts-base wts-headings wts-cloth--councils">
     <!--#include header-->
     <main id="main" class="wts-wrap">
-      <!-- The heading and the question box: the app draws them here (src/ask.tsx) -->
-      <div id="app"></div>
-      <!-- The checking, shown without a script, on a panel straight under the question box (the charity's
-           family/BRIEFINGS.md, "The home page"; decisions 34 and 43). It holds the family's line on AI briefings and
-           the fold-out "How the briefings are checked" (family/GLOSSARY.md, "AI briefings"; decision 23), so each is
-           said once, in the page's own HTML. The quotation and the passage are real: the minutes of Glasgow City
-           Council's City Administration Committee of 25 January 2024, item 2, kept for the site's tests
-           (tests/fixtures/coins/glasgow_minutes_19226.pdf). No saved briefing is kept in this repository, so the
-           sentence around the quotation shows how a briefing reports minutes, and says so; it was not written by the
-           AI. tests/test_checked_briefings.py checks each word. -->
-      <section class="wts-proof wts-cloth--councils proof" id="proof" aria-labelledby="proof-head">
+      <!-- The heading and the question box: the app draws them here (src/ask.tsx). Beside the box, on the home page,
+           the newest close named vote, written by the server (#live-vote; kit 2.8.0's wts-live, decision 57): the
+           server gives this block the kit's wts-ask-live when it does, so the strip stands beside the box from 56rem
+           and under it on a phone, and works without scripts. -->
+      <div class="home-ask" id="home-ask">
+        <div id="app"></div>
+        <div id="live-vote"></div>
+      </div>
+      <!-- The checking, shown without a script, straight under the question box (the charity's family/BRIEFINGS.md,
+           "The home page"; decisions 34, 43 and 57): since kit 2.8.0 set apart by the cloth's spine down its edge, not
+           a grey panel, with no numbered steps: the family's line on AI briefings, the pair, then the kit's one line
+           and "How it's checked" (the family glossary, "The proof on a home page"), and the fold-out "How the
+           briefings are checked" (family/GLOSSARY.md, "AI briefings"; decision 23), each said once, in the page's own
+           HTML. The example is real (decision 56): a sentence of the topic briefing on climate and net zero,
+           Mh2cOviyLWk, prepared 29 November 2026, with its source 10, the minutes of Wokingham Borough Council of 17
+           September 2026, item 40, and the passage it quotes, as the briefing showed them and as Wokingham's own
+           Modern.gov site gives the minutes (a fixed copy of both:
+           tests/fixtures/topics/climate-and-net-zero-Mh2cOviyLWk.json). The briefing's straight quotation marks and
+           apostrophe are set as the site's curly ones. tests/test_checked_briefings.py checks each word. -->
+      <section class="wts-proof wts-panel wts-cloth--councils proof" id="proof" aria-labelledby="proof-head">
         <div class="proof__head">
           <h2 id="proof-head">Checked against the council minutes</h2>
           <p class="proof__line">Briefings are written by AI from the official record only, and every citation is checked.</p>
         </div>
-        <ol class="wts-proof__steps">
-          <li>Searches only the official record</li>
-          <li>AI writes only from what was found</li>
-          <li>Every citation and quotation is checked before you see it</li>
-        </ol>
         <div class="wts-proof__pair">
           <div class="wts-proof__side">
-            <p class="wts-proof__label">How a briefing quotes the minutes</p>
+            <p class="wts-proof__label">In a briefing written by AI</p>
             <div class="wts-proof__card">
-              <p class="wts-proof__said">The minutes record that Bailie Christie presented a report on the museums’
-                collections policy, and that the committee approved <span class="wts-quote wts-quote--checked">“the
-                principles and process for a review of collecting priorities”<span class="wts-quote__tick"
-                aria-hidden="true">✓ word for word</span><span class="wts-vh"> (quotation, found word for word in the
-                minutes of source 1)</span></span>&#8288;<span class="wts-chip"><span class="wts-chip__in"><span
-                class="wts-chip__n"><span class="wts-vh">Source </span>1</span><span>Glasgow City Council, City
-                Administration Committee, 25 January 2024</span></span></span></p>
-              <p class="wts-proof__from">The quotation and the passage are real, from a page of minutes the site keeps
-                for its tests. The words around the quotation show how a briefing reports minutes.</p>
+              <p class="wts-proof__said">At Wokingham on 17 September 2026, the minutes record Councillor Timlin
+                (Liberal Democrats) stating that the Climate Emergency Action Plan’s 2030 carbon neutrality target
+                <span class="wts-quote wts-quote--checked">“would not be met, even with full delivery of every action
+                in the Plan.”<span class="wts-quote__tick" aria-hidden="true">✓ word for word</span><span
+                class="wts-vh"> (quotation, found word for word in the minutes of source 10)</span></span>&#8288;<span
+                class="wts-chip"><span class="wts-chip__in"><span class="wts-chip__n"><span class="wts-vh">Source
+                </span>10</span><span>Wokingham Borough Council, full council, 17 September 2026</span></span></span></p>
+              <p class="wts-proof__from">From the <a href="/b/Mh2cOviyLWk">topic briefing on climate and net zero</a>,
+                prepared 29 November 2026</p>
             </div>
           </div>
           <div class="wts-proof__side">
-            <p class="wts-proof__label">From the minutes of Glasgow City Council, City Administration Committee, 25 January 2024</p>
+            <p class="wts-proof__label">In the minutes it cites</p>
             <div class="wts-slip">
-              <div class="wts-slip__top"><b>Glasgow City Council</b><span>City Administration Committee, 25 January
-                2024</span></div>
-              <div class="wts-slip__who">Presented by <strong>Bailie Christie</strong>, City Convener for Culture,
-                Sport and International Relations</div>
-              <div class="wts-slip__heading">Item 2: Glasgow Life Museums Collections Development Policy 2024-29
-                approved.</div>
-              <p class="wts-passage" tabindex="0" aria-label="The passage from source 1">… After consideration, the
-                committee (a) approved (i) the Glasgow Life Museums Collections Development Policy 2024-29; (ii)
-                <mark>the principles and process for a review of collecting priorities</mark>; and (iii) the means of
-                escalation required for certain Loans-Out; …</p>
+              <div class="wts-slip__top"><b>Wokingham Borough Council</b><span>Council, 17 September 2026</span></div>
+              <div class="wts-slip__who"><strong>Councillor Lou Timlin</strong> (Liberal Democrats); <strong>Councillor
+                Catherine Glover</strong> (Liberal Democrats); <strong>Councillor Moses Iyengunmwena</strong>
+                (Conservative; not the party in control)</div>
+              <div class="wts-slip__heading">Item 40: Wokingham Borough Council - Climate Emergency Action Plan (CEAP)
+                Seventh Progress Report - September 2026</div>
+              <p class="wts-passage" tabindex="0" aria-label="The passage from source 10">… Councillor Timlin went on to
+                highlight that the current goal of the Climate Emergency Action Plan, a 2030 target of carbon neutrality,
+                <mark>would not be met, even with full delivery of every action in the Plan.</mark> Climate action was
+                not a statutory duty for councils and funding was constrained nationally. …</p>
               <div class="wts-slip__foot"><span class="wts-slip__found">✓ Highlighted words found word for word</span><a
-                href="https://onlineservices.glasgow.gov.uk/councillorsandcommittees/Agenda.asp?meetingid=19226"
-                rel="noreferrer">The minutes on Glasgow City Council’s website</a></div>
+                href="https://wokingham.moderngov.co.uk/mgAi.aspx?ID=51894" rel="noreferrer">The minutes on Wokingham
+                Borough Council’s website</a></div>
             </div>
           </div>
         </div>
-        <div class="proof__foot">
-          <!-- Every claim here is true of this site's code and settings (docs/DECISIONS.md, 23): change one only with
-               the thing it describes. The About and methodology pages say the same at more length (partials/why.html). -->
-          <details class="why">
-            <summary>How the briefings are checked</summary>
-            <ul>
-              <li>The AI is given only the council minutes and votes found for your question and may use nothing else.</li>
-              <li>Each point links to its source. Citations are checked against the source text, quotations are checked
-                word for word, and sentences that no source supports are flagged.</li>
-              <li>Councils’ minutes are read in every day.</li>
-              <li>If the record holds nothing relevant, the site says “No records found”.</li>
-              <li>Evidence is drawn from across councils run by different parties.</li>
-            </ul>
-          </details>
-          <p class="proof__more"><a href="/methodology#ai-briefings">How every briefing is checked, on the methodology
-            page</a></p>
-        </div>
+        <p class="wts-proof__line">Every quotation is checked word for word against the record before you see it.
+          <a href="/methodology#ai-briefings">How it’s checked</a></p>
+        <!-- Every claim here is true of this site's code and settings (docs/DECISIONS.md, 23): change one only with the
+             thing it describes. The About and methodology pages say the same at more length (partials/why.html). -->
+        <details class="why">
+          <summary>How the briefings are checked</summary>
+          <ul>
+            <li>The AI is given only the council minutes and votes found for your question and may use nothing else.</li>
+            <li>Each point links to its source. Citations are checked against the source text, quotations are checked
+              word for word, and sentences that no source supports are flagged.</li>
+            <li>Councils’ minutes are read in every day.</li>
+            <li>If the record holds nothing relevant, the site says “No records found”.</li>
+            <li>Evidence is drawn from across councils run by different parties.</li>
+          </ul>
+        </details>
       </section>
       <!-- The rest of the app, after the panel: what the record holds, then the questions to try or the briefing -->
       <div id="app-rest"></div>

@@ -1,5 +1,5 @@
 """A restore from a backup does not bring back what was erased after the backup was made (src/councils/erased.py,
-restored.py; the charity's privacy plan of December 2026, Part C, item 8; docs/DECISIONS.md, 56).
+restored.py; the charity's privacy plan of December 2026, Part C, item 8; docs/DECISIONS.md, 59).
 
 The scenario is the one the plan names: a backup is made; then a report is closed (its contact address deleted), a
 statement is withdrawn by its author, a briefing is withdrawn, and a name is put on the suppression list (the
@@ -247,5 +247,5 @@ def test_the_module_is_the_one_every_site_on_the_server_keeps():
     """src/councils/erased.py is Where MPs Stand's module, copied: its logic is not changed here, so that it can move
     into wts-core as it is. Only the words that name this site's commands and its decision differ."""
     text = erased.__doc__ or ""
-    assert "`councils tidy`" in text and "`councils reapply-erased`" in text and "docs/DECISIONS.md, 56" in text
+    assert "`councils tidy`" in text and "`councils reapply-erased`" in text and "docs/DECISIONS.md, 59" in text
     assert erased.KEEP_DAYS == 70 and erased.THREE_MONTHS == 93 and erased.RECORD == "erased.jsonl"
