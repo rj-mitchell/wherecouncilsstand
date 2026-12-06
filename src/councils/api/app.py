@@ -111,7 +111,7 @@ TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", m
 # accessibility statement are the sections of one page, "The small print". Each old address, with ".html" or a slash
 # on the end, is sent, for good, to the new one, its query kept; a fragment the reader's link had is kept by the
 # browser where the new address names none.
-MOVED = {"press": "/use-it", "terms": "/small-print#terms", "accessibility": "/small-print#accessibility"}
+MOVED = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility"}
 
 
 def moved(path: str, query: str) -> str | None:
