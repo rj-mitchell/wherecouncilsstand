@@ -587,8 +587,8 @@ def test_the_pages_that_moved_are_sent_to_their_new_addresses_for_good(site):
     link is kept by the browser, as the new address for Press names none."""
     for path, to in (("/press", "/use-it"), ("/press.html", "/use-it"), ("/press/", "/use-it"),
                      ("/press?utm_source=x", "/use-it?utm_source=x"),
-                     ("/terms", "/small-print#terms"), ("/terms.html", "/small-print#terms"),
-                     ("/terms/", "/small-print#terms"), ("/terms?a=b", "/small-print?a=b#terms"),
+                     ("/terms", "/small-print"), ("/terms.html", "/small-print"),
+                     ("/terms/", "/small-print"), ("/terms?a=b", "/small-print?a=b"),
                      ("/accessibility", "/small-print#accessibility"),
                      ("/accessibility.html", "/small-print#accessibility"),
                      ("/accessibility/", "/small-print#accessibility")):
