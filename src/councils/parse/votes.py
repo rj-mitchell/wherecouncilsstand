@@ -23,6 +23,8 @@ import logging
 import re
 from dataclasses import dataclass
 
+from councils.parse.clean import clip
+
 log = logging.getLogger(__name__)
 _OBJ = r"(?:original |substantive |amended |revised |above )?(?:motion|amendment|recommendations?|resolutions?|budget|proposals?|report|substantive motion|item|objection)"
 _TRAIL = rf"(?:\s+(?:the\s+)?amendment\s+(?:\d{{1,2}}|[A-Z])\b|\s+(?:the\s+)?{_OBJ}\s*\(\w{{1,3}}\)(?:\s*(?:,|and)\s*\(\w{{1,3}}\))*|\s+(?:the|this|that)\s+(?:(?!\b(?:are|were|was|is|be|been|recorded|follows|below|vot\w+|none|nil|abstain\w*|abstention\w*|absent|against|councill?ors?|cllrs?)\b)[^:;.()]){{1,90}}?(?=\s*:(?!\d))|\s+(?:on\s+|from\s+)?(?:the|this|that|these|those)\s+{_OBJ}(?:\s+(?:to|for|on|relating to|in respect of)\s[^:;.()]{{1,90}}?(?=\s*:))?)?(?:\s+as amended)?(?:\s*\(as (?:adjusted|amended)\))?(?:\s+below)?(?:,?\s+(?:being\s+)?present at the time of (?:the )?vot(?:e|ing))?(?:\s+were)?"
@@ -407,7 +409,7 @@ def _parse_alternative(flat: str, matcher: Matcher, strict: bool = False) -> lis
             sides_seen.add(side)
             block_start = start if block_start is None else block_start
             outcome = _outcome(flat[max(0, block_start - 300):end + 200])
-            excerpt = flat[max(0, block_start - 200):end + 100][:1500]
+            excerpt = clip(flat, block_start - 200, end + 100, 1500)      # at a word, "…" where cut
             for name in names:
                 out.append(Vote(block, side, name, matcher.match(name), outcome, "", excerpt))
         if out:
@@ -891,7 +893,7 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
         prev_end = blocks[b - 1][-1][3] if b else 0
         next_start = blocks[b + 1][0][0].start() if b + 1 < len(blocks) else len(flat)
         outcome = _outcome_near(flat, start, names_end, prev_end, next_start)
-        excerpt = flat[max(prev_end, start - 200):min(next_start, names_end + 150)][:1500]
+        excerpt = clip(flat, max(prev_end, start - 200), min(next_start, names_end + 150), 1500)
         question = MOTION_OR_AMENDMENT if any(id(e[0]) in scottish for e in entries) else \
             next((q for q in (_question(e[0].group(0)) for e in entries) if q), "")
         seen: dict[tuple[str, str], str] = {}

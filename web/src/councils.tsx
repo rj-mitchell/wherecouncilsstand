@@ -1,6 +1,6 @@
 /** Every principal council in the UK, and England's strategic authorities: which are covered, from when, and which
  * party is in control (for an authority, its mayor's party). */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import "./styles.css";
 import { getCouncils, type CouncilRow, type Coverage } from "./api";
 import { drawWhenLoaded } from "./draw";
@@ -118,6 +118,13 @@ function App({ all }: { all: CouncilRow[] }) {
   const [nation, setNation] = useState("");
   const [control, setControl] = useState("");
   const [coverage, setCoverage] = useState("");
+  // said once, politely, after "Reset filters" (WCS-04); gone with the next choice
+  const [said, setSaid] = useState("");
+  const nameBox = useRef<HTMLInputElement>(null);
+  const choose = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setSaid("");
+  };
   const rows = useMemo(() => all.filter((r) => r.type !== AUTHORITY), [all]);
   const authorities = useMemo(() => all.filter((r) => r.type === AUTHORITY && !r.joint && !r.planned), [all]);
   const planned = useMemo(() => all.filter((r) => r.planned), [all]);
@@ -136,6 +143,16 @@ function App({ all }: { all: CouncilRow[] }) {
   // a name that matches nothing at all (a town or village, usually): said in words, not as an empty table
   const wanted = q.trim().toLowerCase();
   const nameless = wanted !== "" && !all.some((r) => r.name.toLowerCase().includes(wanted));
+  const filtered = !!(q || nation || coverage || control);
+  /** Every choice back as it was, the whole list shown and said, and the cursor in the name box (WCS-04). */
+  function reset() {
+    setQ("");
+    setNation("");
+    setCoverage("");
+    setControl("");
+    setSaid(`Filters reset. Showing all ${number(rows.length)} councils.`);
+    nameBox.current?.focus();
+  }
   return (
     <>
       <h1>Councils</h1>
@@ -170,11 +187,12 @@ function App({ all }: { all: CouncilRow[] }) {
       <div className="filters" role="search">
         <div className="field">
           <label className="wts-label" htmlFor="q">Council name</label>
-          <input className="wts-field" id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: Barnsley" />
+          <input className="wts-field" id="q" ref={nameBox} value={q} onChange={(e) => choose(setQ)(e.target.value)}
+            placeholder="For example: Barnsley" />
         </div>
         <div className="field">
           <label className="wts-label" htmlFor="nation">Nation</label>
-          <select className="wts-field" id="nation" value={nation} onChange={(e) => setNation(e.target.value)}>
+          <select className="wts-field" id="nation" value={nation} onChange={(e) => choose(setNation)(e.target.value)}>
             <option value="">All of the UK</option>
             <option value="england">England</option>
             <option value="wales">Wales</option>
@@ -184,7 +202,7 @@ function App({ all }: { all: CouncilRow[] }) {
         </div>
         <div className="field">
           <label className="wts-label" htmlFor="coverage">Coverage</label>
-          <select className="wts-field" id="coverage" value={coverage} onChange={(e) => setCoverage(e.target.value)}>
+          <select className="wts-field" id="coverage" value={coverage} onChange={(e) => choose(setCoverage)(e.target.value)}>
             <option value="">Any</option>
             <option value="full">Full</option>
             <option value="partial">Partial</option>
@@ -193,7 +211,7 @@ function App({ all }: { all: CouncilRow[] }) {
         </div>
         <div className="field">
           <label className="wts-label" htmlFor="control">In control now</label>
-          <select className="wts-field" id="control" value={control} onChange={(e) => setControl(e.target.value)}>
+          <select className="wts-field" id="control" value={control} onChange={(e) => choose(setControl)(e.target.value)}>
             <option value="">Any</option>
             {controls.map((c) => (
               <option key={c}>{c}</option>
@@ -201,15 +219,25 @@ function App({ all }: { all: CouncilRow[] }) {
           </select>
         </div>
       </div>
-      <div aria-live="polite">
-        {nameless && (
-          <p className="wts-note">
-            No council is called “{q.trim()}”. Towns and villages are part of a council: find yours by postcode on{" "}
-            <a href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
-          </p>
-        )}
-        {!nameless && covered.length === 0 && (
-          <p className="wts-note">No council we cover matches these choices. Try fewer of them.</p>
+      {/* what the choices found, said as it changes; and, while any is made, the way back to the whole list, beside
+          "Try fewer of them" when nothing matches (WCS-04) */}
+      <div className="filters-after">
+        <div aria-live="polite">
+          {nameless && (
+            <p className="wts-note">
+              No council is called “{q.trim()}”. Towns and villages are part of a council: find yours by postcode on{" "}
+              <a href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
+            </p>
+          )}
+          {!nameless && covered.length === 0 && (
+            <p className="wts-note">No council we cover matches these choices. Try fewer of them.</p>
+          )}
+          {said && <p className="wts-visually-hidden">{said}</p>}
+        </div>
+        {filtered && (
+          <button type="button" className="wts-button wts-button--secondary" onClick={reset}>
+            Reset filters
+          </button>
         )}
       </div>
       {nameless || covered.length === 0 ? null : (

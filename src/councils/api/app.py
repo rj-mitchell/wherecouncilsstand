@@ -62,7 +62,8 @@ from councils.api import measure, plaintext, topic_pages
 from councils.api.data import Data
 from councils.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from councils.rag.checks import rechecked, shown
-from councils.rag.pipeline import AskRequest, Pipeline, configuration
+from councils.rag.pipeline import AskRequest, Pipeline, configuration, out_of_scope
+from councils.rag.prompts import NO_WORD_FOUND
 from councils.rag.query_parse import QueryPlan, parse_model, parse_offline
 from councils.registry import REGION_NAMES, TYPE_NAMES
 
@@ -111,7 +112,10 @@ TEMPLATES = {"index", "councils", "council", "vote", "topics", "topic", "404", m
 # accessibility statement are the sections of one page, "The small print". Each old address, with ".html" or a slash
 # on the end, is sent, for good, to the new one, its query kept; a fragment the reader's link had is kept by the
 # browser where the new address names none.
-MOVED = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility"}
+# The data page (the owner, 6 December 2026; decision 62) is at /data; Where MPs Stand's is at /developers, so that
+# address is sent here too.
+MOVED = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility",
+         "developers": "/data"}
 
 
 def moved(path: str, query: str) -> str | None:
@@ -548,7 +552,16 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 # spending itself, and tells the briefing's record what it cost
                 cost = parts.spending.add("parse", parse_model(settings), used, visitor=v)
                 current_stages().spent(used, cost)
+            if plan.out_of_scope:       # as a briefing would be: no search, and the reader told why
+                yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
+                yield from out_of_scope()
+                return
             result, sources = p.find(plan, req)
+            if p.nothing_relevant(plan, result):        # no word of it is in the minutes (WCS-02)
+                plan.out_of_scope = True
+                yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
+                yield from out_of_scope(NO_WORD_FOUND)
+                return
             yield {"type": "plan", "plan": plan.to_dict(), "usage": None}
             yield {"type": "sources", "sources": [s.card() for s in sources], "candidates": result.candidates,
                    "semantic": result.semantic_available, "evidence": result.evidence}
@@ -576,6 +589,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         result, sources = p.find(plan, AskRequest(
             question=body.question, mode=body.mode,
             without_councils=tuple(sorted(now.councils)), without_votes=tuple(sorted(now.votes))))
+        if p.nothing_relevant(plan, result):        # as "Sources only" (WCS-02)
+            plan.out_of_scope = True
+            return {"plan": plan.to_dict(), "sources": [], "candidates": 0, "semantic": False, "evidence": {}}
         return {"plan": plan.to_dict(), "sources": [s.card() for s in sources], "candidates": result.candidates,
                 "semantic": result.semantic_available, "evidence": result.evidence}
 

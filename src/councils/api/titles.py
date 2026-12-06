@@ -64,7 +64,7 @@ _QUESTION_LABEL = {"motion": "Motion", "amendment": "Amendment", "recommendation
 
 def before_vote(excerpt: str) -> str:
     """The words in a vote's extract before its first list of names: what the minutes say the vote was on."""
-    flat = flatten(excerpt or "")
+    flat = flatten(excerpt or "").removeprefix("…").lstrip()     # an extract cut at a word starts with "…"
     if flat.endswith("members)") and " | " in flat:
         return ""                                   # a vote set out as a table: its extract has no words
     head = next((m for m in HEADING.finditer(flat) if m.lastgroup != "none"), None)

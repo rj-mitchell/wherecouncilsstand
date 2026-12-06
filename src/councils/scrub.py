@@ -28,6 +28,7 @@ from wts_core.state import StateDB
 
 from councils import store, suppress
 from councils.parse import declarations, redact
+from councils.parse.clean import clean
 
 
 def minutes_text(text: str, surnames: set[str], suppressions: suppress.Suppressions, gss: str, item_id: str = "",
@@ -35,7 +36,7 @@ def minutes_text(text: str, surnames: set[str], suppressions: suppress.Suppressi
     """Minutes text as it may be searched, shown or given to the model."""
     if not text:
         return text
-    text = declarations.without_reasons(text, title)
+    text = declarations.without_reasons(clean(text), clean(title))
     text, _ = redact.redact(text, surnames)
     return suppressions.apply(text, gss, item_id)
 
@@ -46,7 +47,7 @@ def item_title(title: str, surnames: set[str], suppressions: suppress.Suppressio
     Mr Steve Darby" names the petitioner)."""
     if not title:
         return title
-    return suppressions.apply(redact.redact(title, surnames)[0], gss, item_id)
+    return suppressions.apply(redact.redact(clean(title), surnames)[0], gss, item_id)
 
 
 def _attendance_stamp(root: Path, gss: str) -> float:

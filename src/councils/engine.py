@@ -65,6 +65,9 @@ class SearchResult:
     semantic_available: bool
     where: str | None
     evidence: dict[str, Any] = field(default_factory=dict)
+    # how many passages the search by words found: none means no word of the question is in the record searched
+    # (the meaning search always finds something; rag/pipeline.py, nothing_relevant)
+    by_words: int = 0
 
 
 def build_where(f: Filters) -> str:
@@ -213,7 +216,7 @@ class Engine:
             top = scored[:limit]
         records = self.records_for(top) if top else []
         return SearchResult(top, records, not scored, len(cands), semantic, where,
-                            evidence_summary(records, group_by))
+                            evidence_summary(records, group_by), len(bm))
 
     def records_for(self, scored: list[Scored]) -> list[dict[str, Any]]:
         """One record per chosen agenda item: its best passage, with the item's details."""

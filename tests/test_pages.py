@@ -42,7 +42,7 @@ def site(settings, tmp_path):  # noqa: F811
     for name, title in (("index", "Where Councils Stand"), ("councils", "Councils"), ("council", "Council"),
                         ("vote", "Named vote")):
         (dist / f"{name}.html").write_text(SHELL.format(title=title))
-    for name in ("about", "methodology", "use-it", "small-print", "status", "named", "404"):
+    for name in ("about", "methodology", "use-it", "small-print", "data", "status", "named", "404"):
         (dist / f"{name}.html").write_text(f"<!doctype html><title>{name}</title>")
     settings.raw.setdefault("paths", {})["web_dist"] = str(dist)
     store.parquet.write(settings.parquet_dir, "votes", BARNSLEY, [
@@ -159,7 +159,8 @@ def test_sitemap_lists_every_council_and_vote(site):
     assert maps[f"{base}/sitemaps/topics.xml"] == [(f"{base}/topics", "")]
     pages = [u for u, _ in maps[f"{base}/sitemaps/pages.xml"]]
     assert pages[:2] == [f"{base}/", f"{base}/councils"]
-    assert {f"{base}/about", f"{base}/use-it", f"{base}/small-print", f"{base}/status", f"{base}/named"} <= set(pages)
+    assert {f"{base}/about", f"{base}/use-it", f"{base}/small-print", f"{base}/data", f"{base}/status",
+            f"{base}/named"} <= set(pages)
     assert f"{base}/404" not in pages and all(not when for _, when in maps[f"{base}/sitemaps/pages.xml"])
     councils = dict(maps[f"{base}/sitemaps/councils.xml"])
     # a council's date is that of its latest meeting read; one not covered has none
@@ -410,8 +411,8 @@ def test_the_pages_use_the_family_glossarys_words():
     assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
-    assert ("We can’t find a page at this address. It may have been mistyped, or the page may have moved.</p>\n"
-            "        <p>Apologies for absence were received from this page.</p>") in lost
+    assert '<p class="wts-lede">Apologies for absence were received from this page.</p>' in lost
+    assert "We can’t find a page at this address" not in lost
     assert 'If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.' in lost
     for name in ("about", "small-print", "corrections", "methodology", "named", "use-it", "privacy",
                  "privacy-measurement", "status", "404", "index"):
@@ -613,6 +614,31 @@ def test_the_pages_that_moved_are_sent_to_their_new_addresses_for_good(site):
     assert site.get("/use-it").status_code == 200 and site.get("/small-print").status_code == 200
     # a form posted to an old address is not turned into a GET
     assert site.post("/press", follow_redirects=False).status_code != 301
+
+
+def test_the_data_page_says_what_the_addresses_give_and_developers_is_sent_there(site):
+    """The owner, 6 December 2026 (the audit's question 8; decision 62): a short "Data and API" page at /data, linked
+    from About and Use it but not the footer, in the sitemap; Where MPs Stand's address for it, /developers, sent
+    here for good."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    page = read("data.html")
+    assert "<title>Data and API | Where Councils Stand</title>" in page and "<h1>Data and API</h1>" in page
+    assert '<link rel="canonical" href="https://wherecouncilsstand.com/data" />' in page
+    for address in ("/api/meta", "/api/councils", "/api/councils/{code}", "/api/votes/{id}", "/api/status"):
+        assert f"<code>{address}</code>" in page, address
+    assert "curl https://wherecouncilsstand.com/api/councils" in page and '"gss": "E08000038"' in page
+    assert 'href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>' in page
+    assert "Open Government Licence" in page and '<h2 id="gentle">Please be gentle</h2>' in page
+    assert "openapi" not in page and "'" not in re.sub(r"<[^>]+>|<code>.*?</code>", "", page, flags=re.S)
+    assert '<a href="/data">Data and API</a>' in read("about.html")
+    assert '<a href="/data">Data and API</a>' in read("use-it.html")
+    assert 'href="/data"' not in read("partials/footer.html") + read("public/family/footer.html")
+    assert '"data"' in read("vite.config.ts")
+    for path, to in (("/developers", "/data"), ("/developers/", "/data"), ("/developers.html", "/data"),
+                     ("/developers?x=1", "/data?x=1")):
+        r = site.get(path, follow_redirects=False)
+        assert (r.status_code, r.headers["location"]) == (301, to), path
+    assert site.get("/data").status_code == 200
 
 
 def test_every_page_says_hello_in_its_source_and_humans_txt_says_who_made_it():
