@@ -655,7 +655,7 @@ class Data:
                                            if p.exists() else [])}
         meetings = {m["meeting_id"]: m for m in store.parquet.read(self.root, "meetings", gss)}
         c = self._people(gss)
-        # an item's title can name someone who isn't a councillor ("Petition – Mr Steve Dally"): as for the index
+        # an item's title can name someone who isn't a councillor ("Petition – Mr Steve Darby"): as for the index
         names, sup = scrub.surnames(self.root, gss), suppress.load(self.settings.data_dir)
         by_vote: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for r in rows:

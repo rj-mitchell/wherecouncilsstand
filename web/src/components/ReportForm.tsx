@@ -1,12 +1,14 @@
 /** The report form, and the form for a statement in your own words (docs/DECISIONS.md, 9 and 22). The routes are the
  * impartiality policy's (section 7.1), and the choices, the button and the thank-you are worded as the family glossary
  * gives them for every Where They Stand site. The option values are what the service stores: a request to remove a
- * private person's details is stored as "takedown", and links ask for it as ?kind=remove (?kind=takedown still works). */
+ * private person's details is stored as "takedown", and links ask for it as ?kind=remove (?kind=takedown still works).
+ * A complaint about how the site handles the sender's information is "data-protection": the electronic way to
+ * complain that the law asks for (Data Protection Act 2018, section 164A; docs/DECISIONS.md, 56). */
 import { useState, type FormEvent } from "react";
 import { sendReport, sendStatement } from "../api";
 
 const MAX_WORDS = 150;
-const KINDS = ["error", "unfair", "statement", "takedown", "other"];
+const KINDS = ["error", "unfair", "statement", "takedown", "data-protection", "other"];
 const TIMES = "We reply within 5 working days, and decide within 20 working days.";
 const FIRST =
   "Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private person’s details come first.";
@@ -19,6 +21,8 @@ const HINT: Record<string, string> = {
   statement:
     "For a councillor, a council or someone acting for them: a short statement, shown beside the item, when the record is right but you see it differently.",
   takedown: "For someone named on the site who isn’t a councillor, and wants their details removed. These requests come first.",
+  "data-protection":
+    "Tell us what happened. We acknowledge every complaint within 30 days, keep you told of progress and tell you the outcome.",
   other: "Anything else about the site, such as something hard to use.",
 };
 
@@ -26,6 +30,7 @@ const QUESTION: Record<string, string> = {
   error: "What is the error?",
   unfair: "What’s unfair, and why?",
   takedown: "What would you like removed, and why?",
+  "data-protection": "What happened?",
   other: "What’s the problem?",
 };
 
@@ -183,6 +188,7 @@ export function ReportForm({ search }: { search: string }) {
         <option value="unfair">An unfair description</option>
         <option value="statement">A statement in your own words</option>
         <option value="takedown">Remove a private person’s details</option>
+        <option value="data-protection">A complaint about how we handle your information</option>
         <option value="other">Something else</option>
       </select>
       <span className="wts-hint" id="kind-hint">

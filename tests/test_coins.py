@@ -107,44 +107,44 @@ def test_sederunt_from_minutes_document():
     assert next(a for a in att if a.name == "Laura Doherty").role == "Substitute"
     assert [a.name for a in att if a.attendance == "Apologies"] == ["Susan Aitken", "Jill Brown", "Allan Casey"]
     assert [a.name for a in att if a.attendance == "In attendance"] == ["Ann Jenkins"]
-    assert not any(a.name in ("M Hughes", "M Booth", "M Millar") for a in att)   # officers under "Attending"
+    assert not any(a.name in ("M Hadlow", "M Brant", "M Merton") for a in att)   # officers under "Attending"
 
 
 @pytest.mark.parametrize("text, names", [
     # Glasgow, full council: one name a line, in capitals, with an office between them
     ("MINUTES\n\nPresent: The Lord Provost, Jacqueline McLaren (Chair).\n\nSAQIB AHMED\nFRANK McAVEETY\n\n"
-     "LORD DEAN OF GUILD\n\nCECILIA O’LONE\n\nAttending: M Millar, Director of Legal and Administration.\n",
+     "LORD DEAN OF GUILD\n\nCECILIA O’LONE\n\nAttending: M Merton, Director of Legal and Administration.\n",
      ["Jacqueline McLaren", "Saqib Ahmed", "Frank McAveety", "Cecilia O'Lone"]),
     # Falkirk: "Councillors:" and titles, then officers and the first minute
     ("FALKIRK COUNCIL\n\nCouncillors:  David Aitchison\n\nDepute Provost David Balfour\nBaillie James Kerr\n\n"
-     "Officers:\n\nKaren Algie, Director of Transformation\n\nFC71.  Sederunt\n\nThe sederunt was taken.",
+     "Officers:\n\nKaren Aldous, Director of Transformation\n\nFC71.  Sederunt\n\nThe sederunt was taken.",
      ["David Aitchison", "David Balfour", "James Kerr"]),
     # Falkirk's older minutes: "Councillors:" and "Officers:" side by side come out before both lists
     ("Minute of meeting of the EXECUTIVE held remotely on Tuesday 9 March 2021\n\nCouncillors:\n\nOfficers:\n\n"
-     "David Alexander\nCecil Meiklejohn (Convener)\n\nKaren Algie, Head of People\nKenneth Lawrie, Chief Executive\n\n"
+     "David Alexander\nCecil Meiklejohn (Convener)\n\nKaren Aldous, Head of People\nKenneth Larch, Chief Executive\n\n"
      "EX32.  Apologies\n", ["David Alexander", "Cecil Meiklejohn"]),
     # Glasgow's committees 2021-23: the headers, then their lists; apologies run on into the officers
     ("Present:\n\nApologies:\nAttending:\n\nCITY ADMINISTRATION COMMITTEE'S MINUTES.\n\nBy video conference, 8th April "
      "2021.\n\nSusan Aitken (Chair), Richard Bell, Euan Blockley (substitute for Kyle\nThornton), Allan Young\n\n"
-     "Maureen Burke and Kyle Thornton.\n\nN Lyttle (Clerk); M Booth, Executive Director of Finance.\n",
+     "Maureen Burke and Kyle Thornton.\n\nN Lynton (Clerk); M Brant, Executive Director of Finance.\n",
      ["Susan Aitken", "Richard Bell", "Euan Blockley", "Allan Young", "Maureen Burke", "Kyle Thornton"]),
     # Glasgow's council, where "Present:" didn't come out of the PDF: a run of names in capitals
     ("MINUTES\n\nOF\n\nGLASGOW CITY COUNCIL.\n\nGlasgow, 19th May 2022.\n\n" + "".join(
         f"{n}\n" for n in ["SAQIB AHMED", "SUSAN AITKEN", "IMRAN ALAM", "BLAIR ANDERSON", "KEN ANDREW", "NORMAN MacLEOD",
                            "ALEXANDER BELIC", "RICHARD BELL", "JACQUELINE MCLAREN  MARTHA WARDROP", "LEÒDHAS  MASSIE"])
-     + "VICE DEAN OF GUILD\n\nApology:\n\nMargaret Morgan.\n\nAttending:  E Galletly, Director of Legal.\n",
+     + "VICE DEAN OF GUILD\n\nApology:\n\nMargaret Morgan.\n\nAttending:  E Garwood, Director of Legal.\n",
      ["Saqib Ahmed", "Susan Aitken", "Imran Alam", "Blair Anderson", "Ken Andrew", "Norman MacLeod", "Alexander Belic",
       "Richard Bell", "Jacqueline McLaren", "Martha Wardrop", "Leòdhas Massie"]),
     # Shetland: initials, remote attendance, apologies, officers
     ("Present:\nA Armitage\nC Hughson\n\nPresent via Remote Link:\nJ Fraser\n\nApologies:\nR W Thomson\n\n"
-     "In Attendance (Officers):\nM Sandison, Chief Executive\n", ["A Armitage", "C Hughson", "J Fraser", "R W Thomson"]),
+     "In Attendance (Officers):\nM Sandwell, Chief Executive\n", ["A Armitage", "C Hughson", "J Fraser", "R W Thomson"]),
     # West Lothian: one sentence, lines wrapping inside names
     ("Present – Provost Cathy Muldoon (Chair), Depute Provost Peter Heggie; Councillors\nAlison Adamson, Robert  De"
      "  Bold, Moira\nMcKee Shemilt and Kirsteen\nSullivan\n\n1.\n\nDECLARATIONS OF INTEREST\n",
      ["Cathy Muldoon", "Peter Heggie", "Alison Adamson", "Robert De Bold", "Moira McKee Shemilt", "Kirsteen Sullivan"]),
     # officers listed under a second "Present:" (a misprint for "Attending") aren't members
     ("Present:\n\nRichard Bell (Chair), Saqib Ahmed.\n\nApologies:\n\nImran Alam.\n\nPresent:\n\nE Rodger (Clerk), "
-     "M Millar, Director of Legal and Administration; S Millar, Chief Executive.\n",
+     "M Merton, Director of Legal and Administration; S Merton, Chief Executive.\n",
      ["Richard Bell", "Saqib Ahmed", "Imran Alam"]),
 ])
 def test_sederunt_layouts(text, names):

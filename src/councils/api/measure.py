@@ -13,17 +13,20 @@ valid tag, every page the server sends:
   its own. The site refuses to start with it while it is still a draft (``NNNNNNN`` for the charity number, or
   "(draft" in its date).
 
-This app sends no content security policy of its own: on the shared server the front door sets every site's, and
-must allow the Google tag's hosts before the switch is turned on (docs/DEPLOY.md, "Measurement").
+On the shared server the front door sets every site's security headers in place of the site's own, and must allow
+the Google tag's hosts before the switch is turned on (docs/DEPLOY.md, "Measurement"). Run without the front door,
+the app sends the same policy itself (``FRONT_DOOR_CSP``; api/app.py; docs/DECISIONS.md, 56), and while measuring
+the same with exactly the hosts in the kit's ``measure-csp.json`` added (``policy``).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from html import escape
 from pathlib import Path
 
-from councils.config import Settings
+from councils.config import REPO_ROOT, Settings
 
 # The conversions this site has, for measure.js (its banner names only these). This site offers no downloads, so it
 # has no "download" (the charity's family/MEASUREMENT.md lists it for the briefing sites that have them).
@@ -36,6 +39,39 @@ _TAG = re.compile(r"(?:AW|G|GT)-[A-Za-z0-9]+")
 _UNFINISHED = re.compile(r"NNNNNNN|\(draft\b")
 # the footer's notices (the family kit's footer.html, kit 2.5.0): "Measurement choices" is a further line after them
 _LICENCE = re.compile(r'(<p class="wts-foot__notices">.*?</p>)', re.S)
+
+
+# The content security policy the front door sends for this site (Where MPs Stand's deploy/Caddyfile, the snippet
+# "other_site"): the family's set. The app sends the same when it is run without the front door.
+FRONT_DOOR_CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+                  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+# the hosts the Google tag needs, as the family kit lists them (web/public/family, copied into the build)
+KIT_HOSTS = "measure-csp.json"
+
+
+def policy(kit: Path, base: str = FRONT_DOOR_CSP) -> str:
+    """The front door's policy with the hosts in the kit's measure-csp.json (``kit``) added, each list to the
+    directive of its name (a directive the policy lacks starts from 'self', as default-src gave it). The kit's
+    list is read, never edited here: nothing but its hosts is added."""
+    directives = [d.strip() for d in base.split(";") if d.strip()]
+    for name, hosts in json.loads(kit.read_text(encoding="utf-8")).items():
+        if not isinstance(hosts, list):
+            continue
+        at = next((i for i, d in enumerate(directives) if d.split()[0] == name), None)
+        if at is None:
+            directives.append(" ".join([name, "'self'", *hosts]))
+        else:
+            directives[at] = " ".join([directives[at], *hosts])
+    return "; ".join(directives)
+
+
+def kit_hosts(dist: Path) -> Path:
+    """The kit's list of hosts: the built site's copy, or the repository's where the build has none."""
+    for held in (dist / "family" / KIT_HOSTS, REPO_ROOT / "web" / "public" / "family" / KIT_HOSTS):
+        if held.is_file():
+            return held
+    raise RuntimeError(f"[ads] measurement is on, but the built site has no family/{KIT_HOSTS}: build the pages "
+                       "(web/, npm run build)")
 
 
 def tag(settings: Settings) -> str:

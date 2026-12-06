@@ -276,7 +276,7 @@ def not_named(removed: set[str] | list[str], attendance: list[dict[str, Any]], g
 
 
 def remove_names(text: str, names: list[str]) -> str:
-    """Remove appointed members' names from minutes: "Mandy Ridyard", "Ms Ridyard", "M Ridyard"."""
+    """Remove appointed members' names from minutes: "Mandy Rothwell", "Ms Rothwell", "M Rothwell"."""
     for full in names:
         words = full.split()
         if not words:

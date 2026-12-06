@@ -574,7 +574,7 @@ def test_declarations_by_members_named_by_title():
     found = declarations.parse("Declarations of Interest Mr G Smith, Mr T Smith and Ms Macdonald declared an interest "
                                "in Item 5, as Members of the Shetland College Board.", ms)
     assert [(d.name, d.member_id) for d in found] == [("Mr G Smith", "1"), ("Mr T Smith", "2"), ("Ms Macdonald", "3")]
-    assert declarations.parse("Mr Jonathan Belford, Executive Manager, declared an interest in item 3.", ms) == []
+    assert declarations.parse("Mr Jonathan Belton, Executive Manager, declared an interest in item 3.", ms) == []
     # a buyer's name before the councillor's is not part of the declaration (West Lothian)
     found = declarations.parse("Item 6 - Proposed Sale of Land to Mr Stewart Councillor Andrew McGuire declared an "
                                "interest in that he had engaged in discussions.", ms)

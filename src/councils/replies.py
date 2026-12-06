@@ -49,6 +49,14 @@ NOT_ENDORSED = "In their own words. Not checked or endorsed by Where Councils St
 # the items a statement can sit beside: a council's (or strategic authority's) page, a named vote, a saved briefing
 _ITEM = re.compile(r"^/(councils|votes|b)/([^/\s]+)$")
 
+# A complaint about how the site handles someone's information: a report of a kind of its own, so that it can be
+# counted apart and acknowledged within the 30 days the law gives (Data Protection Act 2018, section 164A; the
+# family glossary, "The Corrections page"; docs/DECISIONS.md, 56). Not "complaint" or "privacy", which older links
+# on the sister sites use for an unfair description and for a removal request.
+COMPLAINT = "data-protection"
+# What the owner's list of reports says under one (`councils reports list`; cli.py)
+COMPLAINT_LABEL = "A complaint about how information is handled (acknowledge within 30 days)"
+
 RULES = ReplyRules(
     min_words=1, max_words=MAX_WORDS, max_chars=MAX_CHARS,
     name_max=200, role_max=200, link_max=500, email_max=300,      # what the form's fields take (api/app.py)
@@ -57,7 +65,9 @@ RULES = ReplyRules(
     about_required=False,              # a statement beside a briefing belongs to no one council until the owner says
     # the policy's routes (impartiality policy 7.1): "error" is "An error", "unfair" is "An unfair description";
     # "takedown" is the stored name of "Remove a private person's details", from someone who isn't a councillor
-    report_kinds={"error": "error", "unfair": "unfair", "takedown": core.TAKEDOWN, "other": "other"},
+    # and COMPLAINT, "A complaint about how we handle your information", stored as it is sent
+    report_kinds={"error": "error", "unfair": "unfair", "takedown": core.TAKEDOWN, COMPLAINT: COMPLAINT,
+                  "other": "other"},
     report_kind_required=True,
     report_min=5, report_max=5000, page_max=500, contact_max=300,
     email_kept_months=3,               # after a statement is withdrawn, declined or removed (the privacy page)
@@ -240,6 +250,12 @@ class Hidden:
                     if cited is not None:
                         return cited
         return None
+
+
+def open_complaints(replies: Replies) -> int:
+    """How many open reports are complaints about how the site handles someone's information: a count, for the
+    owner's alert (`GET /api/check`, ``waiting.complaints``), and never a word of one."""
+    return sum(1 for report in replies.reports() if report.get("kind") == COMPLAINT)
 
 
 def hidden_now(replies: Replies) -> Hidden:

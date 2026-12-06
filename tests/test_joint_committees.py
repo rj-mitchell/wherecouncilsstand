@@ -106,7 +106,7 @@ def test_north_waless_members_are_the_councils_leaders_and_no_officer_is_stored(
     # Anglesey isn't stored here and Gwynedd's site gives him no party: none yet, for the yearly lists to fill (37)
     assert by["Gary Pritchard"]["party"] == "NONE" and by["Gary Pritchard"]["party_label"] == ""
     # the national park authority's member has no councillor's title and no party on the site: counted, not named
-    assert removed == ["Edgar W Owen"] and [m["member_role"] for m in members if m["name"] == REMOVED] == ["appointed"]
+    assert removed == ["Edgar W Orton"] and [m["member_role"] for m in members if m["name"] == REMOVED] == ["appointed"]
     assert len(members) == 7 and not any("Person" in m["name"] for m in members)
 
 
@@ -118,11 +118,11 @@ def test_mid_waless_members_are_read_from_names_written_surname_first():
     by = {m["name"]: m for m in members}
     # Ceredigion's chief executive is listed as a committee member, with the council: Open Council Data's list of
     # its councillors doesn't have him, so he is counted and not named
-    assert set(by) == {"Jake Berriman", "Bryan Davies", "Gareth Ratcliffe", REMOVED} and removed == ["Eifion Evans"]
+    assert set(by) == {"Jake Berriman", "Bryan Davies", "Gareth Ratcliffe", REMOVED} and removed == ["Emyr Edwards"]
     assert by[REMOVED]["member_role"] == "appointed" and not by[REMOVED]["home_gss"]
     # and with no list and no stored record to know a leader by, a member with no title and no party isn't named
     _, (unknown, gone) = rows("mid_wales", MID, 9875, 920, "CJC - Mid Wales Corporate Joint Committee")
-    assert sorted(gone) == ["Bryan Davies", "Eifion Evans"] and "Jake Berriman" in {m["name"] for m in unknown}
+    assert sorted(gone) == ["Bryan Davies", "Emyr Edwards"] and "Jake Berriman" in {m["name"] for m in unknown}
     assert by["Bryan Davies"]["home_gss"] == "W06000008" and by["Bryan Davies"]["member_role"] == "constituent"
     assert by["Jake Berriman"]["home_gss"] == "W06000023" and by["Jake Berriman"]["party"] == "LD"
     assert by["Gareth Ratcliffe"]["member_role"] == "non_constituent" and by["Gareth Ratcliffe"]["party"] == "LD"

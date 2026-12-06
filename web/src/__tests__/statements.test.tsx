@@ -64,7 +64,10 @@ describe("ReportForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("offers the family glossary's five choices, by its legend, and stores them under the service's own names", () => {
+  // Six choices since the privacy plan of December 2026 (docs/DECISIONS.md, 56): the glossary's row "The Corrections
+  // page" gained "A complaint about how we handle your information", after the removal request and before
+  // "Something else". It was five.
+  it("offers the family glossary's six choices, by its legend, and stores them under the service's own names", () => {
     render(<ReportForm search="" />);
     const options = [...(screen.getByLabelText("What is wrong?") as HTMLSelectElement).options];
     expect(options.map((o) => [o.value, o.textContent])).toEqual([
@@ -72,8 +75,27 @@ describe("ReportForm", () => {
       ["unfair", "An unfair description"],
       ["statement", "A statement in your own words"],
       ["takedown", "Remove a private person’s details"],
+      ["data-protection", "A complaint about how we handle your information"],
       ["other", "Something else"],
     ]);
+  });
+
+  it("gives the complaint its hint, and sends it as the kind data-protection", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(init.body as string));
+      return { ok: true, status: 200, json: async () => ({ ok: true, id: 7 }) };
+    }));
+    render(<ReportForm search="?kind=data-protection" />);
+    const select = screen.getByLabelText("What is wrong?") as HTMLSelectElement;
+    expect(select.value).toBe("data-protection");
+    expect(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "Tell us what happened. We acknowledge every complaint within 30 days, keep you told of progress and tell you the outcome.",
+    );
+    fireEvent.change(screen.getByLabelText("What happened?"), { target: { value: "You kept my address after I asked." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    expect((await screen.findByRole("status")).textContent).toContain("Thank you. We have your report.");
+    expect(sent).toEqual([{ kind: "data-protection", page: "", message: "You kept my address after I asked.", contact: "" }]);
   });
 
   it("preselects the route named in ?kind=, as links such as ?kind=remove expect (and ?kind=takedown, its older spelling)", () => {
@@ -96,7 +118,7 @@ describe("ReportForm", () => {
     );
     fireEvent.change(screen.getByLabelText("Your name, as it should be shown"), { target: { value: "A Councillor" } });
     fireEvent.change(screen.getByLabelText("Your role"), { target: { value: "Councillor" } });
-    fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.gov.uk" } });
+    fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.example" } });
     const send = screen.getByRole("button", { name: "Send statement" }) as HTMLButtonElement;
     const text = screen.getByLabelText("Your statement");
     fireEvent.change(text, { target: { value: Array(150).fill("word").join(" ") } });
@@ -118,7 +140,7 @@ describe("ReportForm", () => {
     fireEvent.change(screen.getByLabelText("Your name, as it should be shown"), { target: { value: "A Councillor" } });
     fireEvent.change(screen.getByLabelText("Your role"), { target: { value: "Councillor" } });
     fireEvent.change(screen.getByLabelText("Your statement"), { target: { value: "My view." } });
-    fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.gov.uk" } });
+    fireEvent.change(screen.getByLabelText("Your email address, to confirm it’s you"), { target: { value: "a@b.example" } });
     fireEvent.click(screen.getByLabelText(/I’m the councillor or council this is about/));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send statement" }));
@@ -127,7 +149,7 @@ describe("ReportForm", () => {
     expect(url).toBe("/api/statements");
     expect(JSON.parse(init.body as string)).toEqual({
       page: "/councils/E08000038", name: "A Councillor", role: "Councillor", text: "My view.", link: "",
-      email: "a@b.gov.uk", acting: true,
+      email: "a@b.example", acting: true,
     });
     expect(screen.getByRole("status").textContent).toContain("Thank you. We have your statement. Its reference is 12.");
     expect(screen.getByRole("status").textContent).toContain(

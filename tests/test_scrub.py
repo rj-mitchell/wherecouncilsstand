@@ -89,16 +89,16 @@ def test_the_instructions_forbid_describing_health_disability_care_or_family():
 
 
 def test_items_titles_lose_names_wherever_they_go(settings):  # noqa: F811
-    title = "Presentation of CIL Petition for Farnham – Mr Steve Dally"
+    title = "Presentation of CIL Petition for Farnham – Mr Steve Darby"
     _store(settings, [item(BARNSLEY, 5, 3, D, title, "The petition was received.")])
     r = passage_rows(BARNSLEY, settings)[0]
     for field in ("item_title", "heading", "search_text"):
-        assert "Dally" not in r[field] and "[name removed]" in r[field]
+        assert "Darby" not in r[field] and "[name removed]" in r[field]
     # an index row from before, with the title as it was: the model and the page are given it without the name
     source = build_sources(settings, [{**r, "item_title": title, "heading": f"Barnsley — 3. {title}",
                                        "date": D.isoformat()}])[0]
-    assert "Dally" not in source.title and "Dally" not in source.meta["item_title"]
-    assert "Dally" not in source.meta["heading"]
+    assert "Darby" not in source.title and "Darby" not in source.meta["item_title"]
+    assert "Darby" not in source.meta["heading"]
 
 
 def test_the_suppression_list(settings, monkeypatch):  # noqa: F811

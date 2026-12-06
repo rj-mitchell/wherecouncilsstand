@@ -12,13 +12,13 @@ again if the rules change.
 
 Names are found where minutes usually give them:
   * with a title: "Mr J Smith", "Mrs Jones", "Dr Patel";
-  * with a role: "Jane Smith (Director of Public Health)", "Colin Carmichael, Chief Executive";
+  * with a role: "Jane Smith (Director of Public Health)", "Colin Cartmel, Chief Executive";
   * as the subject of speaking: "Jane Smith asked …", "Mark Jones said …", "Mark Jones addressed the Council";
   * after a description: "a member of the public, Jane Smith", "Public speaker: John Brown";
-  * before a description: "Sarah Brown, a local resident, spoke", "Lucy Byrne, resident of Pill", "Steve Lily, of
-    Claremont Terrace Residents Association", "Ann Smith, Gary Danks and Mary Knight, residents of …";
-  * after an action towards them: "the Leader invited Jonathan Davies …", "a question from Jane Smith", "a petition
-    presented by Gary Danks", "a deputation led by Ann Smith";
+  * before a description: "Sarah Brown, a local resident, spoke", "Lucy Bexley, resident of Pill", "Steve Lyle, of
+    Claremont Terrace Residents Association", "Ann Smith, Gary Dent and Mary Keel, residents of …";
+  * after an action towards them: "the Leader invited Jonathan Dawes …", "a question from Jane Smith", "a petition
+    presented by Gary Dent", "a deputation led by Ann Smith";
   * in a list of the officers at a meeting: "Officers present: Sam Taylor, Joe Bloggs and Ann Other".
 
 Agenda items' titles are passed through here too, wherever they are indexed, shown or given to the model.
@@ -48,10 +48,10 @@ _ROLE_WORDS = (r"Chief|Director|Head|Assistant|Corporate|Strategic|Interim|Monit
                r"Leader of|Programme|Planning|Legal|Finance")
 _FULL = rf"{_NAME_WORD}(?:\s+{_NAME_WORD}){{1,2}}"
 _WITH_ROLE = re.compile(rf"\b(?P<name>{_FULL})(?=\s*\((?:the\s+)?(?:{_ROLE_WORDS})|,\s+(?:the\s+)?(?:{_ROLE_WORDS})\b|"
-                        rf"\s+the\s+(?:{_ROLE_WORDS})\b)")   # "David Armiger the Chief Executive" (found by the check)
+                        rf"\s+the\s+(?:{_ROLE_WORDS})\b)")   # "David Ardley the Chief Executive" (found by the check)
 _SPEAKING = re.compile(
     rf"(?<!Councillor )(?<!Councillors )(?<!Cllr )(?<!Cllr\. )(?<!Alderman )(?<!Aldermen )\b(?P<name>{_FULL})\s+"
-    # "Jan Heard has asked the Executive Member for Planning the following question:", as Wokingham's agenda titles
+    # "Jan Hurst has asked the Executive Member for Planning the following question:", as Wokingham's agenda titles
     # put a question from the public (found by the UX audit of December 2026); "had asked", when it was answered in
     # writing
     r"(?=(?:(?:has|had)\s+)?(?:asked|spoke|addressed|presented|submitted|read out|thanked|"
@@ -64,7 +64,7 @@ _SPEAKING = re.compile(
 _OBJECT = re.compile(
     rf"\b(?:invited|welcomed|thanked|introduced|congratulated|thanks to|welcome to|presentation by|statement by|"
     rf"question from|questions from|petition from|deputation from|submitted by|"
-    # "The Council received a petition presented by Gary Danks", "a deputation, led by Ahmed Khan" (the audit)
+    # "The Council received a petition presented by Gary Dent", "a deputation, led by Ahmed Khan" (the audit)
     rf"presented by|led by|organised by|tabled by|raised by|asked by)\s+(?P<name>{_FULL})\b"
 )
 _DESCRIBED = re.compile(
@@ -75,8 +75,8 @@ _DESCRIBED = re.compile(
 )
 # A name (or a list of names) said to be a resident, a member of the public, a petitioner, or to come from an
 # organisation, straight after it (found by the audit of November 2026): "Sarah Brown, a local resident, spoke",
-# "Margaret Ripley, a local resident aged 99", "Lucy Byrne, resident of Pill", "Helen Jones (resident) addressed",
-# "Steve Lily, of Claremont Terrace Residents Association", "Sophia McAllister, Gary Danks and Mary Knight residents
+# "Margaret Rudge, a local resident aged 99", "Lucy Bexley, resident of Pill", "Helen Jones (resident) addressed",
+# "Steve Lyle, of Claremont Terrace Residents Association", "Sophia McAndrew, Gary Dent and Mary Keel residents
 # of St James' Estate".
 _PERSON = (rf"(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+)?(?:[A-Z]\.?\s*){{0,3}}{_FULL}|"
            rf"(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+(?:[A-Z]\.?\s*){{0,3}}{_NAME_WORD}")
@@ -129,13 +129,13 @@ _OFFICERS = re.compile(r"\b(?i:(?:council\s+)?(?:officers?|officials?|staff)\s+(
                        r"in attendance \(officers?\))\s*[:\-–]?\s*")
 _OFFICER_ENTRY = re.compile(rf"\s*(?P<name>{_PERSON})")
 _OFFICER_ROLE = re.compile(r"\s*\([^()\n]{0,80}\)")
-# A question's header: "Question 1 From: Marcus Simpson To: Cabinet Member for ..." (found by the check)
+# A question's header: "Question 1 From: Marcus Sibley To: Cabinet Member for ..." (found by the check)
 _HEADER = re.compile(rf"\b(?:From|Asked by|Questioner|Submitted by|Petitioner|Speaker)\s*:\s*"
                      rf"(?P<name>(?:[A-Z]\.?\s+){{0,3}}{_NAME_WORD}(?:\s+(?!To\b){_NAME_WORD}){{0,2}})\b")
-# Initials and a surname after the same words as _OBJECT ("Question from M J Ray"), and "read by Lee Stevens"
+# Initials and a surname after the same words as _OBJECT ("Question from M J Roe"), and "read by Lee Stanway"
 _INITIALS = re.compile(rf"\b(?i:question from|questions from|petition from|deputation from|submitted by|read by|"
                        rf"read out by)\s+(?P<name>(?:[A-Z]\.?\s+){{1,3}}{_NAME_WORD}|{_FULL})\b")
-# A speaker in a transcript, named with their area: "Trevor Hammon (Ifield) It's really a question ..." (found by the
+# A speaker in a transcript, named with their area: "Trevor Harland (Ifield) It's really a question ..." (found by the
 # check). A councillor written this way is kept by their surname, like any other.
 # The name is on one line: a list of members ("Bolton\nMartin Donaghy (Lab)") is not one name across lines.
 _TRANSCRIPT = re.compile(rf"(?m)^[ \t]*(?P<name>{_NAME_WORD}(?:[ \t]+{_NAME_WORD}){{1,2}})\s*\([A-Z][a-z]+(?:[ -][A-Z][a-z]+)?\)"
@@ -143,7 +143,7 @@ _TRANSCRIPT = re.compile(rf"(?m)^[ \t]*(?P<name>{_NAME_WORD}(?:[ \t]+{_NAME_WORD
 # A party straight after the name, in brackets ("Jacqueline Owen (Lab)", "Grace Baynham (Lib\nDem)"): a party's
 # member, as a list of an authority's or a committee's members writes them, not a member of the public. Found by the
 # second confirming run of December 2026: Greater Manchester's lists of members of its bodies lost 61 councillors'
-# names, read as speakers in a transcript with their area ("Trevor Hammon (Ifield)").
+# names, read as speakers in a transcript with their area ("Trevor Harland (Ifield)").
 _PARTY_AFTER = re.compile(r"^\s*\(([A-Za-z][A-Za-z&.' -]{0,40}(?:\n[A-Za-z&.' -]{1,20})?)\)")
 
 
@@ -226,11 +226,12 @@ def councillor_surnames(names: Iterable[str]) -> set[str]:
     return out
 
 
-def redact(text: str, councillors: set[str]) -> tuple[str, int]:
-    """(text with non-councillors' names removed, how many were removed). ``councillors`` is a set of surnames
-    (councillor_surnames)."""
+def found(text: str, councillors: set[str]) -> list[tuple[int, int]]:
+    """Where the names of people who aren't councillors are in ``text``: each (start, end), in order, none
+    overlapping. ``councillors`` is a set of surnames (councillor_surnames). ``redact`` removes these; the check of
+    the tests' own fixtures (scripts/check_names.py) lists them."""
     if not text:
-        return text, 0
+        return []
     spans: list[tuple[int, int]] = []
 
     def consider(name: str, start: int) -> bool:
@@ -249,7 +250,7 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
         return True
 
     def each(names: str, start: int) -> None:
-        """Every name in a list ("Ann Smith, Gary Danks and Mary Knight"), each considered on its own."""
+        """Every name in a list ("Ann Smith, Gary Dent and Mary Keel"), each considered on its own."""
         for p in re.finditer(_PERSON, names):
             consider(p.group(0), start + p.start())
 
@@ -278,8 +279,6 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
             if not sep:
                 break
             pos = sep.end()
-    if not spans:
-        return text, 0
     spans.sort()
     merged: list[list[int]] = []
     for a, b in spans:
@@ -287,9 +286,18 @@ def redact(text: str, councillors: set[str]) -> tuple[str, int]:
             merged[-1][1] = max(merged[-1][1], b)
         else:
             merged.append([a, b])
+    return [(a, b) for a, b in merged]
+
+
+def redact(text: str, councillors: set[str]) -> tuple[str, int]:
+    """(text with non-councillors' names removed, how many were removed). ``councillors`` is a set of surnames
+    (councillor_surnames)."""
+    spans = found(text, councillors)
+    if not spans:
+        return text, 0
     out, last = [], 0
-    for a, b in merged:
+    for a, b in spans:
         out += [text[last:a], REMOVED]
         last = b
     out.append(text[last:])
-    return "".join(out), len(merged)
+    return "".join(out), len(spans)

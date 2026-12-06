@@ -69,10 +69,10 @@ def test_the_letters_written_carry_the_placeholder_not_an_address(outreach):
                                 ("forbidden", "cmis", "https://example.cmis.uk.com"),
                                 ("forbidden", "modgov", "https://democracy.example.gov.uk")]:
         kind = {**row, "modgov_status": status, "system": system, "modgov_url": url}
-        letters.append(outreach.letter(kind, "someone@example.gov.uk", "Democratic Services team", False))
+        letters.append(outreach.letter(kind, "someone@council.example", "Democratic Services team", False))
         letters.append(outreach.letter(kind, "", "Democratic Services team", False, by_post="An address"))
         for sort in ("documents", "website"):
-            letters.append(outreach.letter(kind, "someone@example.gov.uk", "Democratic Services team", False,
+            letters.append(outreach.letter(kind, "someone@council.example", "Democratic Services team", False,
                                            kind=sort, refused=10))
     assert sum(len(addresses(text)) for text in letters) == 0
     asking = [text for text in letters if "let our server's requests through" in text]
