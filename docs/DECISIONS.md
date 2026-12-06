@@ -1126,3 +1126,65 @@ kit's three stylesheets into one, `/family/kit.css`, which the kit's head links,
 no longer link `briefing.css` themselves and every page waits for one small file, not three; and it gives each font
 stand-ins sized to it, so a page keeps its lines when the fonts arrive instead of rewrapping and moving. `kit.css` is
 kept for a year when asked for with the kit's hash, as the other stylesheets were (54). CI's kit job names 2.7.0.
+
+## 56. Complaints, security headers, security.txt, the secret scan, fixture names, restores and the measurement test (the privacy plan of December 2026)
+
+The charity's privacy plan (Part C, items 4 to 9; 5 December 2026), as Where MPs Stand did first (its decision 66).
+
+- **Complaints.** The report form on Corrections gains the family glossary's choice "A complaint about how we handle
+  your information", after "Remove a private person's details" and before "Something else", with its hint: the law
+  asks for an electronic way to complain (Data Protection Act 2018, section 164A). It is sent and stored as the kind
+  `data-protection` (not `complaint` or `privacy`, which the sister sites' older links use for other things). The
+  site's check answer counts the open ones (`waiting.complaints`: a count, never a word of one), from which Where MPs
+  Stand's `deploy/waiting-alert.sh` names a new one as a complaint in the owner's email. `councils reports list`
+  says under one "A complaint about how information is handled (acknowledge within 30 days)". The page's list for
+  a reader without scripts, who is asked to email, names the complaint too.
+- **Headers.** On the server the front door (Where MPs Stand's `deploy/Caddyfile`) sets every site's security
+  headers in place of the site's own, and that is where the family's set was changed. This app sent some of its own
+  for when it runs without the front door: they are now the same set. Its Permissions-Policy gains `payment=()` and
+  `usb=()`; it sends the front door's content security policy (`default-src 'self'`, `object-src 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`; it sent none before), and while measuring the
+  same with exactly the hosts in the kit's `measure-csp.json` added; and `Strict-Transport-Security:
+  max-age=31536000`, with no `preload`, on answers sent over HTTPS only. `X-Content-Type-Options`,
+  `Referrer-Policy` and `X-Frame-Options: DENY` are as they were. `style-src` keeps `'unsafe-inline'`, as the front
+  door's does.
+- **security.txt.** `/.well-known/security.txt` (RFC 9116) with Contact, Expires a year ahead, Preferred-Languages,
+  Canonical and a link to `SECURITY.md`, which puts a way round the removal of private people's names first under
+  what counts. A test fails once it has expired, and the charity's nightly check warns 60 days before.
+- **Secrets and fixtures.** CI's "secrets" job runs gitleaks 8.21.2, pinned by its checksum, over the repository and
+  its history, and `scripts/check_fixtures.py`, which fails on an email address in the tests that is not at
+  example.org, under `.example` or one of the sites' own. The tests' addresses on councils' real domains
+  (barnsley.gov.uk, guildford.gov.uk and others) are now reserved ones.
+- **Names in the fixtures.** The fixtures are trimmed copies of real council pages and minutes, and held the names
+  of officers, board members who are not councillors and, in the redaction tests, members of the public found on the
+  live site. Each is replaced by an invented name of the same shape, in the fixtures (two PDFs among them, and
+  their authors), the tests, and the examples quoted in the code's comments and in these documents. Every personal
+  name the tests may hold is on a reviewed list, `scripts/fixture-names.txt`, marked as a councillor (with how the
+  fixture shows it), as invented or as not a name; `scripts/check_names.py`, run by the "secrets" job and by a test,
+  fails on any name-shaped text that is not on it. It finds names by the site's own redaction rules with no
+  councillor known (`redact.found`, which `redact.redact` is now written with: the rules are unchanged), as a list
+  gives them (a line, a cell or a recorded value that is nothing but a name), and as a meeting's record and a
+  PDF's details give them. It cannot find a name in running text with nothing around it that the rules know, as on
+  the site itself; a name the text styles "Councillor" is taken for one; and whether a name marked councillor is
+  one rests on the review, from the fixture's own words, never a register.
+- **Restores.** A restore from a backup would bring back what was erased after the backup was made.
+  `src/councils/erased.py` is Where MPs Stand's module, copied unchanged: a record of erasures beside the database
+  (`erased.jsonl`: numbers and times, never a name or an address), kept 70 days, longer than any backup lasts. A
+  backup or restore brings the record up to date first; the site erases again whatever it names when it starts,
+  each night in `councils tidy`, and on `councils reapply-erased`. This site's own, in `src/councils/restored.py`:
+  the suppression list is a file beside the database, so a restore leaves it, but the stored briefings come back
+  as they were before a name was listed, so each of those three also rewrites the stored copies without what is
+  on the list (`scrub.stored_briefings`, reading on only the rows that hold an entry's letters, so the site starts
+  as quickly as before); and the record is told of the contact of a closed report in the site's old tables, while
+  they are kept (`state.ERASED_TOO`).
+  Not covered, and said so in docs/OPERATIONS.md: what was hidden, not erased, after the backup; the search index,
+  which a restore does not touch; and the loss of the server with its data folder, where the charity's complaints
+  and requests log is the record.
+- **Measurement.** `scripts/measure-check.mjs` is the family's browser test, copied from the charity's
+  `family/tools/`; `scripts/measure-ci.sh` runs it on a test build with the switch on (CI's "measurement" job): no
+  request to a Google host before "Accept", the two buttons the same, "Reject" stores only the choice, withdrawing
+  deletes the `_gcl_` cookies. All 19 checks pass on the privacy notice and the home page, under the site's own
+  policy.
+
+Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py`, `tests/test_statements.py`,
+`tests/test_cli.py`, `web/src/__tests__/statements.test.tsx`.

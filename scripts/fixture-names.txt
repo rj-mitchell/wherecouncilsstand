@@ -1,0 +1,422 @@
+# Every personal name the tests may hold, reviewed (scripts/check_names.py reads this; the charity's privacy plan of
+# December 2026, Part C, item 7; docs/DECISIONS.md, 56). A line is "kind: name  # how we know".
+#
+#   councillor   a councillor, an elected mayor or an honorary alderman, as the fixture itself shows
+#   invented     made up for the tests, or put in the place of a real person who is not a councillor
+#   not-a-name   words the check takes for a name, and are not one; a single word says that whatever holds it is
+#                not a name, so only a word no person is called goes there
+#   unread       a folder of files that are not text, with what they hold and how that was checked
+#
+# First reviewed on 5 December 2026, from the fixtures' own words and never from a register: a name marked
+# councillor is one the page, the minutes or the meeting's record shows to be a member. A name the text itself
+# styles "Councillor", "Cllr", "Alderman", "Bailie", "Provost" or "Mayor" needs no line here. A new fixture that
+# names someone who is not a councillor: put an invented name in its place first, in the same shape, then add it.
+#
+# How far the first review went. Read in full for names, by listing every run of two or three capitalised words in
+# its text, its attributes and its comments: every file under tests/fixtures (the two PDFs as the site reads them,
+# and their own details), tests/golden, web/src/__tests__/fixtures and eval. Read the same way, but not line by
+# line: the minutes and lists typed into tests/*.py. There, names in lists of votes and of members present were
+# taken for councillors', as such lists are of members, and were not looked up one by one; officers and members of
+# the public found there were replaced. Not reviewed: anything outside the test folders (data_static's lists of
+# councillors and MPs, the outreach letters, docs/research), which this check does not read.
+
+# Files that are not text
+unread: tests/fixtures/old-index/  # a search index made before the shared package, of two passages of the made-up record (councillors McShane and Kitching); read with `strings`, 5 December 2026
+
+# Councillors, in the fixtures of real pages
+#
+# Nottinghamshire County Council's meeting of 26 February 2026 (tests/fixtures/cmis): its attendance table, each
+# name a link to the council's own page for that councillor
+councillor: Anne Callaghan BEM
+councillor: Ben Bradley
+councillor: Bethan Eddy
+councillor: Boyd Elliott
+councillor: Callum Bailey
+councillor: Chris Barnfather
+councillor: Dave Shaw
+councillor: Debbie Darby
+councillor: John Doddy
+councillor: Glynn Gilfoyle
+councillor: Jim Creamer
+councillor: John Clarke MBE
+councillor: John Cottee
+councillor: Kate Foale
+councillor: Keith Girling
+councillor: Matt Barney
+councillor: Mike Adams
+councillor: Neil Clarke MBE
+councillor: Pauline Allan
+councillor: Reg Adair
+councillor: Richard Butler
+councillor: Robert Corden
+councillor: Sam Deakin
+councillor: Scott Carlton
+councillor: Sinead Anderson
+councillor: Stephen Garner
+councillor: Steve Carr
+councillor: Sybil Fielding
+
+# Warwick District Council's meeting (tests/fixtures/cmis): its attendance table, each name a link to the council's
+# "Councillors A to Z" page for that councillor
+councillor: Adrian Barton
+councillor: Alan Boad
+councillor: Alison Firth
+councillor: Andrew Day DL
+councillor: Bill Gifford
+councillor: Carolyn Gifford
+councillor: Christopher King
+councillor: Christopher Knight
+councillor: Daniel Browne
+councillor: David Armstrong
+councillor: Dominic Harrison
+councillor: Ella Billiald
+councillor: Hema Yellapragada
+councillor: Ian Davison
+councillor: James Kennedy
+councillor: Jan Matecki
+councillor: Jonathan Chilvers
+councillor: Judith Falp
+councillor: Kathleen Gorman
+councillor: Kathrine Dickson
+councillor: Katya Dray
+councillor: Kyn Aizlewood
+councillor: Lowell Williams
+councillor: Martin Luckhurst
+councillor: Matt Collins
+councillor: Phil Kohler
+councillor: Rebecca Davidson
+councillor: Richard Dickson
+councillor: Richard Hales
+councillor: Robert Margrave
+councillor: Sam Jones
+
+# Glasgow City Council's lists of its members and of a party's members (tests/fixtures/coins): each name a link to
+# "Councillor …"
+councillor: Alexander Belic
+councillor: Blair Anderson
+councillor: Declan Blench
+councillor: Eva Bolander
+councillor: Imran Alam
+councillor: James Adams
+councillor: Ken Andrew
+councillor: Richard Bell
+councillor: Saqib Ahmed
+councillor: Susan Aitken
+councillor: Audrey Dempsey
+councillor: Thomas Kerr
+
+# Sunderland City Council's minutes of 6 March 2019 (a PDF): "Honorary Aldermen", a title a council gives to
+# former councillors
+councillor: M Forbes
+councillor: R D Tate
+
+# The corporate joint committees of north and mid Wales (tests/fixtures/modgov): a meeting's record of its members.
+# North Wales: each represents a county council on a committee whose members are the councils' leaders, and the
+# site matches each to a councillor (tests/test_joint_committees.py). Mid Wales: a party and a ward are recorded, or
+# the record says "County Councillor"
+councillor: Dave Hughes
+councillor: Gary Pritchard
+councillor: Jason McLellan
+councillor: Mark Pritchard
+councillor: Nia Wyn Jeffreys
+councillor: Berriman, Jake
+councillor: Davies, Bryan
+councillor: Ratcliffe, Gareth
+councillor: Jake Berriman
+councillor: Bryan Davies
+councillor: Gareth Ratcliffe
+
+# Councillors of Barnsley and Guildford, named as councillors in the made-up record the recorded answers were
+# played on (tests/golden/shared.py)
+councillor: Steve Houghton
+councillor: Hannah Kitching
+councillor: Robin Franklin
+councillor: Julia McShane
+councillor: Tim Anderson
+
+# Councillors in the tests' own examples: kept by the redaction rules because the test gives their surnames as
+# councillors' (tests/test_redact.py), or named by title as Shetland and Kent name their members
+# (tests/test_votes.py)
+councillor: Dave Leech
+councillor: Kate Hollingsbee
+councillor: Mr Lowe-Flello
+councillor: Miss Tatham
+councillor: Mr R Long
+councillor: Mr Streatfeild
+councillor: Mr M J Whiting
+councillor: Mr Baker
+councillor: Mr J P McInroy
+councillor: Mr A Leigh
+councillor: Mr T Barlow
+councillor: Mr G Smith
+councillor: Mr T Smith
+councillor: Mrs Williams
+councillor: Ms Macdonald
+councillor: Ms Ward
+
+# Invented names, put in the place of real people who are not councillors (5 December 2026)
+#
+# Hull and East Yorkshire's board of 26 September 2025: the commissioner and the two board chairs who sit with the
+# members, and the officers in attendance
+invented: J. Eastcote
+invented: J. Alderwick
+invented: J. Swiftwood
+invented: A. Marlowe
+invented: J. Northam
+invented: T. Marden
+invented: L. Hartwell
+invented: S. Stanmore
+invented: A. Hollins
+invented: W. Drayton
+invented: J. Padgate
+
+# Tees Valley's cabinets of 2019, 2022 and 2025 and its scrutiny committee of June 2025: associate members from the
+# enterprise partnership, and officers
+invented: Darren Holbeck
+invented: Mike Marwood
+invented: David Sefton
+invented: Graham Rudd
+invented: Siobhan McAllen
+invented: Brenda McLaren
+invented: Paul Brierley
+invented: Professor Paul Crosby
+invented: Angela Hadley
+invented: Jerry Holroyd
+invented: Annabel Thorley
+invented: Vikki Jameson-Wright
+invented: Alby Pendle
+invented: Mark Sutton
+invented: Nigel Penrose
+invented: Julie Dunmore
+invented: Denise McGarry
+invented: Sarah Rowley
+invented: Tony Pickard
+invented: Julie Garside
+invented: Andrew Norbury
+invented: Sarah Brackenfield
+invented: Alison Fenton
+invented: Jacqui Barlow
+invented: Peter Jessop
+invented: Gary Mackay
+invented: Chris Birkett
+invented: Tom Bramley
+invented: Shona Drummond
+invented: Dave Wickham
+invented: Sally Hendon
+invented: Clare Cawood
+invented: Shaun Netherby
+invented: Erik Scarth
+invented: Brian Ashby
+invented: Ged Marsden
+invented: Amy Wetherby
+invented: Kate Stanton
+invented: Emma Sedgwick
+invented: Connor Maddox
+invented: Matthew Orrell
+
+# Modern.gov meetings and lists of committees: officers (Greater Manchester, Liverpool City Region, West
+# Yorkshire), business board members (West Yorkshire), and two members the site itself takes for appointed, not
+# elected (north and mid Wales)
+invented: May Carrow
+invented: Lynne Rushworth
+invented: Tom Stainton
+invented: Sara Tilney
+invented: Katherine Fallowfield
+invented: Mark Bowland
+invented: John Farnley
+invented: Mandy Rothwell
+invented: Asma Idris
+invented: Ben Stowe
+invented: Kate Tarrant
+invented: Edgar W Orton
+invented: Edwards, Emyr
+invented: Emyr Edwards
+
+# Glasgow's minutes of 25 January 2024 (a PDF): the officers under "Attending", and the author in the PDF's own
+# details; the author in the details of Sunderland's PDF; and officers in the minutes typed into tests/test_coins.py
+# and tests/test_votes.py
+invented: M Hadlow
+invented: M Brant
+invented: D Hartfield
+invented: G Garthwick
+invented: I Rushforth
+invented: C Elton
+invented: M Merton
+invented: S Merton
+invented: A Eldred
+invented: D Darley
+invented: Wells, Alice
+invented: Gemma Kirkham
+invented: N Lynton
+invented: E Garwood
+invented: Karen Aldous
+invented: Kenneth Larch
+invented: M Sandwell
+invented: Jonathan Belton
+
+# The redaction tests' examples that were members of the public and officers in real minutes (tests/test_redact.py,
+# tests/test_scrub.py, and the same examples in src/councils and docs)
+invented: Colin Cartmel
+invented: David Renton
+invented: Jonathan Dawes
+invented: David Ardley
+invented: Stephen Burton
+invented: Marcus Sibley
+invented: Sunil Shakya
+invented: Sophie Jarrow
+invented: Trevor Harland
+invented: Lucy Bexley
+invented: Steve Lyle
+invented: Sophia McAndrew
+invented: Gary Dent
+invented: Mary Keel
+invented: Margaret Rudge
+invented: Gary Linton
+invented: Steve Darby
+invented: Becky Sterndale
+invented: Jan Hurst
+invented: Colin Wicks
+invented: Peter Harcourt
+invented: Ann McArthur
+invented: Lee Stanway
+invented: M J Roe
+
+# Invented names that were always the tests' own: placeholders, and the made-up record's
+invented: Mr K Newname  # the names check's own test (tests/test_security.py)
+invented: Mr P Hidden  # the same
+invented: Ann Other
+invented: Jo Bloggs
+invented: Joe Bloggs
+invented: J Bloggs
+invented: Jane Doe
+invented: Ann Smith
+invented: Bob Jones
+invented: Carol Lee
+invented: Helen Jones
+invented: Anne Walker
+invented: David Edwards
+invented: Sarah Holmes
+invented: Sarah Brown
+invented: Sarah Green
+invented: John Brown
+invented: Ahmed Khan
+invented: Sam Taylor
+invented: Mike Ward
+invented: Lucy Gray
+invented: Tom Hill
+invented: Mrs Patel
+invented: Mr A Brown
+invented: Mrs C White
+invented: Mr A B Smith Jones Brown
+invented: Sam Hall
+invented: Mr Example
+invented: Ann O'Lee
+invented: Pat Quill
+invented: Recent Author
+invented: Mr Smith
+invented: Canon Smith
+invented: Dr Patel
+invented: Mr Grey
+invented: Mrs White
+invented: Ms Black
+invented: Prof Green
+invented: Rev Jones
+
+# Not names: single words of page furniture and headings. Whatever holds one is not a name
+not-a-name: Agenda
+not-a-name: Appendix
+not-a-name: Attendance
+not-a-name: Attendees
+not-a-name: Bodies
+not-a-name: Body
+not-a-name: Boards
+not-a-name: Business
+not-a-name: Click
+not-a-name: Committees
+not-a-name: Sub-Committee
+not-a-name: Sub-Group
+not-a-name: Contents
+not-a-name: Date
+not-a-name: Dates
+not-a-name: Decision
+not-a-name: Details
+not-a-name: Document
+not-a-name: Documents
+not-a-name: Elected
+not-a-name: Election
+not-a-name: Feedback
+not-a-name: FormLine
+not-a-name: Framework
+not-a-name: Funding
+not-a-name: Groups
+not-a-name: History
+not-a-name: Icon
+not-a-name: Information
+not-a-name: Interests
+not-a-name: Investments
+not-a-name: Items
+not-a-name: Liaison
+not-a-name: Management
+not-a-name: Meeting
+not-a-name: Meetings
+not-a-name: Members
+not-a-name: Membership
+not-a-name: Minutes
+not-a-name: OthersAttended
+not-a-name: Panel
+not-a-name: Parking
+not-a-name: Parties
+not-a-name: Party
+not-a-name: Programmes
+not-a-name: Provisions
+not-a-name: Recording
+not-a-name: Report
+not-a-name: Search
+not-a-name: Skills
+not-a-name: Summary
+not-a-name: Text
+not-a-name: Time
+not-a-name: Title
+not-a-name: Update
+not-a-name: Value
+not-a-name: View
+
+# Not names: phrases, each as the check finds it
+not-a-name: Liberal Democrats
+not-a-name: Where Councils Stand
+not-a-name: Universal Credit
+not-a-name: By Teams
+not-a-name: Presented By
+not-a-name: Show All
+not-a-name: Contact Us
+not-a-name: Main Site Content
+not-a-name: Town Hall
+not-a-name: Hetton Town
+not-a-name: Greater Pollok
+not-a-name: Southside Central
+not-a-name: Llandrindod North
+not-a-name: Blaenau Gwent
+not-a-name: Cyngor Gwynedd
+not-a-name: Parc Cenedlaethol Eryri
+not-a-name: Uchelgais Gogledd Cymru
+not-a-name: Rhondda Cynon Taf
+not-a-name: Cardiff Capital Region
+not-a-name: Tees Valley Review
+not-a-name: Zetland Car Park
+not-a-name: Mayors Update
+not-a-name: Mayor's Update
+not-a-name: Mayoral Question Time
+not-a-name: Mayor's Question Time
+not-a-name: Mousehold Heath Conservators
+not-a-name: Merseytravel Constiution
+not-a-name: Community Infrastructure Levy
+not-a-name: Mobile Telephone No
+not-a-name: Valuation Bands
+not-a-name: Allotment Holders
+not-a-name: Community Councils
+not-a-name: Council's Area
+not-a-name: Chair's Conference
+not-a-name: Convener's Opening Remarks
+not-a-name: Forward Plans
+not-a-name: Past Role
+not-a-name: Labour Members
