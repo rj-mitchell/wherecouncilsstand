@@ -410,8 +410,8 @@ def test_the_pages_use_the_family_glossarys_words():
     assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
-    assert ("We can’t find a page at this address. It may have been mistyped, or the page may have moved.</p>\n"
-            "        <p>Apologies for absence were received from this page.</p>") in lost
+    assert '<p class="wts-lede">Apologies for absence were received from this page.</p>' in lost
+    assert "We can’t find a page at this address" not in lost
     assert 'If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.' in lost
     for name in ("about", "small-print", "corrections", "methodology", "named", "use-it", "privacy",
                  "privacy-measurement", "status", "404", "index"):

@@ -1272,8 +1272,8 @@ implementer's are not the owner's.
   and the list of councils when a name matches nothing ("No council is called “…”. Towns and villages are part of a
   council: find yours by postcode on wheretheystand.uk.", or, when other choices rule everything out, "No council we
   cover matches these choices. Try fewer of them."). Figures, findings, quotations and the method are unchanged.
-- **A line on the 404 page (the owner, 5 December 2026).** After the glossary's words: "Apologies for absence were
-  received from this page."
+- **A line on the 404 page (the owner, 5 December 2026).** "Apologies for absence were received from this page.", in
+  place of the glossary's sentence since 6 December 2026 (until then, after it; the owner).
 - **The report's thank-you (the owner, 5 December 2026).** "Thank you. We have your report. Every report is read by a
   person, and spotting mistakes is how the record stays right.", then its reference and the response times as before.
   It is true: reports are kept in the site's database, listed by `councils reports list` and `councils waiting`, and
