@@ -10,8 +10,9 @@ valid tag, every page the server sends:
 - has "Measurement choices" on a line of its own after the footer's notice, which opens the banner again (it is a
   control, not a page, so it is not one of the footer's six links);
 - and /privacy is the measurement version of the notice, ``web/privacy-measurement.html``, never at an address of
-  its own. The site refuses to start with it while it is still a draft (``NNNNNNN`` for the charity number, or
-  "(draft" in its date).
+  its own. The site refuses to start with it while it is still a draft (``NNNNNNN`` for the charity number, which is
+  in the family kit's block ``web/privacy/measurement/controller.html`` that the notice includes, or "(draft" in
+  its date; docs/DECISIONS.md, 61).
 
 On the shared server the front door sets every site's security headers in place of the site's own, and must allow
 the Google tag's hosts before the switch is turned on (docs/DEPLOY.md, "Measurement"). Run without the front door,
@@ -92,8 +93,9 @@ def check_notice(dist: Path) -> None:
     if not path.is_file():
         raise RuntimeError(f"[ads] measurement is on, but there is no {path}: build the pages (web/, npm run build)")
     if unfinished(path.read_text(encoding="utf-8")):
-        raise RuntimeError("[ads] measurement is on, but web/privacy-measurement.html isn't finished: put in the "
-                           "charity number for NNNNNNN and the date it was last updated, then build the pages again")
+        raise RuntimeError("[ads] measurement is on, but web/privacy-measurement.html isn't finished: sync the "
+                           "family kit once it has the charity number for NNNNNNN (web/privacy), put in the date "
+                           "the notice was last updated, then build the pages again")
 
 
 def script(google_tag: str) -> str:

@@ -115,9 +115,18 @@ copy against the hash in its `VERSION` file. To update it, from a checkout of th
 one:
 
 ```bash
-node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family
-node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family --check
+node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family --privacy ../wherecouncilsstand/web/privacy
+node family/kit/sync.mjs --site councils --out ../wherecouncilsstand/web/public/family --privacy ../wherecouncilsstand/web/privacy --check
 ```
+
+`--privacy web/privacy` writes the parts of the privacy notice that every Where They Stand site shares, worded once
+in the kit: "Data controller", the paragraph about Cloudflare, "Outside the UK", "Your rights", "Complaints" and,
+under `measurement/`, the same for the notice used while measurement is on, with its section on measuring visits.
+`web/privacy.html` and `web/privacy-measurement.html` include them when the pages are built
+(`<!--#include privacy/rights-->`; `web/includes.ts`). The folder is beside the pages, not under `web/public`, so
+the build copies none of it and the site serves none of it at an address of its own: the measurement version is a
+draft until the charity is registered. It is not edited here either; `tests/test_privacy_blocks.py` checks it
+against the hash in its own `VERSION` file ([decision 61](docs/DECISIONS.md#61-the-privacy-notices-shared-blocks-come-from-the-family-kit-the-privacy-plan-of-december-2026)).
 
 Council pages link to Where Landlords Stand (`data_static/landlords_links.csv`, built by
 `scripts/landlords_links.py`) and to the MPs whose seats overlap them on Where MPs Stand

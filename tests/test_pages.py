@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from notices import notice as built_notice
 from test_pipeline import BARNSLEY, GUILDFORD, settings  # noqa: F401 - the fixture
 from wts_core.dates import long_date
 
@@ -401,7 +402,9 @@ def test_the_pages_use_the_family_glossarys_words():
     assert '<a href="https://wheretheystand.uk/about#money">how the sites are paid for</a>' in about
     assert ("Where Councils Stand is independent. It is not affiliated with or endorsed by any council, the Local "
             "Government Association, Civica or Northgate.") in about
-    privacy = read("privacy.html")
+    # The notice as the build makes it: since kit 2.9.0 (decision 61) "Data controller", "Your rights" and "Complaints"
+    # are the family kit's blocks, which the page includes, so the page's own file no longer holds their words.
+    privacy = built_notice("privacy.html")
     assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
     # (dated 6 December 2026 since decision 60: what was written in a closed report goes after six years)
     assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
@@ -433,13 +436,15 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
     assert "Fair to every party" not in about and 'href="/about#impartiality">Impartiality</a>' in read("partials/why.html")
     assert ("To the extent the law allows, Where They Stand is not liable for any loss arising from use of, or reliance "
             "on, the site or its briefings.") in read("small-print.html")
+    # (the notices as the build makes them, with the kit's blocks in place: decision 61. "Your rights" is one of them,
+    # and so is the measurement section, which holds one of the two sentences counted below.)
     for name in ("privacy.html", "privacy-measurement.html"):
-        notice = read(name)
+        notice = built_notice(name)
         assert "<h2>Legal basis</h2>" in notice and "on the basis of legitimate interests" in notice, name
         assert notice.index("<h2>Legal basis</h2>") < notice.index("<h2>Your rights</h2>"), name
         assert "Last updated 6 December 2026" in notice, name     # as above: decision 60 changed both
-    assert "its legal basis is your consent" not in read("privacy.html")      # it measures nothing today
-    assert read("privacy-measurement.html").count("legal basis is your consent") == 2
+    assert "its legal basis is your consent" not in built_notice("privacy.html")      # it measures nothing today
+    assert built_notice("privacy-measurement.html").count("legal basis is your consent") == 2
 
 
 
@@ -471,9 +476,15 @@ def test_the_privacy_notices_after_the_owners_privacy_audit():
     notice and the draft for when measurement is on: rights (restriction, and objection in its own paragraph),
     complaints to us first and then the Information Commission, transfers outside the UK and their safeguards, the
     hosting and email, the off-site backups, where the minutes come from, removing a missed name, and the legal
-    basis for publishing."""
+    basis for publishing.
+
+    Since kit 2.9.0 (decision 61) the rights, the complaints, the transfers, who the controller is and the paragraph
+    about Cloudflare are the family kit's blocks, worded once for every site and included by the page, so this reads
+    each notice as the build makes it. Two things it pinned changed with that, by the owner's choices of 6 December
+    2026: the paragraph about Cloudflare is the kit's (its security cookie is no longer "of its own"), and "Data
+    controller" ends with one contact line, where decision 48 had none."""
     for name in ("privacy.html", "privacy-measurement.html"):
-        notice = (WEB / name).read_text(encoding="utf-8")
+        notice = built_notice(name)
         headings = re.findall(r"<h2[^>]*>(.*?)</h2>", notice)
         assert headings[-4:] == ["Outside the UK", "Legal basis", "Your rights", "Complaints"], name
         assert headings[:2] == ["Data controller", "Visitors"], name
@@ -493,7 +504,7 @@ def test_the_privacy_notices_after_the_owners_privacy_audit():
             "rented from Hostkey, in a London data centre", "Requests aren’t logged.",
             "capped in size and overwritten as new entries come in",
             "passes through Cloudflare’s email routing to the charity’s email account at Google (Gmail)",
-            "it may set a short-lived security cookie of its own for that purpose only",
+            "it may set a short-lived security cookie for that purpose only",
             "Modern.gov, CMIS and CoINS", "Open Council Data",
             "and from search when the search index is next rebuilt; backups that hold it are deleted within two months",
             "on the basis of legitimate interests: the public interest in seeing what councils and councillors do",
@@ -503,13 +514,16 @@ def test_the_privacy_notices_after_the_owners_privacy_audit():
         # each said once; nothing of what it replaces
         assert notice.count("ico.org.uk") == 1 and notice.count("Information Commission") == 1, name
         for old in ("Information Commissioner", "processed in the public interest", "in the public interest of",
-                    "Data Privacy Framework, and Anthropic", "Contact:", "hosting provider"):
+                    "Data Privacy Framework, and Anthropic", "hosting provider", "security cookie of its own"):
             assert old not in notice, (name, old)
+        # one contact line, the kit's, at the end of "Data controller", and no contact paragraph of the site's own
+        assert notice.count("Contact:") == 1, name
+        assert notice.index("<h2>Data controller</h2>") < notice.index("Contact:") < notice.index("<h2>Visitors</h2>")
         assert "Anthropic is certified" not in notice and "Anthropic is also certified" not in notice
-    draft = (WEB / "privacy-measurement.html").read_text(encoding="utf-8")
+    draft = built_notice("privacy-measurement.html")
     assert ("You can withdraw your consent to measurement at any time, as above; this does not affect measurement "
             "made before you withdrew it.") in draft
-    assert "withdraw your consent" not in (WEB / "privacy.html").read_text(encoding="utf-8")
+    assert "withdraw your consent" not in built_notice("privacy.html")
 
 def test_the_privacy_notice_says_what_is_kept_in_the_sentences_the_owner_accepted():
     """The sentences of the shared package's decisions (wts-core docs/adr/0012 and 0008, accepted by the owner on

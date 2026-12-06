@@ -109,10 +109,12 @@ the charity is registered and its Google Ads account has the conversions set up 
 `donate_click`, `report_sent`: this site has no downloads), following the charity's checklist,
 `plans/2026-11-21-ad-grants-checklist.md` ("On the day the charity is registered"), in this order:
 
-1. Finish `web/privacy-measurement.html`: the charity number in place of `NNNNNNN`, the date in its last line in place
-   of "21 November 2026 (draft, for when measurement is turned on)", and the Google entity the Google Ads account's
-   terms name if it is not simply "Google". Read it against the checklist, and merge it. Until it is finished the site
-   will not start with measurement on.
+1. Finish the measurement notice. The charity number, in place of `NNNNNNN`, and the Google entity the Google Ads
+   account's terms name are in the family kit's blocks (`web/privacy/measurement`; decision 61), which are not
+   edited here: once the kit has them, sync it (README, "The Where They Stand family"). Then, in
+   `web/privacy-measurement.html`, put the date in its "Last updated" line in place of "6 December 2026 (draft, for
+   when measurement is turned on)". Read the built notice against the checklist, and merge it. Until it is finished
+   the site will not start with measurement on.
 2. The front door. On this server Where MPs Stand's Caddy front door sends its own content security policy in place
    of any site's, and it would block the Google tag; this app's own policy, which adds the kit's hosts while
    measuring, is replaced by it. Once Where MPs Stand carries

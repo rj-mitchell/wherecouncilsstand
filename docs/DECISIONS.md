@@ -1376,3 +1376,55 @@ After the privacy plan's report, the owner asked for two things.
   you wrote is deleted six years after the report is closed."), dated 6 December 2026.
 
 Tests: `tests/test_old_reports.py`, `tests/test_security.py`, `tests/test_import.py`, `tests/test_pages.py`.
+
+## 61. The privacy notices' shared blocks come from the family kit (the privacy plan of December 2026)
+
+The charity's privacy plan of December 2026, Part C, item 10: the six sites' privacy notices share six blocks of
+wording, and each site held its own copy. They are now worded once, in the family kit (kit 2.9.0, the charity's
+`family/kit/privacy.mjs`), and each site takes them from the kit, so a change is made once. The owner's choices of
+6 December 2026: one contact address in every notice, and one paragraph about Cloudflare.
+
+- **The blocks.** "Data controller", the paragraph about Cloudflare, "Outside the UK", "Your rights", "Complaints"
+  and, in the notice used while measurement is on (decision 36), "Measuring visits for Google's advertising grant".
+  What differs between sites is a value in the charity's `family/projects.json`, not a wording: here, that Cloudflare
+  carries visits to the shared server, that Anthropic writes the briefings, the sentence in "Your rights" about
+  finding what the site holds, and what the site tells Google about and what it never does.
+- **Where they are.** The kit's sync, given `--privacy web/privacy`, writes them into `web/privacy`: a `VERSION`
+  file with a hash of the rest, `privacy.json`, five HTML files for today's notice and, under `measurement/`, six for
+  the notice used while measurement is on. The folder is committed as the sync wrote it and never edited here.
+  Kit 2.9.0 is also synced into `web/public/family`, and CI's kit job names 2.9.0.
+- **Why the folder is not served.** The measurement set is a draft until the charity is registered and says
+  "charity number NNNNNNN", so it must not be at a public address. `web/privacy` is beside the pages and not under
+  `web/public`: the build copies only `web/public` and the pages it is told to build, the image the server runs
+  holds only the build's output, and the server sends files from that output alone. `scripts/measure-ci.sh` checks,
+  on the real build and the running site, that the folder was not copied and that no address under `/privacy/`
+  answers.
+- **How the notices take them.** When the pages are built, never in the reader's browser. The build's include step,
+  now `web/includes.ts`, places `<!--#include privacy/rights-->` from `web/privacy/rights.html` and
+  `<!--#include privacy/measurement/rights-->` from the measurement set, and `web/privacy.html` and
+  `web/privacy-measurement.html` have such a line where each block's heading and paragraphs stood. The site's own
+  sections between them ("Visitors", "People named in council records", "Legal basis") are as they were, in the
+  same order. An include line the build can't place now stops the build, where it was left in the page as a comment:
+  a mistyped one would otherwise drop a section such as "Your rights" from the notice without a word.
+- **What changed for readers.** "Data controller" now opens "Where Councils Stand is a Where They Stand project."
+  and ends "Contact: admin@wherecouncilsstand.com."; decision 48's notice had no contact line there. The item about
+  Cloudflare under "Visitors" is the kit's paragraph: it names wherecouncilsstand.com and calls Cloudflare "our
+  processor", and no longer says "(during an attack, say)" or that the security cookie is Cloudflare's "own". No
+  sentence of the site's own stood in that item, so nothing is kept beside it; "Requests aren't logged." is in the
+  item about Hostkey, which is unchanged, as are the items about Anthropic and email. "Outside the UK", "Your
+  rights" and "Complaints" read word for word as they did. In the draft for when measurement is on, "Outside the UK"
+  gains "If you accept measurement, what the Google tag sends goes to Google LLC in the United States, under the
+  same certification.", the measurement section says "Google LLC, in the United States, receives" where it said
+  "Google receives", and its paragraph on changing your mind ends "Withdrawing your consent does not affect
+  measurement made before you withdrew it." Both notices were already dated 6 December 2026 (decision 60).
+- **The list item (the implementer's choice).** The kit writes the paragraph about Cloudflare as a `<p>`, and here
+  it is one item of a list, so the item holds a paragraph. `styles.css` gives a paragraph alone in a list item no
+  space below it, and the item is spaced as the items beside it are.
+- **Finishing the draft.** The charity number is the kit's to fill in: once the kit has it, a sync puts it in
+  `web/privacy/measurement`. The date in the notice's "Last updated" line is still this site's. The site still
+  refuses to start with measurement on while the built notice says `NNNNNNN` or "(draft" (docs/DEPLOY.md,
+  "Measurement").
+
+Tests: `tests/test_privacy_blocks.py` (the folder is the kit's, untouched and not served; each notice holds each
+block once), `web/src/__tests__/privacy.test.ts` (the build's own include step over both notices),
+`tests/test_pages.py`, `tests/test_measure.py`, `tests/test_family.py`.

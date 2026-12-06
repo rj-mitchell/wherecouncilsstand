@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from notices import notice as built_notice
 from test_pipeline import BARNSLEY, settings  # noqa: F401 - the fixture
 
 from councils.api import checked, measure
@@ -148,9 +149,14 @@ def test_the_switch_can_be_set_on_the_server():
 
 
 def test_the_measurement_notice_is_a_draft_beside_todays_and_says_what_the_kit_does():
-    notice = (WEB / "privacy-measurement.html").read_text(encoding="utf-8")
-    today = (WEB / "privacy.html").read_text(encoding="utf-8")
+    # The notices as the build makes them: since kit 2.9.0 (decision 61) who the controller is, with the charity
+    # number, and the measurement section are the family kit's blocks (web/privacy), which the pages include.
+    notice = built_notice("privacy-measurement.html")
+    today = built_notice("privacy.html")
     assert measure.unfinished(notice) and not measure.unfinished(today)
+    # the page's own file is a draft by its date alone; the charity number is the kit's to fill in
+    own = (WEB / "privacy-measurement.html").read_text(encoding="utf-8")
+    assert "NNNNNNN" not in own and own.count("(draft") == 1 and measure.unfinished(own)
     assert notice.count("NNNNNNN") == 1 and notice.count("(draft") == 1
     # the glossary's words once the charity is registered (family/GLOSSARY.md, "Who runs it, once registered")
     assert ("Where They Stand, a charitable incorporated organisation registered in England and Wales (charity number "
@@ -166,9 +172,13 @@ def test_the_measurement_notice_is_a_draft_beside_todays_and_says_what_the_kit_d
         assert words in notice, words
     assert "download" not in notice.lower()      # this site has no downloads, and measure.js isn't told of any
     assert "download" not in measure.MEASURES
-    # everything today's notice says about visitors and the people named is still said
-    for item in re.findall(r"<li>(.*?)</li>", today, re.S):
-        assert item in notice or item.split(". If you agreed")[0] in notice, item[:60]
+    # everything today's notice says about visitors and the people named is still said (without the comment that
+    # heads each of the kit's files: the two versions of the paragraph about Cloudflare are named differently there)
+    said = lambda page: re.sub(r"<!--.*?-->\n?", "", page, flags=re.S)  # noqa: E731
+    items = re.findall(r"<li>(.*?)</li>", said(today), re.S)
+    assert len(items) == 9
+    for item in items:
+        assert item in said(notice) or item.split(". If you agreed")[0] in said(notice), item[:60]
 
 
 def test_the_server_written_briefing_carries_the_kits_marks():

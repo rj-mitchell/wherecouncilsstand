@@ -48,8 +48,8 @@ reason. A change to how questions are read or evidence is chosen should be score
   glossary (`family/GLOSSARY.md` in the charity's repository) and is kept the same across the sister sites.
 - Product decisions are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md). A change that goes against one needs
   the decision updated first.
-- Don't edit the family kit in `web/public/family`; update it with the kit's sync script (README, "The Where They
-  Stand family").
+- Don't edit the family kit in `web/public/family`, or its blocks for the privacy notices in `web/privacy`; update
+  both with the kit's sync script (README, "The Where They Stand family").
 
 ## Commits and pull requests
 
