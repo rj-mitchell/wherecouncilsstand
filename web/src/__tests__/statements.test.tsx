@@ -64,7 +64,10 @@ describe("ReportForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("offers the family glossary's five choices, by its legend, and stores them under the service's own names", () => {
+  // Six choices since the privacy plan of December 2026 (docs/DECISIONS.md, 56): the glossary's row "The Corrections
+  // page" gained "A complaint about how we handle your information", after the removal request and before
+  // "Something else". It was five.
+  it("offers the family glossary's six choices, by its legend, and stores them under the service's own names", () => {
     render(<ReportForm search="" />);
     const options = [...(screen.getByLabelText("What is wrong?") as HTMLSelectElement).options];
     expect(options.map((o) => [o.value, o.textContent])).toEqual([
@@ -72,8 +75,27 @@ describe("ReportForm", () => {
       ["unfair", "An unfair description"],
       ["statement", "A statement in your own words"],
       ["takedown", "Remove a private person’s details"],
+      ["data-protection", "A complaint about how we handle your information"],
       ["other", "Something else"],
     ]);
+  });
+
+  it("gives the complaint its hint, and sends it as the kind data-protection", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(init.body as string));
+      return { ok: true, status: 200, json: async () => ({ ok: true, id: 7 }) };
+    }));
+    render(<ReportForm search="?kind=data-protection" />);
+    const select = screen.getByLabelText("What is wrong?") as HTMLSelectElement;
+    expect(select.value).toBe("data-protection");
+    expect(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "Tell us what happened. We acknowledge every complaint within 30 days, keep you told of progress and tell you the outcome.",
+    );
+    fireEvent.change(screen.getByLabelText("What happened?"), { target: { value: "You kept my address after I asked." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    expect((await screen.findByRole("status")).textContent).toContain("Thank you. We have your report.");
+    expect(sent).toEqual([{ kind: "data-protection", page: "", message: "You kept my address after I asked.", contact: "" }]);
   });
 
   it("preselects the route named in ?kind=, as links such as ?kind=remove expect (and ?kind=takedown, its older spelling)", () => {

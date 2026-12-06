@@ -40,6 +40,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from collections.abc import Mapping
 from datetime import date
 
 from wts_core import observe, replies, usage
@@ -166,6 +167,35 @@ OLD_TABLES = OldTables(
         "DELETE FROM kv WHERE key LIKE 'visitor_salt:%' AND key != 'visitor_salt:' || :today",
         "DELETE FROM answer_cache WHERE substr(at, 1, 10) < date(:today, '-7 days')",
     ))
+
+# What the record of erasures (erased.py; decision 56) is told of the old tables, beside the package's own, so that
+# a restore from a backup does not bring back what the nightly statements above took out of them: the contact of a
+# report the owner has closed since. (What goes by its age alone, a statement's confirming address or the contact
+# of a report nobody decided, needs no record: the night's tidy takes it out again.) It is (what it is called, in
+# the words the owner is told; how to find the ones the database holds as erased; how to erase one again). A row
+# is matched by its number and its time of arrival together, as everywhere in the record, and is remembered from
+# the day its report was closed, as the package's own row is. Nothing is found once the old tables are dropped.
+OLD_CONTACT = "report contact address(es) deleted from the site's old tables"
+
+
+def _old_contacts_erased(con: sqlite3.Connection, since: str) -> list[dict[str, object]]:
+    if not columns(con, "reports") or not columns(con, "wts_reports"):
+        return []
+    rows = con.execute(
+        "SELECT r.id, r.at, w.closed_at FROM reports r JOIN wts_reports w ON w.id = r.id AND w.at = r.at "
+        "WHERE (r.contact IS NULL OR r.contact = '') AND w.contact IS NULL AND "
+        "substr(coalesce(w.closed_at, ''), 1, 10) >= ?", (since,))
+    return [{"what": OLD_CONTACT, "id": r["id"], "at": r["at"], "closed_at": r["closed_at"]} for r in rows]
+
+
+def _erase_old_contact(con: sqlite3.Connection, entry: Mapping[str, object]) -> bool:
+    if not columns(con, "reports"):
+        return False
+    return con.execute("UPDATE reports SET contact = NULL WHERE id = ? AND at = ? AND contact IS NOT NULL AND "
+                       "contact != ''", (entry["id"], entry["at"])).rowcount > 0
+
+
+ERASED_TOO = ((OLD_CONTACT, _old_contacts_erased, _erase_old_contact),)
 
 # The one-off copy of the old rows into the package's tables (wts-core docs/adr/0005), in one transaction.
 #

@@ -175,11 +175,13 @@ def test_an_address_is_read_as_the_item_it_names():
 
 def test_the_report_form_takes_the_policys_routes_and_keeps_its_old_ones(site):
     c, _, state, _ = site
-    for kind in ("error", "unfair", "takedown", "other"):
+    # and, since the privacy plan of December 2026 (docs/DECISIONS.md, 56), a complaint about how the site handles
+    # the sender's information, stored as it is sent
+    for kind in ("error", "unfair", "takedown", "data-protection", "other"):
         assert c.post("/api/report", json={"kind": kind, "message": "Something to say"}).status_code == 200
     assert c.post("/api/report", json={"kind": "dispute", "message": "Something to say"}).status_code == 422
     # the newest first, but a request to take a person's name down before everything else
-    assert [r["kind"] for r in state.reports()] == ["takedown", "other", "unfair", "error"]
+    assert [r["kind"] for r in state.reports()] == ["takedown", "other", "data-protection", "unfair", "error"]
 
 
 # The owner's commands
