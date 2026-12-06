@@ -99,8 +99,8 @@ waiting). The containers see the lock through a read-only mount of the server's 
 If the lock file isn't there, as after a restart of the server before any update has run, the command does nothing
 and says so; make the file with `touch /var/lock/wheretheystand-update.lock` and run it again.
 
-If the update, the backup, the weekly report or the topic briefings' run fails, the server emails
-wheretheystanduk@gmail.com with the result and the last log lines, at most once every six hours (Where MPs Stand's
+If the update, the backup, the weekly report or the topic briefings' run fails, the server emails the charity's
+operations mailbox with the result and the last log lines, at most once every six hours (Where MPs Stand's
 [`docs/HOSTING.md`](https://github.com/rj-mitchell/wherempsstand/blob/main/docs/HOSTING.md), "Email from the
 server"). A backup timer that stops running sends no failure of its own, so `councils-backup-check.timer` runs
 `councils backup-check` every day at 11:47 UTC. It fails, and so sends the same email, if the last backup or off-site
@@ -631,12 +631,15 @@ It prints a line for each thing it does, in this order:
    for more than a day;
 5. statements' confirming addresses three months after a statement was withdrawn, declined or removed, and
    reports and statements nobody decided in three months;
-6. anything a restore from a backup brought back is erased again, and the day's erasures are noted in the record
+6. what was written in a report closed more than six years ago, with the owner's private note and the page or
+   briefing it was about; its day, its kind and any public note stay, since the corrections log is made of them
+   (decision 57);
+7. anything a restore from a backup brought back is erased again, and the day's erasures are noted in the record
    of erasures ("Putting a backup back", below): its line is "Nothing erased had come back: no restore to make
    good.", or what it erased again, and how many erasures were newly noted in `erased.jsonl`;
-7. until 1 February 2027, the same deletions in the tables the site kept before wts-core; on that day it drops those
+8. until 1 February 2027, the same deletions in the tables the site kept before wts-core; on that day it drops those
    tables ("The move onto wts-core, and going back", below);
-8. last, it writes the database out afresh, so that nothing deleted is left in the file's unused space, where
+9. last, it writes the database out afresh, so that nothing deleted is left in the file's unused space, where
    SQLite would otherwise keep it and every backup would copy it.
 
 If the site was using the file at that moment, the last line says the database was not written out afresh, and it

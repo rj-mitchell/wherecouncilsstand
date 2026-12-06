@@ -542,6 +542,13 @@ def _note_erased() -> None:
 app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lambda: CLOCK, before=_note_erased))
 
 
+def _tidy_old_reports() -> list[str]:
+    """The nightly step: what was written in a report closed more than six years ago is deleted (decision 57)."""
+    from councils import old_reports
+
+    return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
+
+
 def _tidy_erased() -> list[str]:
     """The nightly step: erase again whatever a restore brought back, then note the day's erasures."""
     from councils import restored
@@ -655,8 +662,9 @@ app.add_typer(_with_coverage(stats_commands(
     # address deleted tonight is gone from the old row tonight), and last writes the file out afresh, so that
     # nothing deleted is left in its unused space (wts-core 0.3.0; the site had steps of its own for both)
     # and after them the record of erasures (erased.py, restored.py; decision 56): what a restore brought back is
-    # erased again, and the day's erasures are noted
-    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_erased()],
+    # erased again, and the day's erasures are noted. Before it, the words of reports closed more than six years
+    # ago go (old_reports.py; decision 57).
+    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],
     # how long a cached answer is kept: the tidy deletes the older ones on a night when no new answer is stored
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     # the briefings whose questions `councils propose-questions` never proposes

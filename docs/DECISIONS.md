@@ -1188,3 +1188,22 @@ The charity's privacy plan (Part C, items 4 to 9; 5 December 2026), as Where MPs
 
 Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py`, `tests/test_statements.py`,
 `tests/test_cli.py`, `web/src/__tests__/statements.test.tsx`.
+
+## 57. The operations mailbox's address, and how long a closed report is kept (the owner, 6 December 2026)
+
+After the privacy plan's report, the owner asked for two things.
+
+- **The address.** The charity's operations Gmail address is no longer in this repository, which is public:
+  docs/OPERATIONS.md, the one place that gave it, says "the charity's operations mailbox". The address is in the
+  server's mail settings and in the charity's own operations notes. No setting, script or record of a letter here
+  held it (the letters give `admin@wheretheystand.uk`). A test fails if any tracked file holds a Gmail address. The
+  privacy notices still say that email goes to "the charity's email account at Google (Gmail)", which names the
+  service and not the address. The address is still in this repository's history.
+- **Closed reports.** A report's contact address has always gone when the report is closed, but what the reader
+  wrote stayed with no limit. `councils tidy` now blanks, six years after a report is closed, what was written, the
+  owner's private note and the page or briefing it was about (`src/councils/old_reports.py`, the same module on each
+  site on the server, run before the record of erasures' step); the day, the kind and any public note stay, since
+  the corrections log is made of them. A report still open is never touched. Both privacy notices say so ("What
+  you wrote is deleted six years after the report is closed."), dated 6 December 2026.
+
+Tests: `tests/test_old_reports.py`, `tests/test_security.py`, `tests/test_import.py`, `tests/test_pages.py`.
