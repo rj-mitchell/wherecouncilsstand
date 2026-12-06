@@ -46,9 +46,10 @@ the place for it.
 ## What the site keeps
 
 Briefings with their questions, never linked to the person who asked; reports sent through the form, with an email
-address only if the sender gave one, deleted when the report is closed; statements under the right of reply, with a
-confirming address deleted three months after the statement ends; and a scrambled code made from a visitor's
-address, which lasts a day. It has no accounts and no sign-in. The privacy notice says the rest.
+address only if the sender gave one, deleted when the report is closed, and what was written six years after;
+statements under the right of reply, with a confirming address deleted three months after the statement ends; and a
+scrambled code made from a visitor's address, which lasts a day. It has no accounts and no sign-in. The privacy
+notice says the rest.
 
 ## For maintainers
 

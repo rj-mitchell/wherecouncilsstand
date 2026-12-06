@@ -156,6 +156,21 @@ def test_the_tests_hold_no_email_address_that_could_be_a_real_persons():
     assert check.ADDRESS.findall("uses: actions/checkout@v4 and pkg@2.0.1") == []
 
 
+def test_no_tracked_file_holds_a_gmail_address():
+    """The charity's operations mailbox is at Google. Its address is in the server's mail settings and the
+    charity's own operations notes, never in this repository, which is public (the owner, 6 December 2026;
+    docs/DECISIONS.md, 57). The privacy notice names the service, "the charity's email account at Google (Gmail)",
+    which is not an address."""
+    import subprocess
+
+    tracked = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-I", "-i", "-E", r"[a-z0-9._-]+@gmail\.com"],
+                             capture_output=True, text=True).stdout.split()
+    assert tracked == []
+    assert "the server emails the charity's operations mailbox" in " ".join(
+        (REPO / "docs" / "OPERATIONS.md").read_text().split())
+    assert "charity’s email account at Google (Gmail)" in (REPO / "web" / "privacy.html").read_text()
+
+
 def test_the_tests_name_nobody_from_real_minutes_but_councillors():
     """scripts/check_names.py, which CI's "secrets" job runs: every name-shaped piece of the fixtures, the recorded
     answers and the tests is on the reviewed list (scripts/fixture-names.txt), as a councillor, as invented or as

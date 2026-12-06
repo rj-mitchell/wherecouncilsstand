@@ -59,6 +59,8 @@ def tidy_lines(codes: int, secrets: int, cached: int, right_of_reply: str, noted
             f"Deleted {counted(cached, 'cached answer')} older than the 168 hours the site keeps one.",
             "Deleted 0 copies of the database made before an import, older than 60 days.",
             f"right of reply: {right_of_reply}",
+            # (and, since the owner's decision of 6 December 2026, 57: no report here was closed six years ago)
+            "Reports: 0 closed more than 6 years ago had what was written in them deleted.",
             f"Nothing erased had come back: no restore to make good. {noted} new erasure(s) noted in erased.jsonl."]
 
 
@@ -678,9 +680,10 @@ def test_the_old_tables_keep_nothing_the_site_has_promised_to_delete_and_then_go
     # the command's own line says which tables went (0.2.1: the site's own second pass dropped them first, and
     # this line was never printed), after the right of reply's line and the record of erasures' (decision 56), and
     # before the last
-    assert run("tidy")["stdout"].splitlines()[-4:] == [
+    assert run("tidy")["stdout"].splitlines()[-5:] == [
         "right of reply: 0 confirming addresses deleted, 0 statements lapsed undecided, 0 old reports' contact "
         "addresses deleted",
+        "Reports: 0 closed more than 6 years ago had what was written in them deleted.",      # decision 57
         "Nothing erased had come back: no restore to make good. 0 new erasure(s) noted in erased.jsonl.",
         "Dropped the site's old tables, kept since it moved to the shared package: kv, usage, questions, "
         "answer_cache, briefings, reports, statements.", AFRESH]
