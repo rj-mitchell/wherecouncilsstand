@@ -1532,6 +1532,10 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
   agendas link them as `http://`, and its site answers only https (on the server, an `http://` request had no
   answer in 134 seconds; the same document over https came in a second). A document on the council's own site is now
   asked for as the site is reached (`modgov.Client._on_site`); a document on another site is asked for as linked.
+  The next reload left 34 meetings `refused`: one document (Cabinet, 5 June 2024) came back as an empty 200, which
+  the Modern.gov reader took for a refusal, so it asked for no document after it. As in the other readers, only a
+  refusing status (401, 403, 429, 503) or a bot check's page is a refusal now; an answer with no PDF or Word
+  document in it is one document that couldn't be had, logged, and the meeting's cause stays unknown.
 - **Birmingham's named votes after March 2022.** Fixed in `parse/votes.py` (7 December 2026). Birmingham's CMIS site
   forbids all crawling in its robots.txt, which under decision 21 is no barrier, so its City Council minutes for 2024
   were read once each (nine documents, 44 requests, the crawler named, a second apart). An earlier note here said
