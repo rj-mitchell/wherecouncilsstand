@@ -45,7 +45,7 @@ def seg(text, status, sources=(), misquotes=()):
 
 
 def the_answer(barnsley: int, guildford: int) -> dict:
-    """The checks' answer, as the verifier wrote it under the current rules (version 2), which keep its marks when
+    """The checks' answer, as the verifier wrote it under the current rules (version 3), which keep its marks when
     it is shown again."""
     missing = f" The minutes record the cabinet as saying {MISSING}"
     return {"segments": [
@@ -61,7 +61,7 @@ def the_answer(barnsley: int, guildford: int) -> dict:
         seg(" ", "connective"),
         seg("Guildford ended weekly collections in 2019.", "invalid"),
     ], "markdown": "", "no_records": False, "citations_total": 4, "citations_invalid": 1, "grounded_ratio": 0.5,
-        "unsupported_segments": 2, "loaded_words": 0, "quotes_total": 3, "quotes_unverified": 1, "rules": 2}
+        "unsupported_segments": 2, "loaded_words": 0, "quotes_total": 3, "quotes_unverified": 1, "rules": 3}
 
 
 def quotes_with_no_source(answer):

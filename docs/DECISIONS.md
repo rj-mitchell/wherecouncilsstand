@@ -1631,3 +1631,14 @@ Also: a council page's partial-coverage note (decision 63) says the share of mee
 Checked by printing Barnsley's page on the fixture site to PDF (Birmingham's isn't in the fixture record).
 
 Tests: `tests/test_family.py`, `tests/test_sisters.py`, `tests/test_minutes_gaps_shown.py`.
+
+## 67. wts-core 0.4.1: checking rules version 3 (the overnight audit plan of 7 December 2026, Batch 2, item 1)
+
+The site takes wts-core 0.4.1 (the wheel's address in `pyproject.toml`, `uv.lock`, and the shared workflows and
+actions at `@v0.4.1` in CI), as `docs/UPGRADING.md` in wts-core says. Its one change a site sees: the checks on
+briefings are version 3, in which the full stop after a person's initial ("Councillor P. Maginnis") ends no
+sentence, so this site's topic pages no longer flag "Councillor P." as a sentence with no source. Reports are
+stamped `"rules": 3`; the tests that expect the stamp say 3. Saved briefings stamped 2 are judged again when shown,
+as before. The free replay over the kept briefings (`councils eval replay`) was run in the tests, on briefings a
+stand-in model wrote; the real archive's fixtures are on the server only (`docs/EVALUATION.md`), so the owner runs
+it there.
