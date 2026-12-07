@@ -90,10 +90,16 @@ def dates_in(title: str) -> set[date]:
 
 def choose(meeting_date: date, later_meetings: list[dict]) -> dict | None:
     """This meeting's minutes document, from the earlier-minutes documents on the committee's following meetings
-    (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON)."""
+    (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON: each document's ``title`` and
+    ``url``, and, from Modern.gov since 7 December 2026, the ``item`` it is attached to)."""
     for n, later in enumerate(later_meetings[:3]):
         docs = json.loads(later["earlier_minutes"]) if later.get("earlier_minutes") else []
         dated = [d for d in docs if meeting_date in dates_in(d["title"])]
+        if dated:
+            return dated[0]
+        # a document whose own title gives no date, attached to an agenda item whose title gives this meeting's
+        # ("Council held on 5th December 2023": Caerphilly, sources/meeting.py); the first, where there are several
+        dated = [d for d in docs if not dates_in(d["title"]) and meeting_date in dates_in(d.get("item") or "")]
         if dated:
             return dated[0]
         undated = [d for d in docs if not dates_in(d["title"])]

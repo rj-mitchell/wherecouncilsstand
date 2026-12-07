@@ -6,10 +6,11 @@ import { drawWhenLoaded } from "./draw";
 import { getCouncil, type CouncilPage } from "./api";
 import { SISTERS, SisterLinks, Spine } from "./components/Sister";
 import { Statements } from "./components/Statements";
-import { byYear, VoteLinks, voteHref } from "./components/VoteLinks";
+import { byYear, VoteLinks, voteAnchor, voteHref } from "./components/VoteLinks";
 import { Tally } from "./components/VoteMarks";
 import {
   KIND_LABEL,
+  MINUTES_GAP,
   NO_MINUTES_BUT_DECISIONS,
   longDate,
   markNav,
@@ -74,11 +75,13 @@ function PartOf({ c }: { c: CouncilPage }) {
  * has them, api/plaintext.py), so that search engines and readers can reach every vote without a button. */
 function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
   const budget = c.votes.filter((v) => v.budget);
+  // each vote's id once on the page: in the latest votes, or else in the list by year (api/plaintext.py, vote_anchor)
+  const anchored = new Set(c.votes.slice(LATEST).map((v) => v.vote_id));
   return (
     <>
       {budget.length > 0 && (
         <section>
-          <h2>Budget and council tax votes, year by year</h2>
+          <h2 id="budget-votes">Budget and council tax votes, year by year</h2>
           <p className="small">Named votes on agenda items about the budget, council tax or a precept.</p>
           {byYear(budget).map(([year, votes]) => (
             <div key={year}>
@@ -88,7 +91,7 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
           ))}
         </section>
       )}
-      <h2>Named votes ({number(c.votes.length)})</h2>
+      <h2 id="named-votes">Named votes ({number(c.votes.length)})</h2>
       {c.votes.length === 0 ? (
         <p className="small">No named votes were found in {whose}.</p>
       ) : (
@@ -96,7 +99,7 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
           {c.votes.length > LATEST && <p className="small">The latest {LATEST}, then every named vote by year.</p>}
           <ol className="vote-list">
             {c.votes.slice(0, LATEST).map((v) => (
-              <li key={v.vote_id} className={`vote-item ${v.kind}`}>
+              <li key={v.vote_id} id={voteAnchor(v.vote_id)} className={`vote-item wts-keep ${v.kind}`}>
                 <span className="vote-item__n">{v.number}</span>
                 <div>
                   <h3>
@@ -107,19 +110,19 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
                     {v.question ? `, a named vote${voteOn(v.question)}` : ""}
                     {v.outcome ? `, ${v.outcome}` : ""}
                   </p>
-                  <Tally counts={v.counts} question={v.question} />
+                  <Tally counts={v.counts} question={v.question} partial={v.partial} />
                   {v.partial && <p className="small">Only one side could be read from the minutes.</p>}
                 </div>
               </li>
             ))}
           </ol>
-          <h2>Every named vote, by year</h2>
+          <h2 id="votes-by-year">Every named vote, by year</h2>
           {byYear(c.votes).map(([year, votes], i) => (
             <details key={year} className="vote-year" open={i === 0}>
               <summary>
                 {year}: {number(votes.length)} named {votes.length === 1 ? "vote" : "votes"}
               </summary>
-              <VoteLinks votes={votes} />
+              <VoteLinks votes={votes} anchored={anchored} />
             </details>
           ))}
         </>
@@ -131,7 +134,7 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
 function ByYear({ c, kinds }: { c: CouncilPage; kinds: (keyof CouncilPage["by_year"][number])[] }) {
   return (
     <section>
-      <h2>Meetings by year</h2>
+      <h2 id="meetings-by-year">Meetings by year</h2>
       <div className="table-wrap narrow">
         <table>
           <thead>
@@ -164,10 +167,26 @@ function ByYear({ c, kinds }: { c: CouncilPage; kinds: (keyof CouncilPage["by_ye
   );
 }
 
+/** On the page of a council or authority whose coverage is partial: the share of its meetings read and why the rest
+ * weren't, as the councils page gives them (the server writes the same: api/plaintext.py, partial_note). */
+function PartialNote({ c }: { c: CouncilPage }) {
+  if (c.coverage !== "partial") return null;
+  // the share is said only where some meetings weren't read (api/plaintext.py, partial_text)
+  const share = Math.round((c.with_minutes || 0) * 100);
+  return (
+    <p className="wts-note">
+      {share < 100
+        ? `Partial coverage: minutes were read for ${share}% of ${number(c.meetings || 0)} ${c.meetings === 1 ? "meeting" : "meetings"}. `
+        : "Partial coverage. "}
+      {c.reasons.join(" ")}
+    </p>
+  );
+}
+
 function Recent({ c }: { c: CouncilPage }) {
   return (
     <section>
-      <h2>Latest meetings</h2>
+      <h2 id="meetings">Latest meetings</h2>
       <ul className="timeline">
         {c.recent.map((m) => (
           <li key={m.url}>
@@ -175,7 +194,10 @@ function Recent({ c }: { c: CouncilPage }) {
             <span>
               <a href={m.url} data-wts-conversion="source_opened">{m.committee}</a>
               {m.items_with_minutes ? "" : (
-                <span className="muted"> ({m.decisions ? NO_MINUTES_BUT_DECISIONS : "minutes not published yet"})</span>
+                <span className="muted">
+                  {" "}
+                  ({m.decisions ? NO_MINUTES_BUT_DECISIONS : MINUTES_GAP[m.gap || "unknown"] || MINUTES_GAP.unknown})
+                </span>
               )}
             </span>
           </li>
@@ -256,12 +278,12 @@ function Authority({ c }: { c: CouncilPage }) {
   const noun = c.noun || "strategic authority";
   const mayorSection = c.planned ? null : c.joint ? (
     <>
-      <h2>Control</h2>
+      <h2 id="control">Control</h2>
       <p className="small">No single party controls it: its members are its councils’ leaders.</p>
     </>
   ) : (
     <>
-      <h2>{mayors.length ? "Mayors" : "Mayor"}</h2>
+      <h2 id="control">{mayors.length ? "Mayors" : "Mayor"}</h2>
       {mayors.length ? (
         <>
           <ul className="timeline">
@@ -330,6 +352,7 @@ function Authority({ c }: { c: CouncilPage }) {
                 {monthYear(c.from)} to {monthYear(c.to)}, read from {c.joint ? "its" : "the authority’s"}{" "}
                 {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
+              <PartialNote c={c} />
               <p>
                 <a className="wts-button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
                   Ask about {short}
@@ -361,7 +384,7 @@ function Authority({ c }: { c: CouncilPage }) {
 
           {c.members && c.members.members.length > 0 && (
             <>
-              <h2>Members</h2>
+              <h2 id="members">Members</h2>
               <p className="small">
                 Listed at the {c.members.committee} meeting of {longDate(c.members.date)}, with each member’s role and
                 their party on the date: from their home council’s record where the site has it, otherwise the
@@ -481,6 +504,7 @@ function Council({ c }: { c: CouncilPage }) {
                 Full council and cabinet meetings from {monthYear(c.from)} to {monthYear(c.to)}, read from the
                 council’s {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
+              <PartialNote c={c} />
               <p>
                 <a className="wts-button" href={`/?q=${encodeURIComponent(`What has ${short} council decided about `)}`}>
                   Ask about {short}
@@ -508,7 +532,7 @@ function Council({ c }: { c: CouncilPage }) {
             {[
               c.seats && (
                 <section key="seats">
-                  <h2>Members by party</h2>
+                  <h2 id="members">Members by party</h2>
                   <p className="small">
                     The {number(c.seats.total)} councillors listed at the full council meeting of {longDate(c.seats.date)}, with
                     their party as the council recorded it
@@ -536,7 +560,7 @@ function Council({ c }: { c: CouncilPage }) {
               ),
               c.control_timeline.length > 0 && (
                 <section key="control">
-                  <h2>Party in overall control</h2>
+                  <h2 id="control">Party in overall control</h2>
                   <ul className="timeline">
                     {c.control_timeline.map((t) => (
                       <li key={t.from}>

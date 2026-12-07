@@ -294,6 +294,37 @@ def left_off_the_log(path: Path | None = None) -> tuple[LeftOff, ...]:
     return _read_left_off(path or CORRECTIONS_FILE)
 
 
+@dataclass(frozen=True)
+class Published:
+    """A correction the site made in its own code, not by closing a report: its day (as 2026-12-07) and the note."""
+
+    date: str
+    note: str
+
+
+def published_corrections(path: Path | None = None) -> tuple[Published, ...]:
+    """The ``[[published]]`` entries of config/corrections.toml (or ``path``), each a ``date`` and a ``note``. One
+    without both, or with a key it doesn't know, is refused (ValueError)."""
+    return _read_published(path or CORRECTIONS_FILE)
+
+
+@lru_cache(maxsize=8)
+def _read_published(path: Path) -> tuple[Published, ...]:
+    if not path.exists():
+        return ()
+    out = []
+    for k, entry in enumerate(tomllib.loads(path.read_text(encoding="utf-8")).get("published", []), 1):
+        where = f"{path.name}, published entry {k}"
+        unknown = set(entry) - {"date", "note"}
+        if unknown:
+            raise ValueError(f"{where}: unknown keys {sorted(unknown)}")
+        on = entry.get("date")
+        if not isinstance(on, date) or not str(entry.get("note", "")).strip():
+            raise ValueError(f"{where}: give its day (date = 2026-12-07) and its note")
+        out.append(Published(date=on.isoformat(), note=str(entry["note"]).strip()))
+    return tuple(out)
+
+
 @lru_cache(maxsize=8)
 def _read_left_off(path: Path) -> tuple[LeftOff, ...]:
     if not path.exists():
@@ -335,10 +366,14 @@ def corrections(replies: Replies, briefings: SavedBriefings, *, left_off: Iterab
     leave = tuple(left_off_the_log() if left_off is None else left_off)
     withdrawn = [{"date": b.withdrawn_at, "note": (b.withdrawn_reason or "").strip() or None}
                  for b in briefings.withdrawn() if not any(entry.matches(b) for entry in leave)]
-    return [{"date": entry["date"],
-             "heading": LOG_WITHDRAWN if entry["kind"] == "withdrawn" else LOG_CORRECTION,
-             "note": curly(entry["note"] or "")}
-            for entry in replies.corrections(withdrawn=withdrawn)]      # the whole log: no limit is given
+    log = [{"date": entry["date"],
+            "heading": LOG_WITHDRAWN if entry["kind"] == "withdrawn" else LOG_CORRECTION,
+            "note": curly(entry["note"] or "")}
+           for entry in replies.corrections(withdrawn=withdrawn)]      # the whole log: no limit is given
+    # the corrections the site made in its own code (config/corrections.toml, [[published]]), among the rest by date
+    log += [{"date": c.date, "heading": LOG_CORRECTION, "note": c.note} for c in published_corrections()]
+    log.sort(key=lambda entry: entry["date"], reverse=True)
+    return log
 
 
 def curly(text: str) -> str:

@@ -1,5 +1,7 @@
 """Named votes and declarations of interest read from minutes text shaped like real councils' minutes."""
 
+import re
+
 from councils.parse import declarations, votes
 from councils.parse.votes import Member
 
@@ -750,3 +752,48 @@ def test_a_side_not_read_is_not_taken_to_have_had_no_votes():
                 {"for": 1, "against": 0, "abstain": 0}) == set()
     # abstentions not mentioned at all are none, as for a vote with names on two sides
     assert read(lead + "Against: None. The motion was carried.", _FOR_ONLY)
+
+
+# Birmingham's CMIS minutes (2022 onwards): first name and surname, no commas, set out in columns apart by runs of
+# spaces; a heading with an ordinal and the count in brackets and no colon; the page's "OFFICIAL" marking broken over
+# a page break; two columns run together where the gap was lost; two abstentions under a heading that counts them.
+BIRMINGHAM = [Member(str(n), f"Councillor {name}", "Councillor") for n, name in enumerate([
+    "Robert Alden", "Rick Payne", "Timothy Huxtable", "Adrian Delaney", "Bruce Lines", "Debbie Clancy",
+    "Narinder Kaur Kooner", "Raqeeb Aziz", "Sir Albert Bore", "Julien Pritchard", "Rob Grant", "Paul Tilsley"], 1)]
+
+
+def test_birmingham_columns_without_commas():
+    text = ("Here upon a poll being demanded the voting was as follows:- \n\n"
+            "                       For the First Amendment (6) \n\n"
+            "Robert Alden          Rick Payne                    Timothy Huxtable  \n"
+            "Adrian Delaney      Bruce Lines                    \n\nOFF8\nICIAL \n\n \n \n"
+            "Debbie Clancy \n\n"
+            "                         Against the First Amendment (4) \n\n"
+            "Narinder Kaur Kooner Raqeeb Aziz                    Sir Albert Bore  \n"
+            "                                             Paul Tilsley  \nOFFICIAL \n\n"
+            "                                                                      Abstentions (2) \n\n"
+            "Julien Pritchard \nRob Grant  \n\n"
+            "The amendment was lost. \n")
+    # as read from the PDF, and as stored: gaps closed up to single spaces, no blank lines (documents.split_into_items)
+    stored = re.sub(r"\n{2,}", "\n", re.sub(r"[ \t]+", " ", text))
+    for minutes in (text, stored):
+        found = votes.parse(minutes, BIRMINGHAM)
+        assert by_side(found) == {"for": ["1", "2", "3", "4", "5", "6"], "against": ["7", "8", "9", "12"],
+                                  "abstain": ["10", "11"]}
+        assert {v.question for v in found} == {"amendment"}
+        assert {v.outcome for v in found} == {"lost"}
+        assert all("OFF" not in v.name and "ICIAL" not in v.name for v in found)
+
+
+def test_columns_need_every_cell_to_be_a_member():
+    # a line whose cells aren't all members' whole names is left as it is, and so is a cell that could be split
+    # into two names more than one way or not at all
+    text = "Robert Alden          the Lord Mayor  \nRick Payne\nTimothy Huxtable\n"
+    assert votes.member_lines(text, BIRMINGHAM).startswith("Robert Alden          the Lord Mayor")
+    lines = "Robert Alden Rick Payne Bruce Lines\nAdrian Delaney Debbie Clancy\n"
+    assert votes.member_lines(lines, BIRMINGHAM).startswith(
+        "Robert Alden, Rick Payne, Bruce Lines, Adrian Delaney, Debbie Clancy,")
+    # a line that splits into members' names in two different ways is not read as names
+    two_ways = [Member("1", "Councillor Ann Lee", "Councillor"), Member("2", "Councillor Park Jo Carr", "Councillor"),
+                Member("3", "Councillor Ann Lee Park", "Councillor"), Member("4", "Councillor Jo Carr", "Councillor")]
+    assert votes.member_lines("Ann Lee Park Jo Carr\nJo Carr\nAnn Lee\n", two_ways).startswith("Ann Lee Park Jo Carr\n")

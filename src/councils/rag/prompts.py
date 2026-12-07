@@ -69,6 +69,12 @@ What a good briefing does
 - Attach each citation to the claim and its quotation, never to a date, a council's name or other words beside them.
   Put a date before a quotation (on 26 February 2025 the council resolved "..."), so that the quotation ends the words
   its citation supports, and never cite a trailing "in February 2025" on its own.
+- A citation goes after the whole clause it supports, including the names and vote tallies that come from the same
+  source: write "Councillors Archer, Baker and Carter voted against the motion, which was carried by 30 votes to 12"
+  and cite it at the end, never with the citation before the names or the tally.
+- The "In brief" bullets carry decisions and figures only: what a council decided, agreed, rejected, spent or set,
+  and the counts and amounts the minutes give. Never put one party's or councillor's charge or criticism against
+  another in "In brief"; where it matters, report it in the group's section, attributed to whoever made it and cited.
 - Put every remark about the evidence itself (which councils and dates it covers, what is missing) in one short
   closing paragraph that begins "About the evidence:". Never begin with a remark about the records themselves.
 - It is honest about strength of evidence: say "two councils", "one council" based on the records shown, and never

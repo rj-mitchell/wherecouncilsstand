@@ -200,6 +200,51 @@ def test_no_records_keeps_the_last_good_briefing(settings):  # noqa: F811
     assert topics.current(site.db, "adult-social-care") is None
 
 
+class Naming(FakeClient):
+    """As FakeClient, but its sentence with no citation names a councillor and gives a vote tally."""
+
+    def _stream(self, **kw):
+        stream = super()._stream(**kw)
+        stream.blocks[-1] = {"text": " Councillor Archer moved it, and it was carried by 30 votes to 12."}
+        return stream
+
+
+def test_a_new_version_whose_text_with_no_source_names_someone_is_not_published(settings):  # noqa: F811
+    """The owner, 7 December 2026 (the charity's plan, answer 1; decision 64): a topic page goes live unread, so a
+    new version that names a person or gives a tally in text with no source is held back, and the old one stays."""
+    _, fake, site, cfg = site_with(settings)
+    refreshed(cfg, site, fake, only=[SLUG])
+    good = topics.current(site.db, SLUG)
+    run = refreshed(cfg, site, Naming(), only=[SLUG], force=True)
+    outcome, = run.outcomes
+    assert outcome.failed and run.needs_attention and not run.written      # so the timer's alert email is sent
+    assert outcome.outcome == ("not published: text with no source names a person: “Councillor Archer moved it, "
+                               "and it was carried by 30 votes to 12.”, so the previous briefing stays")
+    assert topics.current(site.db, SLUG) == good and len(topics.versions(site.db, SLUG)) == 1
+    assert topics.last_checks(site.db)[SLUG]["outcome"] == outcome.outcome
+    # a topic with no briefing yet stays without one
+    first = refreshed(cfg, site, Naming(), only=["adult-social-care"])
+    assert first.outcomes[0].outcome.endswith(", so the topic has no briefing yet")
+    assert topics.current(site.db, "adult-social-care") is None
+
+
+@pytest.mark.parametrize("text, held", [
+    ("Councillor P. Maginnis opposed it.", "names a person"),
+    ("Cllr Jones asked for a report.", "names a person"),
+    ("The motion was carried by 30 votes to 12.", "gives a vote tally"),
+    ("For 30, against 12.", "gives a vote tally"),
+    ("Archer said the plan was right.", "names a councillor"),
+    ("Most councils agreed to raise council tax by 4.99% in 2024.", None),
+    ("In 2024, 12 councils did so.", None),
+])
+def test_what_holds_a_topic_back(text, held):
+    sources = [{"named": ["Ann Archer (Labour)"]}]
+    found = topics.held_back({"segments": [{"text": text, "status": "unsupported"}]}, sources)
+    assert (found is None) if held is None else (held in found)
+    # cited text, or text that is only connective, never holds it back
+    assert topics.held_back({"segments": [{"text": text, "status": "cited", "sources": [1]}]}, sources) is None
+
+
 def test_a_refresh_stops_at_the_sites_spending_cap(settings):  # noqa: F811
     # the next briefing, at its estimate, would take the day's spending over the cap: nothing is written
     _, fake, site, cfg = site_with(settings, daily_spend_cap_usd=0.2, briefing_estimate_usd=0.25)
@@ -472,3 +517,16 @@ def test_the_weekly_timer_runs_the_refresh_on_sunday_evening_without_the_update_
                       ("councils-weekly-report", "06:23")):
         assert at in (deploy / f"{other}.timer").read_text()
     assert "councils-topics" in re.search(r'JOBS="([^"]+)"', (deploy / "update.sh").read_text())[1].split()
+
+
+def test_a_topic_page_quotes_at_most_600_characters_of_a_passage():
+    """Fair dealing (the owner, 7 Dec 2026, answer 19; decision 65): the rest is in the council's own minutes."""
+    from councils.api.topic_pages import EXTRACT_MAX, extract, quoted
+
+    short = "The council agreed the budget."
+    assert extract(short) == short and extract(None) == ""
+    long = "The committee considered the report on waste collection. " * 20
+    cut = extract(long)
+    assert len(cut) <= EXTRACT_MAX and cut.endswith("…")
+    assert long.startswith(cut[:-1]) and long[len(cut) - 1] in " ."      # cut at the end of a word
+    assert quoted([{"n": 1, "text": long}]) == [{"n": 1, "text": cut}]

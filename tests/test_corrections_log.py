@@ -29,7 +29,8 @@ TEST_NOTE = "Written as a test during a pre-launch check; not a reader's questio
 
 @pytest.fixture
 def site(settings, tmp_path):  # noqa: F811
-    """The site with the real corrections page, its test client and its working parts."""
+    """The site with the real corrections page, its test client and its working parts. The corrections the site made
+    in its own code (``[[published]]``) are left out (tests/conftest.py): they are tested on their own below."""
     pages = shared.web_pages(tmp_path / "dist")
     (pages / "corrections.html").write_text((ROOT / "web" / "corrections.html").read_text())
     cfg = replace(settings, raw={**settings.raw, "paths": {**settings.raw["paths"], "web_dist": str(pages)}})
@@ -118,3 +119,28 @@ def test_an_entry_that_could_match_more_than_it_means_is_refused(tmp_path, entry
 
 def test_without_the_file_nothing_is_left_off(tmp_path):
     assert left_off_the_log(tmp_path / "none.toml") == ()
+
+
+# Corrections the site made in its own code (config/corrections.toml, [[published]]; docs/DECISIONS.md, 63)
+
+def test_the_corrections_of_7_december_2026_are_on_the_log_among_the_rest(settings, tmp_path, published):  # noqa: F811
+    listed = published.published_corrections()
+    assert [e.date for e in listed] == ["2026-12-07", "2026-12-07"]
+    assert "couldn’t read" in listed[0].note and "minutes not published yet" in listed[1].note
+    pages = shared.web_pages(tmp_path / "dist")
+    (pages / "corrections.html").write_text((ROOT / "web" / "corrections.html").read_text())
+    cfg = replace(settings, raw={**settings.raw, "paths": {**settings.raw["paths"], "web_dist": str(pages)}})
+    c, _, _, cfg = site_with(cfg)
+    withdrawn(cfg, "sameDay0001", "It named the wrong council.", on="2026-11-18T16:00:00+00:00")
+    log = c.get("/api/corrections").json()["corrections"]
+    assert [(e["date"], e["heading"]) for e in log] == [
+        ("2026-12-07", "Correction"), ("2026-12-07", "Correction"), ("2026-11-18", "Briefing withdrawn")]
+    assert "couldn’t read" in c.get("/corrections").text
+
+
+@pytest.mark.parametrize("entry", ['date = 2026-12-07', 'note = "No day."', 'date = 2026-12-07\nnote = "x"\nby = "me"'])
+def test_a_published_correction_needs_its_day_and_note_and_nothing_else(tmp_path, entry, published):
+    path = tmp_path / "corrections.toml"
+    path.write_text(f"[[published]]\n{entry}\n")
+    with pytest.raises(ValueError):
+        published.published_corrections(path)

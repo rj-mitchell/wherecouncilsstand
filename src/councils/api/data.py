@@ -23,7 +23,7 @@ from typing import Any, TypeVar
 import duckdb
 import pyarrow.parquet as pq
 
-from councils import authority, scrub, sisters, store, suppress
+from councils import authority, gaps, scrub, sisters, store, suppress
 from councils.api import titles
 from councils.config import Settings
 from councils.parse.votes import all_sides_read
@@ -97,8 +97,8 @@ def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, toda
         decided = (f"For another {round(row['with_decisions'] * 100)}%, which have no minutes, the {body}’s "
                    "published decisions are read: they say what was decided, but seldom how each member voted.")
     if share < MIN_WITH_MINUTES:
-        gaps.append(f"Minutes text for only {round(share * 100)}% of meetings (often published only as documents "
-                    "the site wouldn’t serve, or not yet).")
+        gaps.append(f"Minutes text for only {round(share * 100)}% of meetings."
+                    + (f" {why_no_minutes(row['gaps'])}" if row.get("gaps") else ""))
         if decided:
             gaps.append(decided)
     last = date.fromisoformat(row["to"]) if row.get("to") else None
@@ -123,6 +123,39 @@ def coverage(row: dict[str, Any], attendance: int = 0, with_party: int = 0, toda
     since = "since " + first.strftime("%B %Y") if first else ""
     return "full", [f"Meetings {since}, minutes text for {round(share * 100)}% of them, attendance and parties "
                      "recorded."] + ([decided] if decided else []) + listed
+# Why a meeting has no minutes text, as ``councils gaps`` finds it (gaps.py, ``CAUSES``), in the words a council's page
+# uses: in its coverage note, the share of its meetings with each cause; beside a meeting in its latest meetings,
+# that meeting's own (``MINUTES_GAP``; the app's format.ts has the same). They describe the site's reading, never the
+# council: "no minutes found" is what the site found, not that none were published.
+GAP_COUNTED = {
+    "no_document": "no minutes document found",
+    "refused": "minutes the council’s site wouldn’t serve to the site",
+    "scanned": "minutes that are images of pages the site couldn’t read",
+    "unknown": "minutes the site couldn’t read, for a reason not recorded",
+    "cancelled": "cancelled or postponed",
+    "not_yet": "from the last 120 days, whose minutes may not be published yet",
+}
+MINUTES_GAP = {
+    "not_yet": "minutes not published yet",
+    "cancelled": "cancelled or postponed",
+    "refused": "we couldn’t read its minutes",
+    "scanned": "we couldn’t read its minutes",
+    "unknown": "we couldn’t read its minutes",
+    "no_document": "no minutes found",
+}
+
+
+def why_no_minutes(counts: dict[str, int]) -> str:
+    """Why a council's meetings without minutes text have none, from the causes ``councils gaps`` counts, most first:
+    "Of the 268 without: 228 no minutes document found, 34 cancelled or postponed, 5 from the last 120 days, whose
+    minutes may not be published yet, 1 minutes the site couldn’t read, for a reason not recorded."."""
+    shown = sorted(((n, c) for c, n in counts.items() if n and c in GAP_COUNTED), key=lambda x: (-x[0], x[1]))
+    if not shown:
+        return ""
+    return (f"Of the {sum(n for n, _ in shown):,} without: "
+            + "; ".join(f"{n:,} {GAP_COUNTED[c]}" for n, c in shown) + ".")
+
+
 SIDE_ORDER = ("for", "against", "abstain")
 
 
@@ -372,6 +405,20 @@ class Data:
             "sum((kind = 'policy')::int), min(date), max(date), avg((items_with_minutes > 0)::int), "
             "sum((kind = 'board')::int), sum((kind = 'scrutiny')::int), sum((kind = 'mayor')::int), "
             f"{decisions} FROM meetings GROUP BY gss").fetchall()} if "meetings" in names else {}
+        # why meetings have no minutes text, counted by cause as ``councils gaps`` counts them (gaps.py): a cancelled
+        # meeting, one newer than the refetch window, and otherwise the cause the load recorded; files written before
+        # causes were recorded count as "unknown"
+        no_minutes: dict[str, dict[str, int]] = defaultdict(dict)
+        if "meetings" in names:
+            columns = {r[0] for r in con.execute("DESCRIBE meetings").fetchall()}
+            recorded = "coalesce(minutes_gap, '')" if "minutes_gap" in columns else "''"
+            window = int(self.settings.modgov.get("refetch_days", 120))
+            for gss, why, n in con.execute(
+                    "SELECT gss, CASE WHEN regexp_matches(coalesce(status, ''), 'cancel|postpon', 'i') THEN 'cancelled' "
+                    f"WHEN date > current_date - INTERVAL {window} DAY THEN 'not_yet' "
+                    f"WHEN {recorded} IN ('refused', 'scanned', 'no_document') THEN {recorded} ELSE 'unknown' END, "
+                    "count(*) FROM meetings WHERE coalesce(items_with_minutes, 0) = 0 GROUP BY ALL").fetchall():
+                no_minutes[gss][why] = n
         votes = {r[0]: r[1] for r in con.execute(
             "SELECT gss, count(DISTINCT vote_id) FROM votes GROUP BY gss").fetchall()} if "votes" in names else {}
         # members with no id are an authority's appointed members who aren't councillors: no party to record
@@ -403,6 +450,8 @@ class Data:
                     row |= {"board_meetings": m[7], "scrutiny_meetings": m[8], "mayor_meetings": m[9]}
                 if m[10]:
                     row["with_decisions"] = round(float(m[10]), 3)       # given only where there are any
+                if no_minutes.get(c.gss):
+                    row["gaps"] = no_minutes[c.gss]                      # given only where there are any
             records, with_party, from_lists = attendance.get(c.gss, (0, 0, 0))
             if from_lists:
                 row["party_from_lists"] = round(from_lists / records, 3)
@@ -592,6 +641,21 @@ class Data:
         with_minutes = Counter(m["year"] for m in meetings if m["items_with_minutes"])
         years = sorted({y for y, _ in by_year})
         recent = sorted(meetings, key=lambda m: m["date"], reverse=True)[:12]
+        # why each of them that has no minutes has none, as ``councils gaps`` says it (gaps.cause): its committee's
+        # later meetings are where a load looks for its minutes document
+        later: dict[Any, list[dict[str, Any]]] = defaultdict(list)
+        for m in sorted(meetings, key=lambda m: m["date"]):
+            later[m["committee_id"]].append(m)
+        known, today = councils().get(gss), date.today()
+        window = int(self.settings.modgov.get("refetch_days", 120))
+
+        def gap(m: dict[str, Any]) -> dict[str, str]:
+            if m["items_with_minutes"] or m.get("items_with_decisions"):
+                return {}
+            ms = later[m["committee_id"]]
+            return {"gap": gaps.cause(m, ms[ms.index(m) + 1:], known.system if known else "",
+                                      self.settings.raw_dir / "modgov" / gss, today, window)}
+
         return {
             "control_timeline": timeline,
             "seats": seats,
@@ -604,6 +668,7 @@ class Data:
             "recent": [{"date": _iso(m["date"]), "committee": m["committee_title"], "kind": m["kind"],
                         "url": m["url"], "items_with_minutes": m["items_with_minutes"]}
                        | ({"decisions": True} if m.get("items_with_decisions") and not m["items_with_minutes"] else {})
+                       | gap(m)
                        for m in recent],
         }
 

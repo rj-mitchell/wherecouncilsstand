@@ -43,8 +43,11 @@ def test_the_kit_asks_for_nothing_from_another_site():
     for tag in re.findall(r"<link [^>]*>", head):
         assert re.search(r'href="/family/', tag), tag
     css = (FAMILY / "family.css").read_text(encoding="utf-8") + (FAMILY / "fonts.css").read_text(encoding="utf-8")
-    assert "http" not in re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    # and nothing that runs: the one script, publisher.html's since kit 2.5.0, is data for search engines
+    # no address of another site to fetch (the print rules' a[href^="http"], since kit 2.11.0, only selects links)
+    assert not re.search(r"url\(\s*[\"']?https?:|@import\s+[\"']?(?:url\()?\s*[\"']?https?:",
+                         re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    # and nothing that runs: the one script, publisher.html's since kit 2.5.0, is data for search engines; the kit's
+    # print.js (kit 2.11.0) is a file of its own, loaded from this site (web/partials/head.html)
     scripts = re.findall(r"<script[^>]*>", "".join(p.read_text(encoding="utf-8") for p in FAMILY.glob("*.html")))
     assert scripts == ['<script type="application/ld+json">'], scripts
 
@@ -165,3 +168,11 @@ def test_the_header_is_the_familys_with_the_four_links_the_owner_approved():
     for page in sorted((FAMILY.parents[1]).glob("*.html")):
         assert '<body class="wts-base wts-headings wts-cloth--councils">' in page.read_text(encoding="utf-8"), page.name
     assert not re.search(r"^\.(masthead-inner|masthead-brand|home-link|wordmark|phase-banner|phase-tag)\b", css, re.M)
+
+
+def test_every_page_loads_the_kits_print_script():
+    """Kit 2.11.0 ("Printing"): a site that loads scripts loads print.js too, which opens every closed <details>
+    for printing where the browser can't. From this site, so the content security policy needs nothing more."""
+    head = (FAMILY.parents[1] / "partials" / "head.html").read_text(encoding="utf-8")
+    assert '<script src="/family/print.js" defer></script>' in head
+    assert (FAMILY / "print.js").exists()
