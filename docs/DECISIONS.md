@@ -1519,10 +1519,16 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
   `documents.choose`. Now `MINUTES_ITEM` also reads "To approve (and sign) the following minutes", the items after
   such a heading are minutes items while their titles say when a meeting was held (`FOLLOWING_MINUTES`, `HELD_ON` in
   `sources/meeting.py`), each document found there records the item's title (`earlier_minutes[].item`), and
-  `choose` takes a document with no date of its own whose item's title gives the meeting's date. This is the shape
-  the plan expected and the reader's tests use: Caerphilly's site couldn't be reached from where the change was made
-  (the connection was refused), so it is checked on the server with `scripts/minutes_probe.py agendas W06000018` and
-  by `councils gaps W06000018` after `councils load W06000018`, which reads the cached agendas again.
+  `choose` takes a document with no date of its own whose item's title gives the meeting's date. That was the shape
+  the plan expected, and it was not Caerphilly's: after the first load on the server `councils gaps W06000018` still
+  showed 226 `no_document`. Its cached agendas, sent by the owner the same day, show the real shape: the heading item
+  has no title at all (its words, where any, are in the item's text), and each minutes item is titled by the meeting
+  alone, "Cabinet held on 22nd July 2026.", with a document of the same title. So an item with no title is read by its
+  text, and an item whose whole title is a meeting "held on" a date, the date following at once and ending the title
+  (`MEETING_HELD`), is a minutes item with or without a heading before it. A report's title never has that shape
+  ("Votes - Council 29th September 2026." is not taken). Tested on XML in the shape of its own agendas in
+  `tests/test_minutes_gaps_shown.py`; checked by `councils gaps W06000018` after `councils load W06000018`, which
+  reads the cached agendas again.
 - **Birmingham's named votes after March 2022.** Fixed in `parse/votes.py` (7 December 2026). Birmingham's CMIS site
   forbids all crawling in its robots.txt, which under decision 21 is no barrier, so its City Council minutes for 2024
   were read once each (nine documents, 44 requests, the crawler named, a second apart). An earlier note here said
