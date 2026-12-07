@@ -1577,3 +1577,35 @@ marked (the owner, 21 November 2026, answer 9).
   charity's `family/BRIEFINGS.md`.
 
 Tests: `tests/test_topics.py`, `web/src/__tests__/briefing.test.tsx`, `tests/test_parity.py` (the version).
+
+## 65. Links into a council's page, table captions, one #website node, and the small print (the overnight audit plan of 7 December 2026, Batch 4)
+
+The charity's plan of 7 December 2026, Batch 4, the Councils bullet. Fair dealing and the 600-character extracts are
+the owner's own answer (the owner, 7 Dec 2026, answer 19); the rest is the plan's, and the details are the
+implementer's.
+
+- **Ids on a council's page.** Its sections have ids, for links to them: `#control` (Party in overall control, or
+  Mayor, Mayors or Control on an authority's page), `#members` (Members by party, or Members), `#named-votes`,
+  `#meetings` (Latest meetings), `#budget-votes` and `#votes-by-year`, the same in the server's HTML
+  (`api/plaintext.py`) and the app (`council.tsx`); the app's "Meetings by year", which the server doesn't write,
+  is `#meetings-by-year`. Each named vote has its own, `vote-` and its id with anything but letters, digits and
+  hyphens made a hyphen (`#vote-E08000038-1-10-0`, `vote_anchor`, `voteAnchor`), given once on the page: in the
+  latest 25, or else in the list of every vote by year. `tests/seo.py` sets the ids aside for the parity tests (9).
+- **Captions on /councils' four tables**, read by screen readers and not shown (`wts-vh`), saying what each table
+  holds; the "Not covered yet" table's headers have `scope="col"` like the others'.
+- **One `#website` node on the home page.** The family kit's `publisher.html`, in every page's head, gives the
+  site's WebSite node with the charity as publisher; the home page no longer adds a second of its own.
+- **/data** names `gaps` (meetings without minutes text, by reason: decision 63) and `party_from_lists` (the share
+  of attendance whose party came from Open Council Data's lists) among `/api/councils`' fields.
+- **The methodology states decision 56's rule for "A close vote"**: of the newest eight in the latest named votes
+  that have every side's count, a title, a result that agrees and a plain for and against, the one with the
+  smallest margin, headed "A close vote" when the winners had no more than five in eight of the votes for and
+  against; otherwise the newest, headed "The latest named vote".
+- **Fair dealing (the owner, 7 Dec 2026, answer 19).** The small print says the minutes are quoted as fair dealing
+  for criticism, review, quotation and news reporting (section 30 of the Copyright, Designs and Patents Act 1988).
+  A topic's page quotes at most 600 characters of each passage, cut at the end of a word with "…", in the page and
+  in the data its script reads (`topic_pages.extract`, `EXTRACT_MAX`); the source links to the council's minutes,
+  which have the rest. Readers' own briefings and a week's briefing at its own address are unchanged.
+
+Tests: `tests/test_pages.py` (`test_the_audits_small_fixes_of_7_december`, and the home page's structured data),
+`tests/test_topics.py` (the extracts).

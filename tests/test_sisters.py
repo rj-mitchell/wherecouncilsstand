@@ -103,7 +103,7 @@ def test_a_councils_page_lists_the_mps_whose_seats_overlap_it(site, settings):  
     assert "<li>Penistone and Stocksbridge: no MP listed on Where MPs Stand</li>" in section
     assert section.count("<a ") == 2
     # the seats come before the named votes, and the description and structured data say nothing of them
-    assert app.index("MPs whose seats overlap") < app.index("<h2>Named votes")
+    assert app.index("MPs whose seats overlap") < app.index('<h2 id="named-votes">Named votes')
     assert "Ann North" not in html[:html.index("<body")]
 
 

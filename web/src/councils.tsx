@@ -36,6 +36,7 @@ function Authorities({ rows }: { rows: CouncilRow[] }) {
       </p>
       <div className="table-wrap">
         <table className="stack-table" role="table">
+          <caption className="wts-vh">Strategic authorities: each with its mayor, meetings, named votes and coverage</caption>
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Strategic authority</th>
@@ -85,6 +86,7 @@ function JointCommittees({ rows }: { rows: CouncilRow[] }) {
       </p>
       <div className="table-wrap">
         <table className="stack-table" role="table">
+          <caption className="wts-vh">Corporate joint committees: each with its meetings, named votes and coverage</caption>
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Corporate joint committee</th>
@@ -247,6 +249,7 @@ function App({ all }: { all: CouncilRow[] }) {
           docs/DESIGN.md, "Tables"). The roles keep it a table for screen readers once the display changes. */}
       <div className="table-wrap">
         <table className="stack-table" role="table">
+          <caption className="wts-vh">Councils covered: each with the party in overall control, meetings, named votes, the year its record starts and coverage</caption>
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Council</th>
@@ -287,10 +290,11 @@ function App({ all }: { all: CouncilRow[] }) {
           <h2>Not covered yet ({number(missing.length)})</h2>
           <div className="table-wrap">
             <table>
+              <caption className="wts-vh">Councils not covered yet, each with why not</caption>
               <thead>
                 <tr>
-                  <th>Council</th>
-                  <th>Why not</th>
+                  <th scope="col">Council</th>
+                  <th scope="col">Why not</th>
                 </tr>
               </thead>
               <tbody>

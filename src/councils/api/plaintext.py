@@ -267,13 +267,13 @@ def _mayors(c: dict[str, Any]) -> str:
     if c.get("planned"):     # agreed, not yet created (decision 39): nothing to say of a mayor yet
         return ""
     if c.get("joint"):       # one of Wales's corporate joint committees (decision 38): never a mayor
-        return "<h2>Control</h2><p>No single party controls it: its members are its councils’ leaders.</p>"
+        return '<h2 id="control">Control</h2><p>No single party controls it: its members are its councils’ leaders.</p>'
     if not rows:
-        return "<h2>Mayor</h2><p>It has no mayor, so no single party controls it: its members are appointed by its " \
+        return '<h2 id="control">Mayor</h2><p>It has no mayor, so no single party controls it: its members are appointed by its ' \
                "councils.</p>"
     items = "".join(f"<li>{e(m['name'])} ({e(m['party_name'])}): from {e(long_date(m['from']))}"
                     f"{' to ' + e(long_date(m['to'])) if m.get('to') else ''}</li>" for m in rows)
-    return ("<h2>Mayors</h2><ul>" + items + "</ul><p>Each with the party they were elected for. A mayor’s party is "
+    return ('<h2 id="control">Mayors</h2><ul>' + items + "</ul><p>Each with the party they were elected for. A mayor’s party is "
             "shown in place of a party in control: a strategic authority isn’t run by a party.</p>")
 
 
@@ -308,7 +308,7 @@ def authority_text(c: dict[str, Any]) -> str:
     parts.append(_mayors(c))
     members = c.get("members")
     if members:
-        parts.append(f"<h2>Members</h2><p>Listed at the {e(members['committee'])} meeting of "
+        parts.append(f'<h2 id="members">Members</h2><p>Listed at the {e(members["committee"])} meeting of '
                      f"{e(long_date(members['date']))}, with each member’s role, and their party on the date from "
                      "their home council’s record where the site has it. Appointed members who aren’t councillors "
                      "aren’t named.</p><ul>")
@@ -372,13 +372,13 @@ def council_text(c: dict[str, Any]) -> str:
     parts.append(_landlords(c))
     seats = c.get("seats")
     if seats:
-        parts.append(f"<h2>Members by party</h2><p>The {seats['total']:,} councillors listed at the full council "
+        parts.append(f'<h2 id="members">Members by party</h2><p>The {seats["total"]:,} councillors listed at the full council '
                      f"meeting of {e(long_date(seats['date']))}, with their party as the council recorded it"
                      + (" or, where its record gives none, as Open Council Data lists it for the year"
                         if c.get("party_from_lists") else "") + ".</p><ul>"
                      + "".join(f"<li>{e(p['name'])}: {p['members']:,}</li>" for p in seats["parties"]) + "</ul>")
     if c.get("control_timeline"):
-        parts.append("<h2>Party in overall control</h2><ul>" + "".join(
+        parts.append('<h2 id="control">Party in overall control</h2><ul>' + "".join(
             f"<li>From {e(month_year(t['from']))}: {e(t['name'])}</li>" for t in c["control_timeline"]) + "</ul>")
     parts.append(mps_text(c))
     parts.append(_votes_and_meetings(c, "this council’s minutes"))
@@ -398,9 +398,16 @@ def by_year(votes: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]
     return list(years.items())
 
 
-def _vote_links(votes: list[dict[str, Any]]) -> str:
+def vote_anchor(vote_id: str) -> str:
+    """A named vote's id on its council's page, so a link can go to it there: "vote-E08000038-1-10-0". Given once on
+    the page: in the latest votes, or else in the list of every vote by year (the app gives the same, council.tsx)."""
+    return "vote-" + re.sub(r"[^A-Za-z0-9-]", "-", vote_id)
+
+
+def _vote_links(votes: list[dict[str, Any]], anchored: set[str] | frozenset[str] = frozenset()) -> str:
     return '<ul class="vote-links">' + "".join(
-        f"<li>{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
+        (f'<li id="{vote_anchor(v["vote_id"])}">' if v["vote_id"] in anchored else "<li>")
+        + f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
         f"{e(KIND_LABEL.get(v.get('kind', ''), v.get('committee') or ''))}, {e(long_date(v.get('date')))}; "
         f"{e(_short_tally(v))}.</li>" for v in votes) + "</ul>"
 
@@ -411,18 +418,18 @@ def budget_votes(votes: list[dict[str, Any]]) -> str:
     budget = [v for v in votes if v.get("budget")]
     if not budget:
         return ""
-    return ("<h2>Budget and council tax votes, year by year</h2><p>Named votes on agenda items about the budget, "
-            "council tax or a precept.</p>"
+    return ('<h2 id="budget-votes">Budget and council tax votes, year by year</h2><p>Named votes on agenda items about the '
+            "budget, council tax or a precept.</p>"
             + "".join(f"<h3>{e(year)}</h3>{_vote_links(vs)}" for year, vs in by_year(budget)))
 
 
-def all_votes(votes: list[dict[str, Any]]) -> str:
+def all_votes(votes: list[dict[str, Any]], anchored: set[str] | frozenset[str] = frozenset()) -> str:
     """Every named vote, a list for each year (closed but for the latest), so that each can be reached by a link."""
     if not votes:
         return ""
-    return ("<h2>Every named vote, by year</h2>" + "".join(
+    return ('<h2 id="votes-by-year">Every named vote, by year</h2>' + "".join(
         f'<details class="vote-year"{" open" if i == 0 else ""}><summary>{e(year)}: '
-        f"{_plural(len(vs), 'named vote')}</summary>{_vote_links(vs)}</details>"
+        f"{_plural(len(vs), 'named vote')}</summary>{_vote_links(vs, anchored)}</details>"
         for i, (year, vs) in enumerate(by_year(votes))))
 
 
@@ -430,7 +437,7 @@ def _votes_and_meetings(c: dict[str, Any], whose: str) -> str:
     parts = []
     votes = c.get("votes") or []
     parts.append(budget_votes(votes))
-    parts.append(f"<h2>Named votes ({len(votes):,})</h2>")
+    parts.append(f'<h2 id="named-votes">Named votes ({len(votes):,})</h2>')
     if not votes:
         parts.append(f"<p>No named votes were found in {whose}.</p>")
     else:
@@ -439,14 +446,15 @@ def _votes_and_meetings(c: dict[str, Any], whose: str) -> str:
         parts.append("<ol>")
         for v in votes[:LATEST]:
             what = KIND_LABEL.get(v.get("kind", ""), v.get("committee") or "")
-            parts.append(f"<li>{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
+            parts.append(f'<li id="{vote_anchor(v["vote_id"])}">'
+                         f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
                          f"{e(what)}, {e(long_date(v.get('date')))}, a named vote{e(vote_on(v.get('question')))}"
                          f"{', ' + e(v['outcome']) if v.get('outcome') else ''}. "
                          f"{e(counts_text(v))}.</li>")
         parts.append("</ol>")
-        parts.append(all_votes(votes))
+        parts.append(all_votes(votes, anchored={v["vote_id"] for v in votes[LATEST:]}))
     if c.get("recent"):
-        parts.append("<h2>Latest meetings</h2><ul>" + "".join(
+        parts.append('<h2 id="meetings">Latest meetings</h2><ul>' + "".join(
             f"<li>{e(long_date(m['date']))}: {_link(m.get('url'), m.get('committee') or 'Meeting')}"
             f"{_minutes_note(m)}</li>" for m in c["recent"])
             + "</ul>")

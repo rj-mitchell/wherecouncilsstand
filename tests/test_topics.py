@@ -517,3 +517,16 @@ def test_the_weekly_timer_runs_the_refresh_on_sunday_evening_without_the_update_
                       ("councils-weekly-report", "06:23")):
         assert at in (deploy / f"{other}.timer").read_text()
     assert "councils-topics" in re.search(r'JOBS="([^"]+)"', (deploy / "update.sh").read_text())[1].split()
+
+
+def test_a_topic_page_quotes_at_most_600_characters_of_a_passage():
+    """Fair dealing (the owner, 7 Dec 2026, answer 19; decision 65): the rest is in the council's own minutes."""
+    from councils.api.topic_pages import EXTRACT_MAX, extract, quoted
+
+    short = "The council agreed the budget."
+    assert extract(short) == short and extract(None) == ""
+    long = "The committee considered the report on waste collection. " * 20
+    cut = extract(long)
+    assert len(cut) <= EXTRACT_MAX and cut.endswith("…")
+    assert long.startswith(cut[:-1]) and long[len(cut) - 1] in " ."      # cut at the end of a word
+    assert quoted([{"n": 1, "text": long}]) == [{"n": 1, "text": cut}]

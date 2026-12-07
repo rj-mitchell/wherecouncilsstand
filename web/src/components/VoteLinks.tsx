@@ -29,11 +29,16 @@ export function voteHref(id: string): string {
   return `/votes/${encodeURIComponent(id).replace(/%3A/gi, ":")}`;
 }
 
-export function VoteLinks({ votes }: { votes: VoteLink[] }) {
+/** A named vote's id on its council's page: "vote-E08000038-1-10-0" (api/plaintext.py, vote_anchor). */
+export function voteAnchor(id: string): string {
+  return `vote-${id.replace(/[^A-Za-z0-9-]/g, "-")}`;
+}
+
+export function VoteLinks({ votes, anchored }: { votes: VoteLink[]; anchored?: Set<string> }) {
   return (
     <ul className="vote-links">
       {votes.map((v) => (
-        <li key={v.vote_id}>
+        <li key={v.vote_id} id={anchored?.has(v.vote_id) ? voteAnchor(v.vote_id) : undefined}>
           <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>: {KIND_LABEL[v.kind] || ""},{" "}
           {longDate(v.date)}; {shortTally(v)}.
         </li>
