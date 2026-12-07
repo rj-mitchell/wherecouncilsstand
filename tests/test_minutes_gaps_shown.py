@@ -99,8 +99,8 @@ CAERPHILLY = "W06000018"
 
 
 def caerphilly_meeting(items: list[tuple[str, list[str]]]) -> str:
-    """A Modern.gov meeting record in the shape Caerphilly's agendas are thought to have: a heading item, then one item
-    for each meeting whose minutes are approved, named by it and its date, with a document called "Minutes"."""
+    """A Modern.gov meeting record with the items given: (title, its documents' titles). The first test uses the shape
+    the plan expected Caerphilly's agendas to have; the next, the shape they really have."""
     agenda = "".join(
         f"<agendaitem><agendaitemid>{n}</agendaitemid><agendaitemtitle>{title}</agendaitemtitle><linkeddocuments>"
         + "".join(f"<linkeddoc><title>{d}</title><url>https://example.org/documents/{n}-{i}.pdf</url></linkeddoc>"
@@ -138,6 +138,64 @@ def test_caerphillys_minutes_are_found_by_the_date_in_their_items_title():
     assert documents.choose(date(2023, 10, 10), [m]) is None
     # a report after the minutes is never taken for minutes
     assert all("Budget" not in d["item"] for d in attached)
+
+
+def test_caerphillys_minutes_items_as_its_agendas_really_are():
+    """As Caerphilly's cached agendas show (its server, 7 December 2026): the heading items have no title, and each
+    minutes item is titled by the meeting and its date, with a document of the same title."""
+    import json
+
+    from lxml import etree
+
+    from councils.sources import documents
+    from councils.sources import meeting as meeting_rows
+
+    xml = caerphilly_meeting([
+        ("To receive apologies for absence.", []),
+        ("Declarations of Interest.", []),
+        ("", []),
+        ("", []),
+        ("Cabinet held on 22nd July 2026.", ["Cabinet held on 22nd July 2026."]),
+        ("", []),
+        ("Cabinet Forward Work Programme.", ["Cabinet Forward Work Programme."]),
+        ("Whole Authority Revenue Budget Monitoring Report (Quarter One).", ["Whole Authority Revenue Budget "
+                                                                            "Monitoring Report (Quarter One).",
+                                                                            "Appendix 1"]),
+        ("Votes - Council 29th September 2026.", ["Votes - Council 29th September 2026.", "Agenda Item 4."]),
+    ])
+    ctx = meeting_rows.Context(CAERPHILLY, "Caerphilly Council", "https://democracy.caerphilly.gov.uk", 1, "Cabinet",
+                               "executive")
+    m, _, _ = meeting_rows.rows(etree.fromstring(xml), ctx)
+    attached = json.loads(m["earlier_minutes"])
+    assert [d["title"] for d in attached] == ["Cabinet held on 22nd July 2026."]
+    assert documents.choose(date(2026, 7, 22), [m])["url"].endswith("/5-0.pdf")
+
+
+def test_the_heading_may_be_in_an_untitled_items_text():
+    import json
+
+    from lxml import etree
+
+    from councils.sources import meeting as meeting_rows
+
+    xml = caerphilly_meeting([("", []), ("Special Council meeting of 21st November 2023", ["Minutes"])]).replace(
+        "<agendaitemtitle></agendaitemtitle>",
+        "<agendaitemtitle></agendaitemtitle><agendatext>To approve and sign the following minutes:-</agendatext>", 1)
+    ctx = meeting_rows.Context(CAERPHILLY, "Caerphilly Council", "https://democracy.caerphilly.gov.uk", 1, "Council",
+                               "council")
+    m, _, _ = meeting_rows.rows(etree.fromstring(xml), ctx)
+    assert [d["item"] for d in json.loads(m["earlier_minutes"])] == ["Special Council meeting of 21st November 2023"]
+
+
+def test_a_report_is_not_taken_for_minutes_by_its_date():
+    from councils.sources.meeting import MEETING_HELD
+
+    assert MEETING_HELD.match("Council held on 30th June 2026.")
+    assert MEETING_HELD.match("Special Council held on 21st November 2023")
+    assert not MEETING_HELD.match("Votes - Council 29th September 2026.")
+    assert not MEETING_HELD.match("Annual Report of the Statutory Director of Social Services for 2025/26.")
+    assert not MEETING_HELD.match("Report on the consultation events held on 3rd and 4th May, and the responses to "
+                                  "them, 2026")
 
 
 def test_a_document_dated_in_its_own_title_still_wins():

@@ -34,6 +34,13 @@ MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirm
 # held.
 FOLLOWING_MINUTES = re.compile(r"\bfollowing minutes\b|\bminutes of the following\b", re.I)
 HELD_ON = re.compile(r"\bheld on\b|\bmeeting of\b.*\b\d{4}\b|\bcynhaliwyd\b", re.I)
+# What Caerphilly's agendas really hold (its server's cache, 7 December 2026): the heading item has no title, its words
+# are in the item's text, and each minutes item is titled by the meeting alone, "Cabinet held on 22nd July 2026.",
+# with a document of the same title. An item titled so, short and ending in its date, is a minutes item with or
+# without the heading: a report is never titled by a meeting and the day it was held.
+# The date follows "held on" at once and ends the title ("Council held on Tuesday, 5th December 2023.").
+MEETING_HELD = re.compile(r"^(?=.{0,90}$)[^.:;]*\b(?:held on|cynhaliwyd ar)\s+(?:\w+day,?\s+)?\d{1,2}"
+                          r"(?:st|nd|rd|th|ain|af|ed|fed|ydd)?\s+\w+,?\s+(?:19|20)\d\d\.?$", re.I)
 
 
 @dataclass(frozen=True)
@@ -86,12 +93,15 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         tables = vote_tables(minutes_html)
         docs = [(_t(doc, "title"), _t(doc, "url")) for doc in it.iterfind("linkeddocuments/linkeddoc")]
         title = _plain(it, "agendaitemtitle")
+        # an item with no title introduces what follows in its text ("To approve and sign the following minutes:-")
+        heading = title or to_text(_t(it, "agendatext"))
         held = bool(HELD_ON.search(title))
-        if MINUTES_ITEM.search(title) or (following and held):
+        if MINUTES_ITEM.search(title) or (following and held) or MEETING_HELD.match(title):
             # the item's own title too: a document called "Minutes" is found by the date in the item's title
             # ("Council held on 5th December 2023": documents.choose)
             earlier_minutes += [{"title": doc, "url": url, "item": title} for doc, url in docs if url]
-        following = bool(FOLLOWING_MINUTES.search(title)) or (following and held)
+        following = bool(FOLLOWING_MINUTES.search(heading)) or (not title and bool(MINUTES_ITEM.search(heading.strip()))) \
+            or (following and held)
         items.append({
             "item_id": f"{meeting_key}:{iid}",
             "meeting_id": meeting_key,
