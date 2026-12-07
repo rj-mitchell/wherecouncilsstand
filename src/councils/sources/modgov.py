@@ -240,6 +240,7 @@ class Client:
         path = document_path(self.cache, url)
         if path.exists():
             return path.read_bytes()
+        url = self._on_site(url)
         if robots.check(url, self.user_agent) != "allowed":
             return None                      # robots.txt forbids the site's documents (or couldn't be read)
         with self._lock:
@@ -257,6 +258,15 @@ class Client:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(r.content)
         return r.content
+
+    def _on_site(self, url: str) -> str:
+        """A document on the council's own site, asked for as the site is reached: an agenda can link a document as
+        http:// on a site that answers only https. Caerphilly's agendas do, and an http:// request to its site never
+        connects (7 December 2026: no answer in 134 seconds, so every document timed out)."""
+        site, doc = urlparse(self.base), urlparse(url)
+        if site.scheme == "https" and doc.scheme == "http" and doc.hostname == site.hostname:
+            return "https" + url[len("http"):]
+        return url
 
     def meeting(self, meeting_id: int, meeting_date: date | None = None, refresh: bool = False) -> etree._Element:
         """The whole meeting: agenda items with their minutes, attendance and documents. Recent meetings are fetched

@@ -1528,7 +1528,10 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
   (`MEETING_HELD`), is a minutes item with or without a heading before it. A report's title never has that shape
   ("Votes - Council 29th September 2026." is not taken). Tested on XML in the shape of its own agendas in
   `tests/test_minutes_gaps_shown.py`; checked by `councils gaps W06000018` after `councils load W06000018`, which
-  reads the cached agendas again.
+  reads the cached agendas again. With the documents found, the reload then timed out on every one: Caerphilly's
+  agendas link them as `http://`, and its site answers only https (on the server, an `http://` request had no
+  answer in 134 seconds; the same document over https came in a second). A document on the council's own site is now
+  asked for as the site is reached (`modgov.Client._on_site`); a document on another site is asked for as linked.
 - **Birmingham's named votes after March 2022.** Fixed in `parse/votes.py` (7 December 2026). Birmingham's CMIS site
   forbids all crawling in its robots.txt, which under decision 21 is no barrier, so its City Council minutes for 2024
   were read once each (nine documents, 44 requests, the crawler named, a second apart). An earlier note here said

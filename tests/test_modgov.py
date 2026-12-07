@@ -114,3 +114,24 @@ def test_documents_robots_txt_forbids_are_not_fetched(tmp_path, monkeypatch):
     with modgov.Client(s, "X", "https://example.org") as c:
         c.http.get = lambda *a, **k: (_ for _ in ()).throw(AssertionError("asked"))
         assert c.document("https://example.org/documents/s123/Minutes.pdf") is None
+
+
+def test_a_document_linked_as_http_is_asked_for_as_the_site_is_reached(tmp_path, monkeypatch):
+    """Caerphilly's agendas link documents as http://; its site answers only https (7 December 2026)."""
+    from dataclasses import replace
+
+    from councils.sources import modgov
+
+    s = replace(load_settings(), data_dir=tmp_path)
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+    asked = []
+
+    class R:
+        status_code, content = 200, b"%PDF-1.4"
+
+    with modgov.Client(s, "X", "https://democracy.example.org") as c:
+        c.http.get = lambda url, **k: asked.append(url) or R()
+        assert c.document("http://democracy.example.org/mgConvert2PDF.aspx?ID=57015") == b"%PDF-1.4"
+        c.document("http://elsewhere.example.org/documents/s9/Minutes.pdf")     # another site: as linked
+    assert asked == ["https://democracy.example.org/mgConvert2PDF.aspx?ID=57015",
+                     "http://elsewhere.example.org/documents/s9/Minutes.pdf"]
