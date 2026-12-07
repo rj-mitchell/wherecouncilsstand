@@ -235,8 +235,9 @@ class Client:
         return document_path(self.cache, url).exists()
 
     def document(self, url: str) -> bytes | None:
-        """A document (usually a PDF) linked from a meeting, cached by its Modern.gov id; None if the site refuses
-        to serve documents to automated requests (many do, behind a browser check)."""
+        """A document (a PDF, or a Word document) linked from a meeting, cached by its Modern.gov id; None if the
+        site refuses to serve documents to automated requests (many do, behind a browser check): a refusing status,
+        or a bot check's page. ``ModgovError`` if the request fails, or the site answers with no document at all."""
         path = document_path(self.cache, url)
         if path.exists():
             return path.read_bytes()
@@ -253,8 +254,13 @@ class Client:
                 raise ModgovError(f"{self.council} document: {e}") from e
             finally:
                 self._last = time.monotonic()
-        if r.status_code in (401, 403, 429, 503) or not r.content.startswith(b"%PDF"):
+        readable = r.content.startswith(b"%PDF") or r.content.startswith(b"PK\x03\x04")    # a PDF or a Word document
+        if r.status_code in (401, 403, 429, 503) or (not readable and _REFUSAL.search(r.text[:5000])):
             return None
+        if r.status_code != 200 or not readable:
+            # one document the site couldn't give, not a refusal: Caerphilly's mgConvert2PDF answers some with an
+            # empty 200 (7 December 2026), and taking that for a refusal left every later meeting unasked
+            raise ModgovError(f"{self.council}: no document at {url} (HTTP {r.status_code}, {len(r.content)} bytes)")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(r.content)
         return r.content

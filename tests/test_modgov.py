@@ -135,3 +135,31 @@ def test_a_document_linked_as_http_is_asked_for_as_the_site_is_reached(tmp_path,
         c.document("http://elsewhere.example.org/documents/s9/Minutes.pdf")     # another site: as linked
     assert asked == ["https://democracy.example.org/mgConvert2PDF.aspx?ID=57015",
                      "http://elsewhere.example.org/documents/s9/Minutes.pdf"]
+
+
+def test_an_empty_answer_is_one_missing_document_not_a_refusal(tmp_path, monkeypatch):
+    """Caerphilly's mgConvert2PDF answers some documents with an empty 200 (7 December 2026). Taken for a refusal, it
+    left every later meeting's minutes unasked for."""
+    from dataclasses import replace
+
+    import pytest
+
+    from councils.sources import modgov
+
+    s = replace(load_settings(), data_dir=tmp_path)
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+
+    class R:
+        def __init__(self, status, content):
+            self.status_code, self.content, self.text = status, content, content.decode("latin-1")
+
+    answers = {"1": R(200, b""), "2": R(404, b"<html>Not found</html>"), "3": R(200, b"PK\x03\x04word"),
+               "4": R(403, b""), "5": R(200, b"<html>Access denied</html>")}
+    with modgov.Client(s, "X", "https://example.org") as c:
+        c.http.get = lambda url, **k: answers[url[-1]]
+        for n in "12":
+            with pytest.raises(modgov.ModgovError):
+                c.document(f"https://example.org/mgConvert2PDF.aspx?ID={n}")
+        assert c.document("https://example.org/mgConvert2PDF.aspx?ID=3") == b"PK\x03\x04word"
+        assert c.document("https://example.org/mgConvert2PDF.aspx?ID=4") is None        # refused
+        assert c.document("https://example.org/mgConvert2PDF.aspx?ID=5") is None        # a bot check's page
