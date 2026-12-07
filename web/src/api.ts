@@ -233,7 +233,16 @@ export type CouncilPage = CouncilRow & {
   members?: { date: string; committee: string; members: AuthorityMember[] } | null;
   votes: VoteSummary[];
   /** decisions: the meeting has no minutes and its published decisions are read (decision 42); only when true */
-  recent: { date: string; committee: string; kind: string; url: string; items_with_minutes: number; decisions?: boolean }[];
+  recent: {
+    date: string;
+    committee: string;
+    kind: string;
+    url: string;
+    items_with_minutes: number;
+    decisions?: boolean;
+    /** why it has no minutes, where it has none and no decisions are read in their place (gaps.py's causes) */
+    gap?: string;
+  }[];
   /** the council's pages on Where Landlords Stand (data_static/landlords_links.csv), where it has any */
   landlords: {
     council: { name: string; url: string } | null;

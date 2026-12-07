@@ -190,6 +190,23 @@ it was refused, and so does every such meeting of a council on CMIS, CoINS or it
 lists those councils (`not_recorded`) with a note. The next update records the cause for every council. That one
 night every council's stored meetings change, so every council is indexed again, as `councils index` does.
 
+To see why, for one council, look at what the store and the cache hold (`scripts/minutes_probe.py`, which asks
+nothing of any site). `agendas` prints, for its newest meetings without minutes, the cached agenda of the committee's
+next meeting item by item: where a minutes document is looked for, and whether the reader takes each item for a
+minutes item. `votes` prints the passages of stored minutes since a date that announce a vote in an item where no
+named vote was read, as the parser saw them. The image doesn't hold the scripts, so their folder is given to the
+container:
+
+```bash
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/minutes_probe.py agendas W06000018 --limit 3
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro app \
+  python scripts/minutes_probe.py votes E08000025 --since 2022-04-01 > /tmp/birmingham-votes.jsonl
+```
+
+Minutes text is the council's own and may name members of the public: what it prints is for the maintainer, never a
+fixture as it stands (`scripts/check_names.py`).
+
 ### Surveying councils with no meetings system
 
 Thirty-four councils in `data_static/councils.csv` have the status `none` (29 November 2026): no meetings system the

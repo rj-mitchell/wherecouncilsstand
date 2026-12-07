@@ -20,7 +20,7 @@ function Vote({ v, id }: { v: VotePage; id: string }) {
         {v.outcome ? `, ${v.outcome}` : ""}.
       </p>
       <p>
-        <Tally counts={v.counts} question={v.question} />
+        <Tally counts={v.counts} question={v.question} partial={v.partial} />
       </p>
       <p className="small">
         {v.joint

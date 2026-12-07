@@ -553,8 +553,8 @@ function App() {
       <div ref={resultRef} tabIndex={-1} className="result">
         {s.phase === "idle" && meta && !saved && (
           <>
-            <h2>Questions to try</h2>
-            <ul className="examples">
+            <h2 className="wts-noprint">Questions to try</h2>
+            <ul className="examples wts-noprint">
               {meta.examples.map((q) => (
                 <li key={q}>
                   <button type="button" onClick={() => {
@@ -633,7 +633,7 @@ function App() {
                     {shareUrl && !wait.live && (
                       <>
                         <p className="small">
-                          Link to this briefing: <a href={shareUrl}>{shareUrl}</a>
+                          Link to this briefing: <a className="wts-print-bare" href={shareUrl}>{shareUrl}</a>
                         </p>
                         <p className="small">
                           <a href={`/corrections?page=${encodeURIComponent(shareUrl)}`}>Report a problem with this briefing</a>

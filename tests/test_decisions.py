@@ -122,7 +122,7 @@ def test_the_instructions_say_how_a_decision_record_is_reported():
     system = system_prompt(date(2026, 11, 30))
     assert f'A result whose title begins "{DECISION_TITLE} of" is the council\'s published record' in system
     assert "never call it minutes" in system
-    assert INSTRUCTIONS_VERSION == "6"
+    assert int(INSTRUCTIONS_VERSION) >= 6
 
 
 # The rating, and the report of missing minutes

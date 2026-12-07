@@ -29,8 +29,10 @@ STATIC_DIR = REPO_ROOT / "data_static"
 # in control's unless its speaker is of that party; and sources' titles mark a named person of another party and give a
 # council's directly elected mayor. "5" (21 November 2026, decision 34): each citation is attached to the claim and its
 # quotation, never to a date or other words beside them (the charity's review plan, B1). "6" (30 November 2026,
-# decision 42): a source that is a council's decision record, not its minutes, is titled and reported as that.
-INSTRUCTIONS_VERSION = "6"
+# decision 42): a source that is a council's decision record, not its minutes, is titled and reported as that. "7" (7
+# December 2026, decision 64): a citation goes after the whole clause it supports, names and tallies included; "In
+# brief" carries decisions and figures only, never one party's charge against another.
+INSTRUCTIONS_VERSION = "7"
 
 
 def _version() -> str:

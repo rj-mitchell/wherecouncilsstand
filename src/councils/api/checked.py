@@ -286,11 +286,6 @@ def briefing_text(segments: Sequence[Mapping[str, Any]], sources: Sequence[Mappi
     quotes = [[*qs, *other_misquotes(segments[i], qs)] for i, qs in enumerate(quotations(segments))]
     ctx = _Ctx(segments)
     lines = _lines(segments)
-    last_piece: dict[int, tuple[int, int]] = {}
-    for li, line in enumerate(lines):
-        for pi, p in enumerate(line):
-            if len(p) == 3:
-                last_piece[p[0]] = (li, pi)
     seen: set[int] = set()
 
     def inline(line: list[Any], li: int) -> str:
@@ -312,17 +307,19 @@ def briefing_text(segments: Sequence[Mapping[str, Any]], sources: Sequence[Mappi
             piece = text[start:end]
             a = start + (len(piece) - len(piece.lstrip()))
             b = max(a, end - (len(piece) - len(piece.rstrip())))
-            first = i not in seen
-            seen.add(i)
-            last = last_piece.get(i) == (li, pi)
             out.append(e(text[start:a]))
             if b > a:
+                # a segment that runs across two bullets or lines is drawn in pieces: every piece says it has no
+                # source to a screen reader, and the visible tag is once, on the first piece of the first such
+                # segment, where "Show the first" lands (its id)
+                first = i not in seen
+                seen.add(i)
                 own = f' id="nosource-{i}"' if first else ""
                 out.append(f'<span class="wts-nosource"{own} data-seg="{i}">{_piece(seg, i, a, b, quotes[i], ctx)}'
                            + ('<span class="wts-nosource__tag" aria-hidden="true">No source</span>'
-                              if last and i == ctx.first_no_source else "")
-                           + (f'<span class="wts-vh">{e(SAID_INVALID if seg.get("status") == "invalid" else SAID_NOSOURCE)}'
-                              "</span>" if last else "") + "</span>")
+                              if first and i == ctx.first_no_source else "")
+                           + f'<span class="wts-vh">{e(SAID_INVALID if seg.get("status") == "invalid" else SAID_NOSOURCE)}'
+                           "</span></span>")
             out.append(e(text[b:end]))
         return "".join(out)
 
