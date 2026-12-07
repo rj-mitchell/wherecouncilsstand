@@ -43,7 +43,7 @@ _NEW_SECTIONS = re.compile(
     r"|<h2>Other named votes (?:on this item|at this meeting)</h2><ul[^>]*>.*?</ul>"
     r"|<nav class=\"vote-steps\".*?</nav>"
     r"|<section class=\"seats\".*?</section>"
-    r"|<p class=\"wts-note\">Partial coverage: [^<]*</p>"
+    r"|<p class=\"wts-note\">Partial coverage[:.][^<]*</p>"
     r"|(?<=<div id=\"latest-votes\">)<section class=\"latest-votes\".*?</section>", re.S)
 
 

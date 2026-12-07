@@ -192,7 +192,7 @@ def test_the_home_page_lists_the_latest_named_votes_from_every_council(site, set
     assert section and html.index('<div id="app">') < section.start()         # outside the app, which leaves it
     text = section.group(0)
     assert '<h2 id="latest-votes-heading">Latest named votes</h2>' in text
-    items = re.findall(r"<li>(.*?)</li>", text)
+    items = re.findall(r'<li class="wts-keep">(.*?)</li>', text)        # kept on one page in print
     assert len(items) == 2                                                    # newest first, across councils
     assert items[0].startswith(f'<a href="/votes/{guildford[0]}">Waste and Recycling Strategy</a>')
     assert '<p class="meta">Guildford Borough Council, <time datetime="2025-03-05">5 March 2025</time></p>' in items[0]

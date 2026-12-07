@@ -99,7 +99,7 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
           {c.votes.length > LATEST && <p className="small">The latest {LATEST}, then every named vote by year.</p>}
           <ol className="vote-list">
             {c.votes.slice(0, LATEST).map((v) => (
-              <li key={v.vote_id} id={voteAnchor(v.vote_id)} className={`vote-item ${v.kind}`}>
+              <li key={v.vote_id} id={voteAnchor(v.vote_id)} className={`vote-item wts-keep ${v.kind}`}>
                 <span className="vote-item__n">{v.number}</span>
                 <div>
                   <h3>
@@ -171,10 +171,14 @@ function ByYear({ c, kinds }: { c: CouncilPage; kinds: (keyof CouncilPage["by_ye
  * weren't, as the councils page gives them (the server writes the same: api/plaintext.py, partial_note). */
 function PartialNote({ c }: { c: CouncilPage }) {
   if (c.coverage !== "partial") return null;
+  // the share is said only where some meetings weren't read (api/plaintext.py, partial_text)
+  const share = Math.round((c.with_minutes || 0) * 100);
   return (
     <p className="wts-note">
-      Partial coverage: minutes were read for {Math.round((c.with_minutes || 0) * 100)}% of {number(c.meetings || 0)}{" "}
-      {c.meetings === 1 ? "meeting" : "meetings"}. {c.reasons.join(" ")}
+      {share < 100
+        ? `Partial coverage: minutes were read for ${share}% of ${number(c.meetings || 0)} ${c.meetings === 1 ? "meeting" : "meetings"}. `
+        : "Partial coverage. "}
+      {c.reasons.join(" ")}
     </p>
   );
 }

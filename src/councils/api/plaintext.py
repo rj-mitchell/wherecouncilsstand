@@ -333,8 +333,12 @@ def partial_note(c: dict[str, Any]) -> str:
 
 
 def partial_text(c: dict[str, Any]) -> str:
-    return (f"Partial coverage: minutes were read for {round((c.get('with_minutes') or 0) * 100)}% of "
-            f"{_plural(c.get('meetings') or 0, 'meeting')}. " + " ".join(c.get("reasons") or []))
+    """The share of meetings read is said only where some weren't: a council partial for another reason (its record
+    starts late, say) has every meeting's minutes, and the reasons say why."""
+    share = round((c.get("with_minutes") or 0) * 100)
+    head = (f"Partial coverage: minutes were read for {share}% of {_plural(c.get('meetings') or 0, 'meeting')}. "
+            if share < 100 else "Partial coverage. ")
+    return head + " ".join(c.get("reasons") or [])
 
 
 def _facts(rows: list[tuple[str, str]]) -> str:
@@ -749,7 +753,8 @@ def latest_votes_text(votes: list[dict[str, Any]]) -> str:
     if not votes:
         return ""
     items = "".join(
-        f'<li><a href="{e(vote_path(v["vote_id"]))}">{e(v.get("heading") or v.get("item") or "Named vote")}</a>'
+        f'<li class="wts-keep"><a href="{e(vote_path(v["vote_id"]))}">'
+        f'{e(v.get("heading") or v.get("item") or "Named vote")}</a>'
         f'<p class="meta">{e(v["council"])}, <time datetime="{e(v.get("date") or "")}">{e(long_date(v.get("date")))}'
         f'</time></p><p class="latest-result">{e(latest_result(v))}</p></li>' for v in votes)
     # what the list is (decision 56): where every vote in it has a full count and a title that says what it was

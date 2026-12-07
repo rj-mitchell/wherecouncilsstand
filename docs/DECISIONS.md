@@ -1609,3 +1609,25 @@ implementer's.
 
 Tests: `tests/test_pages.py` (`test_the_audits_small_fixes_of_7_december`, and the home page's structured data),
 `tests/test_topics.py` (the extracts).
+
+## 66. Kit 2.11.0: printing (the overnight audit plan of 7 December 2026, Batch 3)
+
+The family kit's 2.11.0, copied with `node family/kit/sync.mjs --site councils` from the charity's repository (CI's
+kit check is at "2.11.0"), adds the family's print rules to `kit.css`. The site's part, as the kit's README
+("Printing") asks; the choices of what to mark are the implementer's:
+
+- **`print.js`** is loaded on every page (`web/partials/head.html`, `defer`), since this site loads scripts: it
+  opens every closed `<details>` (the votes by year, say) before printing where the browser can't do it in CSS.
+- **`wts-print-bare`** on the links whose words are their address ("wheretheystand.uk" on About and on /councils,
+  and a briefing's "Link to this briefing"), so their address isn't printed twice.
+- **`wts-keep`** on vote cards: the latest votes on a council's page and the home page's latest named votes, each
+  kept on one page where it fits.
+- **`wts-noprint`** on the home page's "Questions to try", which are buttons that fill the question box. The kit's
+  own rules already leave off the question box, the search forms and the kit's buttons; the record panel's
+  "Previous source" and "Next source" are inside the panel, which the kit leaves off.
+
+Also: a council page's partial-coverage note (decision 63) says the share of meetings read only where it is under
+100%; a council partial for another reason (its record starts late) says "Partial coverage." and the reasons.
+Checked by printing Barnsley's page on the fixture site to PDF (Birmingham's isn't in the fixture record).
+
+Tests: `tests/test_family.py`, `tests/test_sisters.py`, `tests/test_minutes_gaps_shown.py`.

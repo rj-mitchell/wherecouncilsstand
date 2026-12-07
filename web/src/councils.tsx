@@ -228,7 +228,7 @@ function App({ all }: { all: CouncilRow[] }) {
           {nameless && (
             <p className="wts-note">
               No council is called “{q.trim()}”. Towns and villages are part of a council: find yours by postcode on{" "}
-              <a href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
+              <a className="wts-print-bare" href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
             </p>
           )}
           {!nameless && covered.length === 0 && (

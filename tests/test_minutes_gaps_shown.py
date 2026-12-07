@@ -146,3 +146,8 @@ def test_a_document_dated_in_its_own_title_still_wins():
     later = {"earlier_minutes": '[{"title": "Minutes 05122023", "url": "u1", "item": "Minutes"}, '
                                 '{"title": "Minutes", "url": "u2", "item": "Council held on 5th December 2023."}]'}
     assert documents.choose(date(2023, 12, 5), [later])["url"] == "u1"
+
+
+def test_a_council_partial_for_another_reason_doesnt_say_all_its_minutes_were_read():
+    c = {"coverage": "partial", "with_minutes": 1.0, "meetings": 3, "reasons": ["Records start in July 2024."]}
+    assert plaintext.partial_text(c) == "Partial coverage. Records start in July 2024."
