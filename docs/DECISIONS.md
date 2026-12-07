@@ -1483,3 +1483,162 @@ the data page was the owner's own answer; the rest is the plan's, and the detail
 
 Tests: `tests/test_api.py`, `tests/test_clean.py`, `tests/test_pages.py`, `tests/test_security.py`,
 `web/src/__tests__/councils.test.tsx`.
+
+## 63. What the site said about the record: one-sided votes, meetings without minutes, and legal letters (the overnight audit plan of 7 December 2026, Batch 1)
+
+On 6 December 2026 the owner had an outside tool audit the live sites again; the charity's plan
+(`plans/2026-12-07-overnight-audit-plan.md`) kept what held up. Only the wording for legal letters is the owner's
+own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the details are the implementer's.
+
+- **A side that couldn't be read is never printed as 0 (A-08).** Where the minutes give the names on only one side
+  of a named vote (`partial`, decision 15), the other sides used to be printed as 0 in the server's text ("For 70,
+  Against 0, Abstained 0") and in the app's tally. The server now says "Only one side could be read from the
+  minutes: For 70" wherever it gave the counts (a council's votes, the lists of votes by year, a vote's page and its
+  description, the home page's latest votes: `plaintext.counts_text`, which `latest_result` already said). The app's
+  tally prints "couldn’t read" for a side with no names (`VoteMarks.tsx`), and its lists of links say what the
+  server says (`VoteLinks.tsx`). A vote whose every side was read keeps its 0s.
+- **Why a meeting has no minutes (A-07, A-08).** "Minutes not published yet" was said beside every meeting without
+  minutes in a council's latest meetings, however old. Each meeting now carries its cause as `councils gaps` finds it
+  (`gap`, from `gaps.cause`: the cause the load recorded in `minutes_gap`, a cancelled meeting, or one inside the
+  120-day refetch window), and both renderers choose the words from it (`MINUTES_GAP`, the same in `api/data.py` and
+  `web/src/format.ts`): "minutes not published yet" only for a meeting in the last 120 days; "we couldn’t read its
+  minutes" where its document was refused or scanned, or the cause isn't recorded; "no minutes found" where no
+  minutes document was found; "cancelled or postponed". A meeting read from its published decisions says so as
+  before (decision 42).
+- **A council's page says when its coverage is partial**, with the share of its meetings read and why the rest
+  weren't, in the councils page's own reasons (`plaintext.partial_note`, `PartialNote` in `council.tsx`). The reason
+  "Minutes text for only N% of meetings" no longer ends with the generic "(often published only as documents the
+  site wouldn’t serve, or not yet)": it is followed by the causes counted from the store, most first ("Of the 268
+  without: 228 no minutes document found; 34 cancelled or postponed; …": `data.why_no_minutes`, counted by the
+  directory as `councils gaps` counts them, except that a council stored before causes were recorded counts them as
+  unknown rather than working them out again).
+- **Caerphilly's minutes (the cause behind 228 meetings with no minutes document).** Caerphilly's agendas introduce
+  the minutes to approve with an item of their own, "To approve and sign the following minutes:-", and each set of
+  minutes is a separate item named by its meeting and date ("Council held on 5th December 2023."), the document
+  attached there. Neither title matched `MINUTES_ITEM`, so no minutes document was ever offered to
+  `documents.choose`. Now `MINUTES_ITEM` also reads "To approve (and sign) the following minutes", the items after
+  such a heading are minutes items while their titles say when a meeting was held (`FOLLOWING_MINUTES`, `HELD_ON` in
+  `sources/meeting.py`), each document found there records the item's title (`earlier_minutes[].item`), and
+  `choose` takes a document with no date of its own whose item's title gives the meeting's date. This is the shape
+  the plan expected and the reader's tests use: Caerphilly's site couldn't be reached from where the change was made
+  (the connection was refused), so it is checked on the server with `scripts/minutes_probe.py agendas W06000018` and
+  by `councils gaps W06000018` after `councils load W06000018`, which reads the cached agendas again.
+- **Birmingham's named votes after March 2022.** Not changed. Birmingham's CMIS site (`birmingham.cmis.uk.com`)
+  now forbids all crawling in its robots.txt ("User-agent: *", "Disallow: /", with a list of named crawlers), so
+  its minutes weren't fetched to find the format the vote parser misses; if the server is served the same file, the
+  nightly update can no longer read Birmingham either (decision 2), and the owner decides what follows (decision 21). The parser is to be fixed on a minute from the store: `scripts/minutes_probe.py
+  votes E08000025 --since 2022-04-01` prints, from the store alone, each passage since then that announces a vote
+  in an item with no named vote read. Its 88 meetings with no minutes document are in its coverage note.
+- **`with_decisions` is 0 for both.** Expected for Birmingham: CMIS publishes no decision record apart from
+  minutes, so the reader never reads one (decision 42). For Caerphilly it means none of its meetings without minutes
+  had a decision published in the web service's items; `minutes_probe.py agendas` shows, item by item, whether a
+  cached agenda has one.
+- **Corrections.** Both fixes correct what pages said about named councils and councillors, so the corrections log
+  says so, dated 7 December 2026. The log takes corrections the site makes in its own code from
+  `config/corrections.toml` (`[[published]]`: a day and a note), among the closed reports and withdrawn briefings by
+  date (`replies.published_corrections`).
+- **Legal letters (the owner, 7 Dec 2026, answer 4).** "If you’re named" said letters claiming legal liability go
+  straight to the trustees, who aren't appointed yet. It now says, as the impartiality policy does: "Until trustees
+  are appointed, letters claiming legal liability, such as defamation, go to the founder at admin@wheretheystand.uk;
+  once they are appointed, to the trustees." No personal name and no postal address. "The trustees review the log at
+  each meeting" is "once trustees are appointed, they review the log at each meeting".
+
+Tests: `tests/test_minutes_gaps_shown.py`, `tests/test_corrections_log.py`, `web/src/__tests__/draw.test.tsx`;
+`tests/seo.py` sets the partial note aside for the parity tests (8).
+
+## 64. Briefings: every piece marked, the citation after the clause, "In brief", and topic pages held back (the overnight audit plan of 7 December 2026, Batch 2)
+
+The charity's plan of 7 December 2026, Batch 2. The rule for topic pages is the owner's own answer (the owner,
+7 Dec 2026, answer 1), as is "In brief" carrying decisions and figures only (the owner, 7 Dec 2026, answer 18); the
+rest is the plan's, and the details are the implementer's. Readers' own briefings still show text with no source,
+marked (the owner, 21 November 2026, answer 9).
+
+- **Screen-reader text on every piece.** A passage with no source that runs across two bullets or lines is drawn
+  in pieces. Only its last piece had the words "(no source)" for a screen reader, and the visible tag; the first
+  had the id that "Show the first" goes to. Now every piece has the words, and the visible tag is once, on the first
+  piece of the first such passage, where "Show the first" lands (`api/checked.py`, `components/Briefing.tsx`, the
+  same).
+- **Instructions "7".** A citation goes after the whole clause it supports, the names and vote tallies from the same
+  source included, never before them; "In brief" carries decisions and figures only (what a council decided,
+  agreed, rejected, spent or set, and the counts and amounts the minutes give), never one party's or councillor's
+  charge or criticism against another (the audit's Staffordshire example), which goes in the group's section,
+  attributed and cited. `INSTRUCTIONS_VERSION` is "7", so no briefing written under "6" is served again.
+- **A topic's new version that names someone in text with no source is not published (the owner, 7 Dec 2026,
+  answer 1).** Topic pages go live every Sunday with nobody reading them first. So where any text with no source
+  (no citation given, or every citation failed: `checked.flagged`) in a new version names a person, by an honorific
+  (Councillor, Cllr, Mr, Mrs, Ms, Miss, Dr, Sir, Dame, Lord, Lady, Baroness, Alderman, Cynghorydd) or by the name of
+  a councillor its sources name, or gives a vote tally (a number beside for, against, abstained, voted or members,
+  or "30 votes to 12"), the new version isn't saved as the topic's, and the previous one stays
+  (`topics.held_back`, after the "no records" step in `topics.refresh`). The run's log says so, with the words that
+  held it back ("not published: text with no source names a person: “…”, so the previous briefing stays"), the
+  topic's last check records it (`councils topics list`), and it counts as a failure, so the run exits 1 and the
+  timer's alert email is sent with its log: this site's weekly report has no email of its own. The briefing was
+  paid for, and is counted. The methodology page says so in a sentence. The family's record of the rule is the
+  charity's `family/BRIEFINGS.md`.
+
+Tests: `tests/test_topics.py`, `web/src/__tests__/briefing.test.tsx`, `tests/test_parity.py` (the version).
+
+## 65. Links into a council's page, table captions, one #website node, and the small print (the overnight audit plan of 7 December 2026, Batch 4)
+
+The charity's plan of 7 December 2026, Batch 4, the Councils bullet. Fair dealing and the 600-character extracts are
+the owner's own answer (the owner, 7 Dec 2026, answer 19); the rest is the plan's, and the details are the
+implementer's.
+
+- **Ids on a council's page.** Its sections have ids, for links to them: `#control` (Party in overall control, or
+  Mayor, Mayors or Control on an authority's page), `#members` (Members by party, or Members), `#named-votes`,
+  `#meetings` (Latest meetings), `#budget-votes` and `#votes-by-year`, the same in the server's HTML
+  (`api/plaintext.py`) and the app (`council.tsx`); the app's "Meetings by year", which the server doesn't write,
+  is `#meetings-by-year`. Each named vote has its own, `vote-` and its id with anything but letters, digits and
+  hyphens made a hyphen (`#vote-E08000038-1-10-0`, `vote_anchor`, `voteAnchor`), given once on the page: in the
+  latest 25, or else in the list of every vote by year. `tests/seo.py` sets the ids aside for the parity tests (9).
+- **Captions on /councils' four tables**, read by screen readers and not shown (`wts-vh`), saying what each table
+  holds; the "Not covered yet" table's headers have `scope="col"` like the others'.
+- **One `#website` node on the home page.** The family kit's `publisher.html`, in every page's head, gives the
+  site's WebSite node with the charity as publisher; the home page no longer adds a second of its own.
+- **/data** names `gaps` (meetings without minutes text, by reason: decision 63) and `party_from_lists` (the share
+  of attendance whose party came from Open Council Data's lists) among `/api/councils`' fields.
+- **The methodology states decision 56's rule for "A close vote"**: of the newest eight in the latest named votes
+  that have every side's count, a title, a result that agrees and a plain for and against, the one with the
+  smallest margin, headed "A close vote" when the winners had no more than five in eight of the votes for and
+  against; otherwise the newest, headed "The latest named vote".
+- **Fair dealing (the owner, 7 Dec 2026, answer 19).** The small print says the minutes are quoted as fair dealing
+  for criticism, review, quotation and news reporting (section 30 of the Copyright, Designs and Patents Act 1988).
+  A topic's page quotes at most 600 characters of each passage, cut at the end of a word with "…", in the page and
+  in the data its script reads (`topic_pages.extract`, `EXTRACT_MAX`); the source links to the council's minutes,
+  which have the rest. Readers' own briefings and a week's briefing at its own address are unchanged.
+
+Tests: `tests/test_pages.py` (`test_the_audits_small_fixes_of_7_december`, and the home page's structured data),
+`tests/test_topics.py` (the extracts).
+
+## 66. Kit 2.11.0: printing (the overnight audit plan of 7 December 2026, Batch 3)
+
+The family kit's 2.11.0, copied with `node family/kit/sync.mjs --site councils` from the charity's repository (CI's
+kit check is at "2.11.0"), adds the family's print rules to `kit.css`. The site's part, as the kit's README
+("Printing") asks; the choices of what to mark are the implementer's:
+
+- **`print.js`** is loaded on every page (`web/partials/head.html`, `defer`), since this site loads scripts: it
+  opens every closed `<details>` (the votes by year, say) before printing where the browser can't do it in CSS.
+- **`wts-print-bare`** on the links whose words are their address ("wheretheystand.uk" on About and on /councils,
+  and a briefing's "Link to this briefing"), so their address isn't printed twice.
+- **`wts-keep`** on vote cards: the latest votes on a council's page and the home page's latest named votes, each
+  kept on one page where it fits.
+- **`wts-noprint`** on the home page's "Questions to try", which are buttons that fill the question box. The kit's
+  own rules already leave off the question box, the search forms and the kit's buttons; the record panel's
+  "Previous source" and "Next source" are inside the panel, which the kit leaves off.
+
+Also: a council page's partial-coverage note (decision 63) says the share of meetings read only where it is under
+100%; a council partial for another reason (its record starts late) says "Partial coverage." and the reasons.
+Checked by printing Barnsley's page on the fixture site to PDF (Birmingham's isn't in the fixture record).
+
+Tests: `tests/test_family.py`, `tests/test_sisters.py`, `tests/test_minutes_gaps_shown.py`.
+
+## 67. wts-core 0.4.1: checking rules version 3 (the overnight audit plan of 7 December 2026, Batch 2, item 1)
+
+The site takes wts-core 0.4.1 (the wheel's address in `pyproject.toml`, `uv.lock`, and the shared workflows and
+actions at `@v0.4.1` in CI), as `docs/UPGRADING.md` in wts-core says. Its one change a site sees: the checks on
+briefings are version 3, in which the full stop after a person's initial ("Councillor P. Maginnis") ends no
+sentence, so this site's topic pages no longer flag "Councillor P." as a sentence with no source. Reports are
+stamped `"rules": 3`; the tests that expect the stamp say 3. Saved briefings stamped 2 are judged again when shown,
+as before. The free replay over the kept briefings (`councils eval replay`) was run in the tests, on briefings a
+stand-in model wrote; the real archive's fixtures are on the server only (`docs/EVALUATION.md`), so the owner runs
+it there.

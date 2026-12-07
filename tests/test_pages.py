@@ -101,7 +101,8 @@ def test_the_list_of_councils_and_the_home_page_can_be_read_without_scripts(site
     assert f'<a href="/councils/{BARNSLEY}">Barnsley Metropolitan Borough Council</a>' in html
     assert "Not covered yet" in html and 'rel="canonical" href="https://wherecouncilsstand.com/councils"' in html
     home = site.get("/").text
-    assert '<h1 class="wts-display">Council decisions, from the minutes</h1>' in home and ld(home)["@type"] == "WebSite"
+    assert '<h1 class="wts-display">Council decisions, from the minutes</h1>' in home
+    assert '"@type": "WebSite"' not in home      # the kit's publisher.html gives the site's one #website node
     assert 'rel="canonical" href="https://wherecouncilsstand.com/"' in home
 
 
@@ -669,8 +670,8 @@ def test_a_saved_briefing_is_never_listed_by_search_engines(site):
 
 def test_the_site_names_its_publisher_as_the_family_does(site):
     """Kit 2.5.0: every page's head includes the kit's publisher.html, the charity as the site's publisher, and since
-    kit 2.8.0 its founder as the site's creator; the home page's own description is of the same site, under the same
-    id, and names no publisher of its own."""
+    kit 2.8.0 its founder as the site's creator. The home page adds no node of its own for the site: one #website
+    node, the kit's (the charity's plan of 7 December 2026, Batch 4)."""
     head = (WEB / "partials" / "head.html").read_text(encoding="utf-8")
     assert "<!--#include family/head-->\n<!--#include family/publisher-->" in head
     kit = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',
@@ -682,7 +683,34 @@ def test_the_site_names_its_publisher_as_the_family_does(site):
     assert person["@type"] == "Person" and person["@id"] == maker and person["name"] == "Rob Mitchell"
     assert website["@id"] == "https://wherecouncilsstand.com/#website" and website["publisher"] == {"@id": org["@id"]}
     assert website["creator"] == {"@id": maker}
-    data = ld(site.get("/").text)
-    assert data["@id"].endswith("/#website") and "publisher" not in data
+    home = site.get("/").text
+    assert home.count("/#website") == 0         # the kit's node is in the built page's head (partials/head.html)
+    assert '"@type": "WebSite"' not in home and '"@type":"WebSite"' not in home
     # nor its own copies of the kit's link-preview tags (the site's name, locale and card size)
     assert not re.search(r"og:site_name|og:locale|twitter:card", site.get("/").text)
+
+
+def test_the_audits_small_fixes_of_7_december(site):
+    """The charity's plan of 7 December 2026, Batch 4 (decision 65): ids for links to a council page's sections and
+    votes, the same in the app; captions on /councils' tables; /data, the methodology and the small print."""
+    read = lambda name: (WEB / name).read_text(encoding="utf-8")  # noqa: E731
+    app = site.get(f"/councils/{BARNSLEY}").text
+    for section in ("members", "named-votes", "meetings"):
+        assert f'<h2 id="{section}">' in app, section
+        assert f'<h2 id="{section}">' in read("src/council.tsx"), section
+    for section in ("control", "budget-votes", "votes-by-year"):
+        assert f'<h2 id="{section}">' in read("src/council.tsx"), section
+    assert f'<li id="vote-{BARNSLEY}-1-10-0">' in app
+    assert 'id={voteAnchor(v.vote_id)}' in read("src/council.tsx")
+    assert "return `vote-${id.replace(/[^A-Za-z0-9-]/g, \"-\")}`;" in read("src/components/VoteLinks.tsx")
+    # each id once
+    ids = re.findall(r' id="([^"]+)"', app)
+    assert len(ids) == len(set(ids))
+    # the four tables of /councils say what they hold, and the uncovered one's headers say they head columns
+    councils = read("src/councils.tsx")
+    assert councils.count('<caption className="wts-vh">') == 4
+    assert "<th>" not in councils[councils.index("Not covered yet"):]
+    # /data, the methodology, the small print
+    assert "<code>party_from_lists</code>" in read("data.html") and "<code>gaps</code>" in read("data.html")
+    assert "no more than five in eight of the votes for and against" in read("methodology.html")
+    assert "section 30 of the Copyright, Designs and Patents Act 1988" in read("small-print.html")

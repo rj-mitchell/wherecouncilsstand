@@ -1,7 +1,8 @@
-import { act } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { drawWhenLoaded } from "../draw";
 import { byYear, shortTally, shownOutcome } from "../components/VoteLinks";
+import { Tally } from "../components/VoteMarks";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -48,6 +49,14 @@ describe("vote links", () => {
     expect(shortTally({ ...v, outcome: "lost", vote_id: "x", date: "2026-02-26", kind: "council", item: "" })).toBe(
       "lost, for 3, against 5, abstained 1",
     );
+  });
+  it("never print 0 for a side that couldn't be read", () => {
+    const partial = { ...v, outcome: "carried", counts: { for: 70, against: 0, abstain: 0 }, partial: true };
+    expect(shortTally({ ...partial, vote_id: "x", date: "2026-02-26", kind: "council", item: "" })).toBe(
+      "carried, only one side could be read from the minutes: for 70",
+    );
+    render(<Tally counts={partial.counts} question="" partial />);
+    expect(document.body.textContent).toBe("For 70Against couldn’t readAbstained couldn’t read");
   });
   it("group votes by year, newest first as they come", () => {
     expect(byYear([{ date: "2026-02-01" }, { date: "2026-01-01" }, { date: "2025-03-01" }]).map(([y, vs]) => [y, vs.length])).toEqual([

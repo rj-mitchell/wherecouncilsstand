@@ -18,7 +18,11 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
    these scenarios), as a new one says what it takes over from. Asserted in test_joint_committees.py.
 7. The family kit 2.5.0 (1 December 2026) writes ``og:site_name``, ``og:locale`` and ``twitter:card`` in every
    page's head, so the server no longer adds its own; and the charity as publisher is the kit's publisher.html, not
-   the home page's structured data. Asserted in test_pages.py."""
+   the home page's structured data. Asserted in test_pages.py.
+8. A council's page whose coverage is partial says so, with the share of its meetings read and why the rest weren't
+   (the charity's plan of 7 December 2026, Batch 1, item 5). Asserted in test_pages.py.
+9. A council's page gives its sections and each named vote an id, for links to them (the charity's plan of
+   7 December 2026, Batch 4). Asserted in test_pages.py."""
 
 from __future__ import annotations
 
@@ -39,7 +43,11 @@ _NEW_SECTIONS = re.compile(
     r"|<h2>Other named votes (?:on this item|at this meeting)</h2><ul[^>]*>.*?</ul>"
     r"|<nav class=\"vote-steps\".*?</nav>"
     r"|<section class=\"seats\".*?</section>"
+    r"|<p class=\"wts-note\">Partial coverage[:.][^<]*</p>"
     r"|(?<=<div id=\"latest-votes\">)<section class=\"latest-votes\".*?</section>", re.S)
+
+
+_IDS = re.compile(r'(?<=<h2) id="(?:control|members|named-votes|meetings|budget-votes|votes-by-year)"|(?<=<li) id="vote-[^"]*"')
 
 
 def _vote(v: Any) -> Any:
@@ -68,7 +76,7 @@ def comparable(entry: Any) -> Any:
                                 if not (isinstance(r, dict) and (r.get("joint") or r.get("planned")))]
         entry["json"] = body
     if isinstance(entry.get("text"), str) and re.match(r"/(?:councils/|votes/|b/|$)", case):
-        entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", entry["text"]))
+        entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", _IDS.sub("", entry["text"])))
     return entry
 
 

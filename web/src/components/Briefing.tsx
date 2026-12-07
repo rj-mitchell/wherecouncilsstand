@@ -167,12 +167,8 @@ function blocks(segments: Segment[], sourcesByN: Record<number, SourceCard>, che
   const quotes = quotations(segments).map((qs, i) => [...qs, ...otherMisquotes(segments[i], qs)]);
   const ctx: Ctx = { missingIds: new Set(), firstNoSource: segments.findIndex(flagged), checking, key: 0 };
   const all = lines(segments);
-  const lastPiece = new Map<number, string>();
-  all.forEach((line, li) => line.forEach((p, pi) => {
-    if (p.chips === undefined) lastPiece.set(p.seg, `${li}:${pi}`);
-  }));
   const seen = new Set<number>();
-  const inlineOf = (line: Piece[], li: number): ReactNode[] => {
+  const inlineOf = (line: Piece[]): ReactNode[] => {
     const out: ReactNode[] = [];
     line.forEach((p, pi) => {
       if (p.chips !== undefined) {
@@ -194,16 +190,18 @@ function blocks(segments: Segment[], sourcesByN: Record<number, SourceCard>, che
       const piece = seg.text.slice(start, p.end);
       const a = start + (piece.match(/^\s*/) || [""])[0].length;
       const b = Math.max(a, p.end - (piece.match(/\s*$/) || [""])[0].length);
-      const first = !seen.has(p.seg);
-      seen.add(p.seg);
-      const last = lastPiece.get(p.seg) === `${li}:${pi}`;
       out.push(seg.text.slice(start, a));
       if (b > a) {
+        // a segment drawn in pieces (across two bullets or lines): every piece says it has no source to a screen
+        // reader, and the visible tag is once, on the first piece of the first such segment, where "Show the first"
+        // lands (its id); the server does the same (api/checked.py)
+        const first = !seen.has(p.seg);
+        seen.add(p.seg);
         out.push(
           <span key={`n${ctx.key++}`} className="wts-nosource" id={first ? `nosource-${p.seg}` : undefined} data-seg={p.seg}>
             {pieceNodes(seg, p.seg, a, b, quotes[p.seg], ctx)}
-            {last && p.seg === ctx.firstNoSource && <span className="wts-nosource__tag" aria-hidden="true">No source</span>}
-            {last && <span className="wts-vh">{seg.status === "invalid" ? SAID.invalid : SAID.nosource}</span>}
+            {first && p.seg === ctx.firstNoSource && <span className="wts-nosource__tag" aria-hidden="true">No source</span>}
+            <span className="wts-vh">{seg.status === "invalid" ? SAID.invalid : SAID.nosource}</span>
           </span>,
         );
       }
@@ -213,7 +211,7 @@ function blocks(segments: Segment[], sourcesByN: Record<number, SourceCard>, che
   };
   const out: Block[] = [];
   let list: ReactNode[][] | null = null;
-  all.forEach((line, li) => {
+  all.forEach((line) => {
     const plain = line.map((p) => (p.chips !== undefined ? "" : segments[p.seg].text.slice(p.start, p.end))).join("").trim();
     const cites = line.some((p) => p.chips !== undefined);
     if (!plain && !cites) {
@@ -230,11 +228,11 @@ function blocks(segments: Segment[], sourcesByN: Record<number, SourceCard>, che
         list = [];
         out.push({ kind: "ul", items: list });
       }
-      list.push(inlineOf(line, li));
+      list.push(inlineOf(line));
       return;
     }
     list = null;
-    out.push({ kind: "p", nodes: inlineOf(line, li) });
+    out.push({ kind: "p", nodes: inlineOf(line) });
   });
   return out;
 }

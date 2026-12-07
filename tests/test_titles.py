@@ -255,8 +255,12 @@ def test_every_vote_can_be_reached_by_a_link(site, monkeypatch):
     monkeypatch.setattr(plaintext, "LATEST", 1)
     html = site.get(f"/councils/{BARNSLEY}").text
     detailed = html.split("<ol>")[1].split("</ol>")[0]
-    assert detailed.count("<li>") == 1 and "The latest 1, then every named vote by year." in html
-    years = html.split("<h2>Every named vote, by year</h2>")[1]
+    assert detailed.count("<li id=\"vote-") == 1 and "The latest 1, then every named vote by year." in html
+    years = html.split('<h2 id="votes-by-year">Every named vote, by year</h2>')[1]
+    # the votes past the latest have their ids here, once on the page
+    for n in range(3):
+        assert html.count(f'<li id="vote-{BARNSLEY}-5-50-{n}">') == 1
+    assert years.count('<li id="vote-') == 2
     assert '<details class="vote-year" open><summary>2026: 3 named votes</summary>' in years
     for n in range(3):
         assert f'<a href="/votes/{BARNSLEY}:5:50:{n}">' in years
@@ -272,7 +276,7 @@ def test_a_councils_page_lists_its_budget_and_council_tax_votes_year_by_year(sit
     """Searches for a council's council tax landed on single vote pages, never its own page, with each year's vote
     competing with the others. The council's page gathers them; the site gives no amounts of council tax."""
     html = site.get(f"/councils/{BARNSLEY}").text
-    section = html.split("<h2>Budget and council tax votes, year by year</h2>")[1].split("<h2>Named votes")[0]
+    section = html.split('<h2 id="budget-votes">Budget and council tax votes, year by year</h2>')[1].split('<h2 id="named-votes">')[0]
     assert section.startswith("<p>Named votes on agenda items about the budget, council tax or a precept.</p>"
                               "<h3>2026</h3>")
     assert [f"/votes/{BARNSLEY}:5:50:{n}" in section for n in range(3)] == [True] * 3

@@ -21,6 +21,7 @@ from councils.topics import Topic
 
 TOPICS_ROOT = '<div id="topics"></div>'
 EARLIER_SHOWN = 8   # earlier versions listed on a topic's page, newest first
+EXTRACT_MAX = 600   # characters of a passage a topic's page quotes (fair dealing: the owner, 7 Dec 2026, answer 19)
 ABOUT = ("Each topic briefing is written by AI from councils’ own minutes over the past twelve months, checked "
          "against them like every briefing on the site, and written afresh every week.")
 
@@ -127,10 +128,29 @@ def with_home_topics(page: str, shown: Sequence[Shown]) -> str:
 # A topic's page
 
 
-def _data(view: dict[str, Any]) -> str:
+def extract(text: str | None) -> str:
+    """A passage as a topic's page quotes it: at most ``EXTRACT_MAX`` characters, cut at the end of a word, with "…"
+    where it was cut. The source's link goes to the council's own minutes, which have the rest. A topic's page is a
+    standing page that anyone may find, so it quotes no more of a council's minutes than it needs (decision 65)."""
+    text = (text or "").strip()
+    if len(text) <= EXTRACT_MAX:
+        return text
+    cut = text[:EXTRACT_MAX - 1]
+    space = cut.rfind(" ")
+    if space > EXTRACT_MAX // 2:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:.-–—") + "…"
+
+
+def quoted(sources: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The sources as a topic's page shows them: each passage cut to an extract."""
+    return [{**s, "text": extract(s.get("text"))} for s in sources]
+
+
+def _data(view: dict[str, Any], sources: Sequence[dict[str, Any]]) -> str:
     """What the page's script needs to show the record beside the briefing: the answer as shown and the sources,
     as data ("</" escaped, so it cannot end the script)."""
-    body = json.dumps({"answer": view["answer"], "sources": view.get("sources") or []}, ensure_ascii=False)
+    body = json.dumps({"answer": view["answer"], "sources": list(sources)}, ensure_ascii=False)
     safe = body.replace("</", "<\\/")
     return f'<script type="application/json" id="topic-data">{safe}</script>'
 
@@ -159,7 +179,7 @@ def topic_text(s: Shown, base: str) -> str:
                 "the next weekly run.</p>")
     view = s.view
     assert view is not None
-    answer, sources = view["answer"], view.get("sources") or []
+    answer, sources = view["answer"], quoted(view.get("sources") or [])
     link = f"{base}/b/{view['id']}"
     return (head
             + f'<p class="topic-about">{e(ABOUT)} This one was prepared on {e(long_date(s.prepared))}, from '
@@ -178,4 +198,4 @@ def topic_text(s: Shown, base: str) -> str:
               "</div></div></article>"
             + checked.sources_list(sources)
             + _earlier(s)
-            + _data(view))
+            + _data(view, sources))

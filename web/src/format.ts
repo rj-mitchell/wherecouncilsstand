@@ -33,6 +33,16 @@ export const DECISION_VOTE =
 export const DECISION_PASSAGE =
   "From the decision record published for this meeting, not from minutes: the site has no minutes of it to read.";
 export const NO_MINUTES_BUT_DECISIONS = "no minutes; its published decisions are read";
+/** Why a meeting in a council's latest meetings has no minutes, as `councils gaps` finds it: "minutes not published
+ * yet" only for a meeting in the last 120 days. The server says the same (src/councils/api/data.py, MINUTES_GAP). */
+export const MINUTES_GAP: Record<string, string> = {
+  not_yet: "minutes not published yet",
+  cancelled: "cancelled or postponed",
+  refused: "we couldn’t read its minutes",
+  scanned: "we couldn’t read its minutes",
+  unknown: "we couldn’t read its minutes",
+  no_document: "no minutes found",
+};
 
 export const KIND_LABEL: Record<string, string> = {
   council: "Full council",

@@ -772,15 +772,12 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         base = site_url(request)
 
         def build():
-            # the site's description, under the id the family kit's publisher.html gives the site (in every page's
-            # head, with the charity as its publisher: kit 2.5.0), so the two say one thing about one site
-            ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": base + "/#website",
-                  "name": "Where Councils Stand", "url": base + "/", "inLanguage": "en-GB",
-                  "description": "Sourced briefings on what councils across the UK have discussed, decided and voted "
-                                 "on, from their own minutes."}
+            # no structured data of its own: the site's WebSite node (#website) is the family kit's publisher.html, in
+            # every page's head with the charity as its publisher, so the home page has one node for the site, not
+            # two (the charity's plan of 7 December 2026, Batch 4)
             return (200, HOME_TITLE,
                     "Sourced briefings on what councils across the UK have discussed, decided and voted on. Every "
-                    "point cites the council’s own minutes.", base + "/", ld, plaintext.home_text())
+                    "point cites the council’s own minutes.", base + "/", None, plaintext.home_text())
 
         def latest(html: str) -> str:
             """The newest named votes across every council, at most two from each, written into the page outside the
