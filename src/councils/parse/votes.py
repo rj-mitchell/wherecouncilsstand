@@ -27,7 +27,7 @@ from councils.parse.clean import clip
 
 log = logging.getLogger(__name__)
 _OBJ = r"(?:original |substantive |amended |revised |above )?(?:motion|amendment|recommendations?|resolutions?|budget|proposals?|report|substantive motion|item|objection)"
-_TRAIL = rf"(?:\s+(?:the\s+)?amendment\s+(?:\d{{1,2}}|[A-Z])\b|\s+(?:the\s+)?{_OBJ}\s*\(\w{{1,3}}\)(?:\s*(?:,|and)\s*\(\w{{1,3}}\))*|\s+(?:the|this|that)\s+(?:(?!\b(?:are|were|was|is|be|been|recorded|follows|below|vot\w+|none|nil|abstain\w*|abstention\w*|absent|against|councill?ors?|cllrs?)\b)[^:;.()]){{1,90}}?(?=\s*:(?!\d))|\s+(?:on\s+|from\s+)?(?:the|this|that|these|those)\s+{_OBJ}(?:\s+(?:to|for|on|relating to|in respect of)\s[^:;.()]{{1,90}}?(?=\s*:))?)?(?:\s+as amended)?(?:\s*\(as (?:adjusted|amended)\))?(?:\s+below)?(?:,?\s+(?:being\s+)?present at the time of (?:the )?vot(?:e|ing))?(?:\s+were)?"
+_TRAIL = rf"(?:\s+(?:the\s+)?amendment\s+(?:\d{{1,2}}|[A-Z])\b|\s+the\s+(?:first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th)\s+amendment\b|\s+(?:the\s+)?{_OBJ}\s*\(\w{{1,3}}\)(?:\s*(?:,|and)\s*\(\w{{1,3}}\))*|\s+(?:the|this|that)\s+(?:(?!\b(?:are|were|was|is|be|been|recorded|follows|below|vot\w+|none|nil|abstain\w*|abstention\w*|absent|against|councill?ors?|cllrs?)\b)[^:;.()]){{1,90}}?(?=\s*:(?!\d))|\s+(?:on\s+|from\s+)?(?:the|this|that|these|those)\s+{_OBJ}(?:\s+(?:to|for|on|relating to|in respect of)\s[^:;.()]{{1,90}}?(?=\s*:))?)?(?:\s+as amended)?(?:\s*\(as (?:adjusted|amended)\))?(?:\s+below)?(?:,?\s+(?:being\s+)?present at the time of (?:the )?vot(?:e|ing))?(?:\s+were)?"
 _COUNT = r"(?:\s*\(\s*\d+\s*(?:total|votes?|members)?\s*\))?(?:\s*[-–]?\s*\d+\s*(?:members|councillors|votes)?)?"
 # "Those voting", "Members who voted", "Those Members voting" (Staffordshire)
 _WHO = r"(?:(?:those\s+(?:members\s+|councillors\s+)?|members\s+|councillors\s+)(?:who\s+)?)?"
@@ -622,6 +622,9 @@ def line_lists(text: str) -> str:
     return "\n".join(out)
 
 
+_FURNITURE = re.compile(r"\s*(?:(?-i:OFFICIAL)(?:\s*-\s*(?-i:SENSITIVE))?|(?-i:OFF)\d*|(?-i:ICIAL)|\d{1,3}|page\s+\d+(?:\s+of\s+\d+)?)?\s*", re.I)
+
+
 def member_lines(text: str, members: list[Member]) -> str:
     """A list written one member to a line, each line a member's whole name ("Jak Abrahams", "Philip Atkins, OBE":
     Staffordshire), keeps its breaks as commas, which flattening would lose. Only lines that are wholly the name of
@@ -636,20 +639,59 @@ def member_lines(text: str, members: list[Member]) -> str:
     def key(line: str) -> str:
         return " ".join(_name_words(re.sub(r"^\s*(?:councill?or|cllr)\.?\s+", "", line, flags=re.I)))
 
+    def columns(line: str) -> list[str] | None:
+        # names set out in columns, two or more to a line (Birmingham's CMIS minutes: "Robert Alden   Rick Payne
+        # Timothy Huxtable", stored with the gaps closed up to single spaces): the line is read as names only if
+        # its words split into members' whole names in exactly one way
+        words = line.split()
+        if len(words) < 4 or len(words) > 16:
+            return None
+        ways: list[list[list[str]]] = [[] for _ in range(len(words) + 1)]
+        ways[0] = [[]]
+        for end in range(2, len(words) + 1):
+            for size in (2, 3, 4):
+                if end - size >= 0 and ways[end - size] and key(" ".join(words[end - size:end])) in whole:
+                    ways[end] += [w + [" ".join(words[end - size:end])] for w in ways[end - size]]
+            # splits naming the same members are one ("Sir Albert Bore" or "Albert Bore" after "Kath Hartly Sir")
+            ways[end] = list({tuple(key(x) for x in w): w for w in ways[end]}.values())[:2]
+        return ways[-1][0] if len(ways[-1]) == 1 and len(ways[-1][0]) >= 2 else None
+
+    def furniture(k: int) -> bool:
+        # a blank line, or a page's printed marking ("OFFICIAL", broken across a page break as "OFF8" and "ICIAL"),
+        # inside a list that carries on after it
+        return bool(_FURNITURE.fullmatch(lines[k]))
+
     out, i = [], 0
     while i < len(lines):
-        run, j = [], i
+        run: list[str] = []
+        j = i
         while j < len(lines):
             if key(lines[j]) in whole:
-                run.append((j, j + 1))
+                run.append(lines[j].strip())
+                j += 1
+            elif cells := columns(lines[j]):
+                run.extend(cells)
                 j += 1
             elif j + 1 < len(lines) and f"{key(lines[j])} {key(lines[j + 1])}" in whole:
-                run.append((j, j + 2))
+                run.append(" ".join(x.strip() for x in lines[j:j + 2]))
                 j += 2
+            elif run and furniture(j):
+                k = j
+                while k < len(lines) and furniture(k):
+                    k += 1
+                if k < len(lines) and (key(lines[k]) in whole or columns(lines[k])):
+                    j = k               # the list carries on after the blank lines or the page's marking
+                elif not any(re.fullmatch(r"\s*\d+\s*", lines[x]) for x in range(j, k)):
+                    j = k               # the page's marking after the list's last name is dropped, not read as a name
+                    break
+                else:
+                    break
             else:
                 break
-        if len(run) >= 3:
-            out.append(", ".join(" ".join(x.strip() for x in lines[a:b]) for a, b in run) + ",")
+        prev = next((x for x in reversed(out) if x.strip()), "")
+        # three names or more; two straight after a heading that counts them ("Abstentions (2)")
+        if len(run) >= 3 or len(run) == 2 and re.search(r"\(\s*2\s*\)\s*$", prev) and HEADING.search(flatten(prev)):
+            out.append(", ".join(run) + ",")
             i = j
         else:
             out.append(lines[i])
