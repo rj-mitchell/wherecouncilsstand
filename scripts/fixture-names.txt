@@ -159,6 +159,10 @@ councillor: Ms Ward
 # title of his motion is among the titles tests/test_sisters.py checks
 councillor: Moses Iyengunmwena  # "Councillor Moses Iyengunmwena" in the Wokingham minutes the fixture holds
 
+# Birmingham City Council's minutes of 2024 (the vote lists typed into tests/test_votes.py, 7 December 2026): members
+# who voted in its recorded votes, as the minutes list them
+councillor: Sir Albert Bore  # in the City Council's recorded votes of 5 March 2024, listed among the members voting
+
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #
 # Hull and East Yorkshire's board of 26 September 2025: the commissioner and the two board chairs who sit with the
