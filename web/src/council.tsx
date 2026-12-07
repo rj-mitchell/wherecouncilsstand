@@ -10,6 +10,7 @@ import { byYear, VoteLinks, voteHref } from "./components/VoteLinks";
 import { Tally } from "./components/VoteMarks";
 import {
   KIND_LABEL,
+  MINUTES_GAP,
   NO_MINUTES_BUT_DECISIONS,
   longDate,
   markNav,
@@ -107,7 +108,7 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
                     {v.question ? `, a named vote${voteOn(v.question)}` : ""}
                     {v.outcome ? `, ${v.outcome}` : ""}
                   </p>
-                  <Tally counts={v.counts} question={v.question} />
+                  <Tally counts={v.counts} question={v.question} partial={v.partial} />
                   {v.partial && <p className="small">Only one side could be read from the minutes.</p>}
                 </div>
               </li>
@@ -164,6 +165,18 @@ function ByYear({ c, kinds }: { c: CouncilPage; kinds: (keyof CouncilPage["by_ye
   );
 }
 
+/** On the page of a council or authority whose coverage is partial: the share of its meetings read and why the rest
+ * weren't, as the councils page gives them (the server writes the same: api/plaintext.py, partial_note). */
+function PartialNote({ c }: { c: CouncilPage }) {
+  if (c.coverage !== "partial") return null;
+  return (
+    <p className="wts-note">
+      Partial coverage: minutes were read for {Math.round((c.with_minutes || 0) * 100)}% of {number(c.meetings || 0)}{" "}
+      {c.meetings === 1 ? "meeting" : "meetings"}. {c.reasons.join(" ")}
+    </p>
+  );
+}
+
 function Recent({ c }: { c: CouncilPage }) {
   return (
     <section>
@@ -175,7 +188,10 @@ function Recent({ c }: { c: CouncilPage }) {
             <span>
               <a href={m.url} data-wts-conversion="source_opened">{m.committee}</a>
               {m.items_with_minutes ? "" : (
-                <span className="muted"> ({m.decisions ? NO_MINUTES_BUT_DECISIONS : "minutes not published yet"})</span>
+                <span className="muted">
+                  {" "}
+                  ({m.decisions ? NO_MINUTES_BUT_DECISIONS : MINUTES_GAP[m.gap || "unknown"] || MINUTES_GAP.unknown})
+                </span>
               )}
             </span>
           </li>
@@ -330,6 +346,7 @@ function Authority({ c }: { c: CouncilPage }) {
                 {monthYear(c.from)} to {monthYear(c.to)}, read from {c.joint ? "its" : "the authority’s"}{" "}
                 {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
+              <PartialNote c={c} />
               <p>
                 <a className="wts-button" href={`/?q=${encodeURIComponent(`What has the ${c.name} decided about `)}`}>
                   Ask about {short}
@@ -481,6 +498,7 @@ function Council({ c }: { c: CouncilPage }) {
                 Full council and cabinet meetings from {monthYear(c.from)} to {monthYear(c.to)}, read from the
                 council’s {c.site ? <a href={c.site}>own record</a> : "own record"}.
               </p>
+              <PartialNote c={c} />
               <p>
                 <a className="wts-button" href={`/?q=${encodeURIComponent(`What has ${short} council decided about `)}`}>
                   Ask about {short}

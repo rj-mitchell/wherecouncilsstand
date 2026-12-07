@@ -17,3 +17,16 @@
 withdrawn_on = 2026-11-18
 withdrawn_note = "Written as a test during a pre-launch check; not a reader's question."
 why = "Written as a test during a pre-launch check, not a reader's question. The owner asked for the pre-launch test entries to be removed from the log (4 December 2026)."
+
+# Corrections the site makes itself, in its own code rather than by closing a reader's report: each [[published]]
+# is shown on the corrections log (/corrections#log and /api/corrections) as a "Correction", on its date, with its
+# note. Read by councils.replies (``published_corrections``). Each says what a page said about a named council or
+# councillor that was wrong, and what it says now.
+
+[[published]]
+date = 2026-12-07
+note = "Named votes whose minutes give the names on only one side were shown with 0 for the other sides, on the vote’s page, its council’s page and the home page (“For 70, Against 0, Abstained 0”). That 0 meant only that the site couldn’t read any names for that side, not that no councillor voted that way. Those sides now say “couldn’t read”, and the count says that only one side could be read."
+
+[[published]]
+date = 2026-12-07
+note = "Councils’ pages said “minutes not published yet” beside every meeting without minutes in the site’s record, however old the meeting. For a meeting more than 120 days old that was wrong: the site hadn’t found the council’s minutes, or couldn’t read them. Each meeting now says which (“no minutes found” or “we couldn’t read its minutes”), and a council whose coverage is partial says how much of its record was read and why the rest wasn’t."

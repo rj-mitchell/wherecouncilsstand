@@ -14,9 +14,13 @@ export function shownOutcome(v: Pick<VoteLink, "outcome" | "counts" | "partial" 
 
 /** "lost, for 10, against 19, abstained 2" */
 export function shortTally(v: VoteLink): string {
-  const sides = (["for", "against", "abstain"] as const)
-    .map((side) => `${sideLabel(side, v.question)} ${v.counts[side]}`)
-    .join(", ");
+  // where only one side could be read, that side alone, said so, as the server's text has it (counts_text)
+  const sides = v.partial
+    ? `Only one side could be read from the minutes: ${(["for", "against", "abstain"] as const)
+        .filter((side) => v.counts[side])
+        .map((side) => `${sideLabel(side, v.question)} ${v.counts[side]}`)
+        .join(", ")}`
+    : (["for", "against", "abstain"] as const).map((side) => `${sideLabel(side, v.question)} ${v.counts[side]}`).join(", ");
   const outcome = shownOutcome(v);
   return `${outcome ? `${outcome}, ` : ""}${sides}`.toLowerCase();
 }

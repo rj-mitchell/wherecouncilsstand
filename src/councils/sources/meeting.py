@@ -23,8 +23,17 @@ from councils.sources.documents import DECISION
 from councils.sources.modgov import parse_date
 
 # The agenda item at which a meeting approves the minutes of the one before; the earlier minutes are attached to it.
-MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm) "
-                          r"(?:the )?)?minutes\b|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion", re.I)
+# "To approve and sign the following minutes" is Caerphilly's (the charity's plan of 7 December 2026, Batch 1, item 5).
+MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm)"
+                          r"(?: and (?:sign|confirm|adopt))? (?:the )?(?:following )?)?"
+                          r"minutes\b|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion", re.I)
+# An item that only introduces the minutes to be approved, each of which is an item of its own after it, named by the
+# meeting and its date with the document attached there: Caerphilly's "To approve and sign the following minutes:-",
+# then "Council held on 5th December 2023.", "Special Council held on 21st November 2023.". Its own title says
+# nothing of minutes, so the items it introduces are taken as minutes items while their titles say when a meeting was
+# held.
+FOLLOWING_MINUTES = re.compile(r"\bfollowing minutes\b|\bminutes of the following\b", re.I)
+HELD_ON = re.compile(r"\bheld on\b|\bmeeting of\b.*\b\d{4}\b|\bcynhaliwyd\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -67,6 +76,7 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
 
     items = []
     earlier_minutes = []
+    following = False       # under an item introducing the minutes to approve, each an item of its own (FOLLOWING_MINUTES)
     decisions = []          # each item's published decision, as HTML: read only if the meeting has no minutes
     for n, it in enumerate(root.iterfind("agendaitems/agendaitem")):
         decisions.append(_t(it, "decisionnonemptyhtmlbody"))
@@ -75,8 +85,13 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         minutes = to_text(minutes_html)
         tables = vote_tables(minutes_html)
         docs = [(_t(doc, "title"), _t(doc, "url")) for doc in it.iterfind("linkeddocuments/linkeddoc")]
-        if MINUTES_ITEM.search(_t(it, "agendaitemtitle")):
-            earlier_minutes += [{"title": title, "url": url} for title, url in docs if url]
+        title = _plain(it, "agendaitemtitle")
+        held = bool(HELD_ON.search(title))
+        if MINUTES_ITEM.search(title) or (following and held):
+            # the item's own title too: a document called "Minutes" is found by the date in the item's title
+            # ("Council held on 5th December 2023": documents.choose)
+            earlier_minutes += [{"title": doc, "url": url, "item": title} for doc, url in docs if url]
+        following = bool(FOLLOWING_MINUTES.search(title)) or (following and held)
         items.append({
             "item_id": f"{meeting_key}:{iid}",
             "meeting_id": meeting_key,
