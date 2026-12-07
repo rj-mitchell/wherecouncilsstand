@@ -1523,12 +1523,27 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
   the plan expected and the reader's tests use: Caerphilly's site couldn't be reached from where the change was made
   (the connection was refused), so it is checked on the server with `scripts/minutes_probe.py agendas W06000018` and
   by `councils gaps W06000018` after `councils load W06000018`, which reads the cached agendas again.
-- **Birmingham's named votes after March 2022.** Not changed. Birmingham's CMIS site (`birmingham.cmis.uk.com`)
-  now forbids all crawling in its robots.txt ("User-agent: *", "Disallow: /", with a list of named crawlers), so
-  its minutes weren't fetched to find the format the vote parser misses; if the server is served the same file, the
-  nightly update can no longer read Birmingham either (decision 2), and the owner decides what follows (decision 21). The parser is to be fixed on a minute from the store: `scripts/minutes_probe.py
-  votes E08000025 --since 2022-04-01` prints, from the store alone, each passage since then that announces a vote
-  in an item with no named vote read. Its 88 meetings with no minutes document are in its coverage note.
+- **Birmingham's named votes after March 2022.** Fixed in `parse/votes.py` (7 December 2026). Birmingham's CMIS site
+  forbids all crawling in its robots.txt, which under decision 21 is no barrier, so its City Council minutes for 2024
+  were read once each (nine documents, 44 requests, the crawler named, a second apart). An earlier note here said
+  the parser was left alone because of robots.txt; that was wrong, and is corrected by this one. Its minutes have
+  every recorded vote, and none was read, for four reasons: names are written "Robert Alden", with no commas, often
+  three to a line in columns apart by runs of spaces, which flattening ran together into single words, so the count
+  never matched and the vote was left out; a heading names its amendment with an ordinal ("For the First Amendment
+  (30)"), which the headings didn't allow; the page's "OFFICIAL" marking falls inside or after a list, broken over a
+  page break as "OFF8" and "ICIAL", and was read as a name; and where the PDF lost the gap between two columns two
+  names run together ("Narinder Kaur Kooner Raqeeb Aziz"). `member_lines` now reads a line as two or more names
+  where its words split into members' whole names in exactly one way (the stored text has its gaps closed up to
+  single spaces, so the columns can't be told apart by their spacing); carries a list on past blank lines and the
+  page's marking, and drops the marking after the last name;
+  and takes two names straight after a heading that counts two ("Abstentions (2)"). The headings take "the first …
+  sixth amendment". All ten recorded votes in the 2024 minutes now read, each side equal to its printed count, both
+  from the document's text and from the text as stored; a line that doesn't split into members' names, or splits
+  more than one way, is left as it was. A name the minutes misspell ("Kath Hartly") still matches no member, so a
+  line holding it isn't read and its vote is left out by the count check, as before: the server's run shows how many
+  remain. Tested on text in that shape
+  (`test_birmingham_columns_without_commas`). On the server, `councils parse E08000025` reads the stored minutes
+  again. Its 88 meetings with no minutes document are in its coverage note.
 - **`with_decisions` is 0 for both.** Expected for Birmingham: CMIS publishes no decision record apart from
   minutes, so the reader never reads one (decision 42). For Caerphilly it means none of its meetings without minutes
   had a decision published in the web service's items; `minutes_probe.py agendas` shows, item by item, whether a
