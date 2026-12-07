@@ -687,9 +687,10 @@ def test_the_answer_caches_key_is_the_same_for_every_question_and_choice(monkeyp
     # November 2026 (decision 27: rule 12, a point is never the party in control's unless its speaker is of that
     # party), and to "5" on 21 November 2026 (decision 34: each citation attached to the claim and its quotation),
     # and to "6" on 30 November 2026 (decision 42: a source that is a decision record is reported as that, not as
-    # minutes), so no answer written under an earlier version is served again. With the version the golden file was
-    # made with, the keys are as they were.
-    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "6"
+    # minutes), and to "7" on 7 December 2026 (decision 64: a citation after the whole clause, names and tallies
+    # included; "In brief" decisions and figures only), so no answer written under an earlier version is served again.
+    # With the version the golden file was made with, the keys are as they were.
+    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "7"
     monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", golden["instructions_version"])
     now = [{"body": body, "stamp": stamp, "key": answer_key(AskBody(**body), stamp, golden["model"])}
            for body in shared.KEY_BODIES for stamp in shared.KEY_STAMPS]
@@ -709,7 +710,7 @@ def test_the_answer_caches_key_changes_with_the_model_the_instructions_and_the_r
     assert web.answer_key(body, 1731500000.25, "claude-sonnet-5-5") == key
     assert web.answer_key(body, 1731500000.25, "claude-opus-5-5") != key          # another model
     assert web.answer_key(body, 1731586400.0, "claude-sonnet-5-5") != key         # the record has changed
-    monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", "7")
+    monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", str(int(web.INSTRUCTIONS_VERSION) + 1))
     assert web.answer_key(body, 1731500000.25, "claude-sonnet-5-5") != key        # new instructions
 
 
@@ -1418,6 +1419,29 @@ _DECISIONS_RULE = (
     "  draw nothing from it about what was said, or about how any councillor voted unless it says so.\n")
 
 
+# Deliberately changed on 7 December 2026 (decision 64): a citation goes after the whole clause, names and tallies
+# included; "In brief" carries decisions and figures only.
+_CLAUSE_RULE = (
+    "- A citation goes after the whole clause it supports, including the names and vote tallies that come from the same\n"
+    "  source: write \"Councillors Archer, Baker and Carter voted against the motion, which was carried by 30 votes to 12\"\n"
+    "  and cite it at the end, never with the citation before the names or the tally.\n"
+    "- The \"In brief\" bullets carry decisions and figures only: what a council decided, agreed, rejected, spent or set,\n"
+    "  and the counts and amounts the minutes give. Never put one party's or councillor's charge or criticism against\n"
+    "  another in \"In brief\"; where it matters, report it in the group's section, attributed to whoever made it and cited.\n")
+
+
+def after_the_clause(was: dict) -> dict:
+    """What the model is sent, as decision 64 changed it (above)."""
+    import copy
+
+    was = copy.deepcopy(was)
+    for block in was["system"]:
+        rule = _CITE_AFTER + _CITE_RULE
+        assert block["text"].count(rule) == 1
+        block["text"] = block["text"].replace(rule, rule + _CLAUSE_RULE)
+    return was
+
+
 def reads_decision_records(was: dict) -> dict:
     """What the model is sent, as decision 42 changed it (above)."""
     import copy
@@ -1499,7 +1523,7 @@ def test_the_model_is_sent_what_it_was_sent(tmp_path):
     golden, now = shared.read("requests.json"), shared.requests_made(fake)
     assert len(now["briefings"]) == len(golden["briefings"]) == 5
     for got, was in zip(now["briefings"], golden["briefings"], strict=True):
-        assert got == reads_decision_records(cites_the_quotation(attributed(deliberately_changed(was))))
+        assert got == after_the_clause(reads_decision_records(cites_the_quotation(attributed(deliberately_changed(was)))))
     assert now["questions_read"] == [reads_regions_and_mayors(read_for_scope(was)) for was in golden["questions_read"]]
     assert len(now["questions_read"]) == 2
 

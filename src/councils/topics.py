@@ -163,6 +163,54 @@ def _checked(db: StateDB, slug: str, outcome: str, clock: Clock) -> None:
                     (slug, iso(clock), outcome))
 
 
+# Text with no source that names a person or gives a vote tally keeps a topic's new version from going live (the
+# owner, 7 December 2026: the charity's plan, answer 1; decision 64). Topic pages go live with no one reading them
+# first, so where the new version says something about a named person, or how many voted which way, that the check
+# couldn't find in the minutes, the previous version stays. Readers' own briefings are unchanged: there it is shown,
+# marked (the owner, 21 November 2026, answer 9).
+HONORIFIC = re.compile(r"\b(?:Councillors?|Cllrs?|Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady|Baroness|Baron|Cynghorydd|"
+                       r"Cynghorwyr|Alderman|Aldermen)\b\.?\s+(?-i:[A-Z])", re.I)
+TALLY = re.compile(r"\b\d+\s+(?:votes?\s+)?(?:for|against|in favour|abstained|abstentions?|abstaining|members|"
+                   r"councillors)\b|\b(?:for|against|abstained|abstentions?|voted|votes?)\W{0,3}\d+\b|"
+                   r"\b\d+\s*(?:votes?\s+)?(?:to|[-–])\s*\d+\b(?=[^.]*\bvot)|\bby\s+\d+\s+votes?\b", re.I)
+
+
+def held_back(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -> str | None:
+    """Why a topic's new version must not go live, or None: the first piece of text with no source (no citation
+    given, or every citation failed the check) that names a person, by an honorific or by the name of a councillor
+    the sources name, or gives a vote tally (a number beside for, against, abstained, voted or members)."""
+    names = set()
+    for card in sources:
+        for who in card.get("named") or []:
+            full = re.sub(r"\s*\(.*$|,.*$", "", str(who)).strip()
+            if len(full) > 2:
+                names.add(full)
+                names.add(full.split()[-1])
+    for seg in answer.get("segments") or []:
+        if seg.get("status") not in ("unsupported", "invalid"):
+            continue
+        text = str(seg.get("text") or "")
+        found = HONORIFIC.search(text)
+        if found:
+            return f"text with no source names a person: “{_around(text, found.start())}”"
+        for name in sorted(names, key=len, reverse=True):
+            at = re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text)
+            if at and name[:1].isupper():
+                return f"text with no source names a councillor: “{_around(text, at.start())}”"
+        found = TALLY.search(text)
+        if found:
+            return f"text with no source gives a vote tally: “{_around(text, found.start())}”"
+    return None
+
+
+def _around(text: str, at: int) -> str:
+    """The words around ``at``, for the run's log: about 100 characters, cut at a word, with "…" where cut."""
+    start = text.rfind(" ", 0, max(0, at - 30)) + 1 if at > 30 else 0
+    end = text.find(" ", at + 80)
+    words = " ".join(text[start:end if end > 0 else len(text)].split())
+    return ("…" if start else "") + words + ("…" if 0 < end < len(text.rstrip()) else "")
+
+
 def is_due(topic: Topic, cur: Mapping[str, Any] | None, min_days: float, now: datetime) -> tuple[bool, str]:
     if cur is None:
         return True, "not written yet"
@@ -335,6 +383,13 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
             continue
         if answer.get("no_records"):
             note(t, "no records found, so the previous briefing stays" if cur else "no records found: not written")
+            continue
+        sources_ev = next((e for e in kept if e.get("type") == "sources"), {})
+        why_not = held_back(answer, sources_ev.get("sources") or [])
+        if why_not:
+            # counted as a failure, so the timer's alert email is sent with the run's log
+            note(t, f"not published: {why_not}, so the "
+                    + ("previous briefing stays" if cur else "topic has no briefing yet"), failed=True)
             continue
         plan_ev = next((e for e in kept if e.get("type") == "plan"), {})
         filters = (plan_ev.get("plan") or {}).get("filters") or {}

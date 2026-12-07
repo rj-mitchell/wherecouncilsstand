@@ -1545,3 +1545,35 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
 
 Tests: `tests/test_minutes_gaps_shown.py`, `tests/test_corrections_log.py`, `web/src/__tests__/draw.test.tsx`;
 `tests/seo.py` sets the partial note aside for the parity tests (8).
+
+## 64. Briefings: every piece marked, the citation after the clause, "In brief", and topic pages held back (the overnight audit plan of 7 December 2026, Batch 2)
+
+The charity's plan of 7 December 2026, Batch 2. The rule for topic pages is the owner's own answer (the owner,
+7 Dec 2026, answer 1), as is "In brief" carrying decisions and figures only (the owner, 7 Dec 2026, answer 18); the
+rest is the plan's, and the details are the implementer's. Readers' own briefings still show text with no source,
+marked (the owner, 21 November 2026, answer 9).
+
+- **Screen-reader text on every piece.** A passage with no source that runs across two bullets or lines is drawn
+  in pieces. Only its last piece had the words "(no source)" for a screen reader, and the visible tag; the first
+  had the id that "Show the first" goes to. Now every piece has the words, and the visible tag is once, on the first
+  piece of the first such passage, where "Show the first" lands (`api/checked.py`, `components/Briefing.tsx`, the
+  same).
+- **Instructions "7".** A citation goes after the whole clause it supports, the names and vote tallies from the same
+  source included, never before them; "In brief" carries decisions and figures only (what a council decided,
+  agreed, rejected, spent or set, and the counts and amounts the minutes give), never one party's or councillor's
+  charge or criticism against another (the audit's Staffordshire example), which goes in the group's section,
+  attributed and cited. `INSTRUCTIONS_VERSION` is "7", so no briefing written under "6" is served again.
+- **A topic's new version that names someone in text with no source is not published (the owner, 7 Dec 2026,
+  answer 1).** Topic pages go live every Sunday with nobody reading them first. So where any text with no source
+  (no citation given, or every citation failed: `checked.flagged`) in a new version names a person, by an honorific
+  (Councillor, Cllr, Mr, Mrs, Ms, Miss, Dr, Sir, Dame, Lord, Lady, Baroness, Alderman, Cynghorydd) or by the name of
+  a councillor its sources name, or gives a vote tally (a number beside for, against, abstained, voted or members,
+  or "30 votes to 12"), the new version isn't saved as the topic's, and the previous one stays
+  (`topics.held_back`, after the "no records" step in `topics.refresh`). The run's log says so, with the words that
+  held it back ("not published: text with no source names a person: “…”, so the previous briefing stays"), the
+  topic's last check records it (`councils topics list`), and it counts as a failure, so the run exits 1 and the
+  timer's alert email is sent with its log: this site's weekly report has no email of its own. The briefing was
+  paid for, and is counted. The methodology page says so in a sentence. The family's record of the rule is the
+  charity's `family/BRIEFINGS.md`.
+
+Tests: `tests/test_topics.py`, `web/src/__tests__/briefing.test.tsx`, `tests/test_parity.py` (the version).

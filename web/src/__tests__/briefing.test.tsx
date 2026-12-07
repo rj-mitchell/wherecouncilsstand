@@ -28,7 +28,8 @@ describe("BriefingText", () => {
     expect(chip.textContent).toBe("Source 5Rother District Council, cabinet, 12 June 2025");
     expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["In brief", "Councils under no overall control"]);
     const marked = [...container.querySelectorAll(".wts-nosource")].map((e) => e.textContent);
-    expect(marked).toContain("A claim with no source.No source (no source)");
+    // the segment starts with the full stop after the chip: its first piece carries the tag, every piece the words
+    expect(marked).toEqual([".No source (no source)", "A claim with no source. (no source)"]);
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toContain("<img src=x onerror=alert(1)> is shown as text");
   });
@@ -69,6 +70,22 @@ describe("BriefingText", () => {
     expect(marked.textContent).toBe("Most councils agreed.No source (no source)");
     expect(marked.nextSibling?.textContent).toBe(" ");
     expect(container.textContent).toContain("(no source) Rother closed two toilets");
+  });
+
+  it("says (no source) on every piece of a segment that runs across two bullets, and tags only the first", () => {
+    const { container } = render(
+      <BriefingText
+        segments={[
+          { text: "- Councillor A. Smith opposed it.\n- The vote was 30 to 12.", sources: [], status: "unsupported" },
+        ]}
+      />,
+    );
+    const pieces = [...container.querySelectorAll(".wts-nosource")];
+    expect(pieces).toHaveLength(2);
+    expect(pieces.map((p) => p.querySelector(".wts-vh")?.textContent)).toEqual([" (no source)", " (no source)"]);
+    expect(pieces.map((p) => p.querySelector(".wts-nosource__tag")?.textContent ?? null)).toEqual(["No source", null]);
+    expect(pieces[0].id).toBe("nosource-0");
+    expect(pieces[1].id).toBe("");
   });
 
   it("marks text whose citations all failed the check as text with no source, and says why", () => {
