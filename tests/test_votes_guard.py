@@ -222,13 +222,37 @@ def test_a_request_by_members_is_no_count_darlington():
 
 
 def test_one_member_twice_on_one_side_is_refused():
-    # Rochford: "J Newport" and "L Newport", with only one Newport known, were both put on Councillor L J Newport
+    # Glasgow-style: "Scott" for Bailie Scott and for Councillor Scott, with one Scott known: neither fits better
+    text = ("a roll call vote was taken as follows: For (3) Councillors Ahmed, Bailie Scott and Scott Against (1) "
+            "Councillor Mace Abstain (0)")
+    refused: list[str] = []
+    found = votes.parse(text, members("Ali Ahmed", "Jane Scott", "Steve Mace"), refused=refused)
+    assert found == []
+    assert refused == ["one member twice on one side: Bailie Scott and Scott"]
+
+
+def test_a_member_goes_to_the_name_that_fits_them_best():
+    # Rochford: "J Newport" and "L Newport", with only Councillor L J Newport known, were both put on him (live, 2026)
     text = ("a recorded vote was taken as follows: For (3) Cllrs S Wootton, J Newport and L Newport Against (1) Cllrs "
             "S Mace Abstain (0)")
     refused: list[str] = []
     found = votes.parse(text, members("Simon Wootton", "L J Newport", "Steve Mace"), refused=refused)
-    assert found == []
-    assert refused == ["one member twice on one side: J Newport and L Newport"]
+    assert refused == [] and votes.refusal(found) is None
+    assert {v.name: v.member_id for v in found if "Newport" in v.name} == {"J Newport": "", "L Newport": "L J Newport"}
+    # Wychavon: "T Rowley" is Tony Rowley, so "Mrs A M Rowley" in the same vote is Margaret Rowley (not Tony, whose
+    # long form, Anthony, starts with A); before, both went to Tony and the vote was dropped as his on two sides
+    text = ("A recorded vote was taken. For (2): Councillors Mrs A M Rowley and Wootton. Against (1): Councillors "
+            "T Rowley. Abstentions (0)")
+    found = votes.parse(text, members("Tony Rowley", "Margaret Rowley", "Simon Wootton"))
+    assert {v.name: v.member_id for v in found if "Rowley" in v.name} == {
+        "Mrs A M Rowley": "Margaret Rowley", "T Rowley": "Tony Rowley"}
+    # Rushmoor: "Sophia Choudhary" is Sophia, so "the Mayor (Cllr M.S. Choudhary)", who isn't listed, is nobody
+    text = ("On a Recorded Vote, there voted FOR: Cllrs Sophia Choudhary and A.K. Chowdhury (2); AGAINST: Cllrs "
+            "K. Dibble (1); and ABSTAINED: Cllr T.W. Mitchell and the Mayor (Cllr M.S. Choudhary) (2) and the "
+            "Recommendations were DECLARED CARRIED.")
+    found = votes.parse(text, members("Sophia Choudhary", "Abul Chowdhury", "Keith Dibble", "Thomas Mitchell"))
+    assert {v.name: v.member_id for v in found if "Choudhary" in v.name} == {
+        "Sophia Choudhary": "Sophia Choudhary", "the Mayor ( M.S. Choudhary)": ""}
 
 
 def test_refusal_reads_each_vote_of_an_item_on_its_own():
@@ -261,3 +285,20 @@ def test_a_result_that_contradicts_the_counts_is_not_shown():
     assert titles.outcome({"outcome": "approved", "counts": {"for": 2, "against": 3}}) == ""
     assert titles.outcome({"outcome": "fell", "counts": {"for": 4, "against": 3}}) == ""
     assert titles.outcome({"outcome": "lost", "counts": {"for": 2, "against": 3}}) == "lost"
+
+
+def test_a_count_before_the_names_does_not_end_the_list():
+    # East Cambridgeshire, 21 February 2023: "FOR: (8) – Cllrs ..."; the count closing a list (Dundee's "Tolland (14);")
+    # is only ever after a name
+    text = ("a recorded vote was taken on the Amendment: FOR: (3) – Cllrs Cane, Dupré, C Whelan AGAINST: (2) – Cllrs "
+            "C Ambrose Smith, D Ambrose Smith ABSTENTIONS: (0) The Amendment was declared to be lost.")
+    ms = members("Charlotte Cane", "Lorna Dupré", "Christine Whelan", "Christine Ambrose Smith", "David Ambrose Smith")
+    refused: list[str] = []
+    found = votes.parse(text, ms, refused=refused)
+    assert refused == [] and votes.refusal(found) is None
+    assert Counter(v.side for v in found) == {"for": 3, "against": 2}
+    assert {v.member_id for v in found if v.side == "against"} == {"Christine Ambrose Smith", "David Ambrose Smith"}
+    # where the page's running footer swallowed the last name ("... Webber Agenda Item 7 - page 15 210223 Council
+    # Mins ABSTENTIONS"), the names read are one short of the count, and the vote is left out
+    found = votes.parse(text.replace("D Ambrose Smith", "D Ambrose Smith Agenda Item 7 - page 15 210223 Council Mins"), ms)
+    assert votes.refusal(found) == "the minutes print “AGAINST: (2)”, and 1 names were read for against"

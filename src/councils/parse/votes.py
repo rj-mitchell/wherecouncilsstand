@@ -66,8 +66,10 @@ _STOP = re.compile(
     r"|(?:motion|amendment|recommendations?|proposals?|objection)s? (?:was |were )?(?:carried|lost|fell|defeated|agreed)\b"
     r"|total (?:equals|votes|number)\b))"
     # a count in brackets that ends a list, before what follows it: "... Smith and Tolland (14); Bailies Keenan ..."
-    # (Dundee), "... and Richardson (6) - Lord Provost Borthwick ... being absent"
-    r"|(?:(?<=\(\d\))|(?<=\(\d\d\))|(?<=\(\d\d\d\)))\s*(?=[;–—-]\s)"
+    # (Dundee), "... and Richardson (6) - Lord Provost Borthwick ... being absent"; never a count before the names
+    # ("FOR: (8) – Cllrs Cane, Dupré, ...", East Cambridgeshire)
+    r"|(?:(?<=[^\W\d_]\s\(\d\))|(?<=[^\W\d_]\(\d\))|(?<=[^\W\d_]\s\(\d\d\))|(?<=[^\W\d_]\(\d\d\))"
+    r"|(?<=[^\W\d_]\s\(\d\d\d\))|(?<=[^\W\d_]\(\d\d\d\)))\s*(?=[;–—-]\s)"
     # a new sentence that isn't a name: "Councillor Gill. The proposed motion therefore FELL."
     r"|(?<=\w\w)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bDr)(?<!\bSt)\.\s+(?=(?-i:[A-Z][a-z]+\s+(?!and\b)[a-z]))",
     re.I,
@@ -163,6 +165,31 @@ class Matcher:
             words = full.split()
             if len(words) >= 3:
                 self.by_surname.setdefault(" ".join(words[-2:]), []).append(m)
+
+    def how_well(self, written: str, member_id: str) -> int:
+        """How closely a name as written fits the member it was matched to: 4 their whole name; 3 their first name, or
+        its first letter, written first ("T Rowley" for Tony Rowley); 2 a long or short form of it ("A M Rowley" for
+        Tony, Anthony); 1 only another of their names or initials ("M.S. Choudhary" for Sophia Choudhary), or the
+        surname alone."""
+        member = next((m for m in self.members if m.member_id == member_id), None)
+        if member is None:
+            return 0
+        if " ".join(_HONOURS.sub(" ", written).split()).lower() == " ".join(_HONOURS.sub(" ", member.name).split()).lower():
+            return 4
+        given, theirs = _given(written), _given(member.name)
+        if not given or not theirs:
+            return 1
+        first = given[0]
+        if _INITIALS.match(first) or len(first.strip(".")) == 1:
+            if _letters(first)[:1] == _plain(theirs[0])[:1]:
+                return 3
+        elif _plain(first) == _plain(theirs[0]):
+            return 3
+        return 2 if _first_fits(first, member.name) else 1
+
+    def without(self, member_id: str) -> Matcher:
+        """The same members but one, to match again a name that another name in the same vote fits better."""
+        return Matcher([m for m in self.members if m.member_id != member_id])
 
     def match(self, written: str) -> str:
         w = written.strip()
@@ -1188,9 +1215,10 @@ def parse(text: str, members: list[Member], strict: bool = False, refused: list[
         listed += [(side, [name]) for side, name in _stragglers(flat, names_end, next_start)]
         found: list[Vote] = []
         twice: list[str] = []
+        matched = _one_name_each(matcher, [name for _, names in listed for name in names])
         for side, names in listed:
             for name in names:
-                member_id = matcher.match(name)
+                member_id = matched[name]
                 if (side, member_id) in seen:
                     if _ROLE.fullmatch(name.strip()):
                         continue             # "The Mayor" beside the mayor's own name: counted once
@@ -1207,6 +1235,31 @@ def parse(text: str, members: list[Member], strict: bool = False, refused: list[
             continue
         out.extend(found)
     return out
+
+
+def _one_name_each(matcher: Matcher, names: list[str]) -> dict[str, str]:
+    """Each name in one vote, matched; where two different names were matched to the same member, the member goes to
+    the name that fits them best, and the others are matched again without them: "T Rowley" is Tony Rowley, so
+    "Mrs A M Rowley" in the same vote is Margaret Rowley, not Tony (Anthony); "Sophia Choudhary" is Sophia, so "the
+    Mayor (M.S. Choudhary)" is nobody listed. Where none fits best ("Scott" for Bailie Scott and for Councillor
+    Scott), or the same name is written twice, the names are left as matched, for the checks after."""
+    matched = {name: matcher.match(name) for name in names}
+    claims: dict[str, list[str]] = {}
+    for name, member_id in matched.items():
+        if member_id and not _ROLE.fullmatch(name.strip()):
+            claims.setdefault(member_id, []).append(name)
+    for member_id, claimants in claims.items():
+        if len(claimants) < 2:
+            continue
+        scores = {name: matcher.how_well(name, member_id) for name in claimants}
+        top = max(scores.values())
+        if sum(1 for v in scores.values() if v == top) != 1:
+            continue
+        others = matcher.without(member_id)
+        for name in claimants:
+            if scores[name] < top:
+                matched[name] = others.match(name)
+    return matched
 
 
 _QUESTION = r"(?:\s+(?:of\s+)?(?:the\s+)?(?:motion|amendment|recommendations?|budget|proposals?|resolutions?|report))?"

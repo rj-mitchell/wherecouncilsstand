@@ -1702,17 +1702,27 @@ about its counts agrees with the names read; anything else is left out and count
   never Councillor Ryan Brent, "Dean Cohen" never Philip Cohen; short forms ("Bob" for Robert) and one-letter
   differences in longer names still fit. Where several members fit, the one whose first name or all of whose
   initials the written ones are ("E M Giles"); otherwise none. "MA" is no longer taken for a degree ("McKillop
-  MA"). A name matching one member twice on a side no longer drops the second silently: the vote is refused.
+  MA"). Within one vote, where two different names were matched to one member, the member goes to the name that
+  fits them best (their whole name, then their first name or its initial written first) and the other is matched
+  again without them: "T Rowley" is Tony Rowley, so "Mrs A M Rowley" beside him is Margaret Rowley; "Sophia
+  Choudhary" is Sophia, so "the Mayor (M.S. Choudhary)" is nobody listed; "L Newport" is Councillor L J Newport, so
+  "J Newport" is nobody listed. Where neither fits better ("Mr Cole" and "Mrs Cole", "Bailie Scott" and "Scott"),
+  the vote is refused rather than one member counted twice or the second dropped silently.
 
 - **The result** (K5): `titles.outcome`, which already kept a result that contradicts the counts out of titles,
   now sets the result everywhere a vote is given (`Data._make_votes`: the vote's page, the council's page, the API,
   the plain pages and a briefing's sources). "Agreed" and "approved" count as carried, "defeated", "fell" and
   "rejected" as lost. The live check found 299 such votes.
 
-Re-reading the live site's extracts with the new reader (a sample of about 6,600 of 10,993 votes; the live site's
-extracts are cut, so this undercounts what the full minutes give): about 3% of votes change (mostly sides now read
-that were lost or misplaced), and about 8% are refused, of which "one member twice on one side" is the largest
-group. The owner re-parses on the server and compares before unhiding (docs/OPERATIONS.md, "After a parser fix").
+Re-reading the live site's extracts of all 10,993 named votes with the new reader (8 December 2026). 1,127 were
+read from tables and were not re-read here. Of the other 9,866, the old reader gives the live result again from the
+extract for 9,086: of those, 8,248 are unchanged, 205 change (sides now read that were lost or misplaced: abstentions
+read, Manchester's sides the right way round) and 633 are refused or not read (237 for a "for" count that the names
+don't make, 174 for one member twice on one side, 57 for names under headings that make no vote; most are the live
+site's errors: a candidate election read as a vote, "spoke in favour" read as a side). The other 780 extracts are
+cut short, so only the full minutes can tell: 184 unchanged, 10 changed, 586 not read from the extract. So about 2%
+of named votes change and between 6% and 11% are refused. The owner re-parses on the server and compares before
+unhiding (docs/OPERATIONS.md, "After a parser fix").
 
 Tests: `tests/test_votes_guard.py` (each from the minutes' own words), `tests/test_ocr.py`.
 
