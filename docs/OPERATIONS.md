@@ -571,9 +571,34 @@ docker compose run --rm -T app councils hidden      # what is still hidden
 curl -s https://wherecouncilsstand.com/api/status | python3 -m json.tool | grep refused_votes
 ```
 
-The dated correction for the fixes is in `config/corrections.toml` and is on the corrections log once deployed; a
+For the second set of fixes of 8 December 2026 (docs/DECISIONS.md, 73: casting votes, which of a motion and an
+amendment was carried, titles in names, page printing in PDF minutes, Bristol's table) nothing needs hiding first:
+no named councillor moves to a side the minutes don't give them. Do steps 2 to 4 above without `--hidden`, and
+deploy the same day, since the correction goes with it. The comparison now also says how many votes have their
+result read differently ("N votes with their result read differently"), with each pair of results, and `--list`
+lists those votes; expect about 330, nearly all of them divisions in Scottish councils that now say "motion carried"
+or "amendment carried", or no result where the minutes don't say which. Open a few, and every vote whose sides
+changed, against the minutes.
+
+The dated corrections for the fixes are in `config/corrections.toml` and are on the corrections log once deployed; a
 later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
 votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.
+
+### The Ombudsman's figures
+
+Each English council's page gives the Local Government and Social Care Ombudsman's figures for it (decision 72),
+from `data_static/ombudsman.csv`, which is kept with the code. Once a year, when the Ombudsman publishes its annual
+review of local government complaints (usually in the summer), build it again on a development machine, look at the
+difference and commit it; the site shows it from the next deploy:
+
+```bash
+uv run python scripts/ombudsman.py           # about a minute: two spreadsheets a year, a second apart
+git diff --stat data_static/ombudsman.csv    # a new year's rows, and no others changed
+uv run pytest tests/test_ombudsman.py
+```
+
+The script writes nothing if a council's name no longer matches the registry (a council renamed or created): it
+names the council, which goes in its `ALIASES`.
 
 ### Removing a name the rules missed
 

@@ -50,6 +50,15 @@ describe("vote links", () => {
       "lost, for 3, against 5, abstained 1",
     );
   });
+  it("say a casting vote only on a tie, and which of a motion and an amendment was carried, as the server does", () => {
+    const tie = { ...v, outcome: "lost on the casting vote", counts: { for: 14, against: 14, abstain: 0 } };
+    expect(shownOutcome(tie)).toBe("lost on the casting vote");
+    expect(shownOutcome({ ...tie, counts: { for: 18, against: 17, abstain: 0 } })).toBe("");
+    const division = { ...v, question: "motion or amendment", counts: { for: 13, against: 16, abstain: 0 } };
+    expect(shownOutcome({ ...division, outcome: "carried" })).toBe("");
+    expect(shownOutcome({ ...division, outcome: "amendment carried" })).toBe("amendment carried");
+    expect(shownOutcome({ ...division, outcome: "motion carried" })).toBe("");
+  });
   it("never print 0 for a side that couldn't be read", () => {
     const partial = { ...v, outcome: "carried", counts: { for: 70, against: 0, abstain: 0 }, partial: true };
     expect(shortTally({ ...partial, vote_id: "x", date: "2026-02-26", kind: "council", item: "" })).toBe(

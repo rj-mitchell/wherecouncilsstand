@@ -149,6 +149,9 @@ Stand.
   Statistics licensed under the Open Government Licence v.3.0. The ONS asks lookups to carry that statement only (no
   Ordnance Survey notice).
 - Each constituency's MP: Where MPs Stand's public list of current members.
+- Complaints to the Local Government and Social Care Ombudsman, for each council in England: its annual review
+  data, © Commission for Local Administration in England, reproduced accurately and without amendment under its
+  terms (https://www.lgo.org.uk/copyright; [decision 72](docs/DECISIONS.md)).
 
 Text written by the site, including briefings, and the data it publishes are licensed under CC BY 4.0
 ([the small print](https://wherecouncilsstand.com/small-print#reuse); [Use it](https://wherecouncilsstand.com/use-it)

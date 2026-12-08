@@ -27,7 +27,10 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
     overall control and its latest named vote, and its first section is "Recent decisions and named votes", with its
     latest meeting and its latest named votes, moved there from under "Named votes" (the research plan of
     8 December 2026, C1 and C2). Asserted in test_pages.py.
-11. The councils page has a postcode box (C3). Asserted in test_pages.py."""
+11. The councils page has a postcode box (C3). Asserted in test_pages.py.
+12. A council's page in England gives the Local Government and Social Care Ombudsman's figures for it, year by year
+    (the research plan of 8 December 2026, C5; decision 72; the API gives ``ombudsman``). Asserted in
+    test_ombudsman.py."""
 
 from __future__ import annotations
 
@@ -48,6 +51,7 @@ _NEW_SECTIONS = re.compile(
     r"|<h2>Other named votes (?:on this item|at this meeting)</h2><ul[^>]*>.*?</ul>"
     r"|<nav class=\"vote-steps\".*?</nav>"
     r"|<section class=\"seats\".*?</section>"
+    r"|<section class=\"ombudsman\".*?</section>"
     r"|<p class=\"wts-note\">Partial coverage[:.][^<]*</p>"
     r"|(?<=<div id=\"latest-votes\">)<section class=\"latest-votes\".*?</section>", re.S)
 
@@ -73,7 +77,7 @@ def comparable(entry: Any) -> Any:
     entry = dict(entry)
     case, body = entry["case"], entry.get("json")
     if isinstance(body, dict) and case.startswith("/api/councils/") and "votes" in body:
-        entry["json"] = {**{k: x for k, x in body.items() if k not in ("mps", "ends", "takes_over", "note")},
+        entry["json"] = {**{k: x for k, x in body.items() if k not in ("mps", "ends", "takes_over", "note", "ombudsman")},
                          "votes": [_vote(v) for v in body["votes"]]}
     elif isinstance(body, dict) and case.startswith("/api/votes/"):
         entry["json"] = _vote(body)

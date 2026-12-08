@@ -1816,3 +1816,117 @@ run:
 The implementer's choices: the notes' wording; a vote is shown again only after the owner checks it against the
 minutes, never by the script; a hidden vote the reader now leaves out stays hidden (it has no page). The correction
 says every council's minutes have been read again, so it should be deployed on the day `councils parse` is run.
+
+## 72. The Ombudsman's figures on a council's page (the research plan of 8 December 2026, C5)
+
+The plan's C5: the Local Government and Social Care Ombudsman's figures for each council (complaints decided, the
+share upheld and compliance with its recommendations, per year, from its annual review data), on the council's page,
+with the source and the year, in the publisher's own terms, with no ranking and no judgement words; its reuse terms
+checked first, and a link to its page for the council in their place if they don't allow reuse.
+
+- **Its terms allow it.** The Ombudsman's copyright page (<https://www.lgo.org.uk/copyright>, read on 8 December
+  2026): "You may re-use the information on this website free of charge in any format", on four conditions:
+  acknowledge the source and its copyright when supplying it to others; reproduce it accurately, without amendment;
+  don't use it in a misleading way; don't use it mainly to advertise a product or service. So the figures are shown,
+  as published, with "© Commission for Local Administration in England" (the body that runs the Ombudsman) and a link
+  to the data, and the council's own page on the Ombudsman's site is linked as well. The small print says the
+  figures are the Ombudsman's and under its terms, not the site's CC BY 4.0.
+- **What is shown** (`ombudsman.py`, `api/plaintext.py`, `council.tsx`): "Complaints to the Ombudsman", after who
+  runs the council and before its MPs (on a council not yet read, after its links to Where Landlords Stand), for
+  every council in England: a row for each year from 2018-19 (when the record starts) with complaints and enquiries
+  decided, investigated, upheld, the uphold rate and compliance with recommendations ("100% of 107"); the
+  Ombudsman's own words for "upheld" and for compliance quoted under it; "No investigations" (its words) and "None
+  recorded" where there is nothing to give a rate of. Not the averages of similar authorities, the upheld decisions
+  per 100,000 residents or the satisfactory remedy rate, which the sheets also give: the first two compare councils,
+  and the plan names three figures. The API gives the same as `ombudsman` on `/api/councils/{code}`.
+- **Where it comes from:** `scripts/ombudsman.py` builds `data_static/ombudsman.csv` from the yearly XLSX data sheets
+  (docs/DATA.md says how names are matched; a county council that has gone is never matched to the unitary council
+  that replaced it). It is run once a year by hand (docs/OPERATIONS.md, "The Ombudsman's figures"): nothing is
+  fetched from the Ombudsman while a page is served or by the nightly update.
+- **Checked against the primary source:** for 2023-24 to 2025-26, the years the Ombudsman also publishes as CSV,
+  every figure the site keeps for every council (4,755) is what the CSV prints; 48 council-years chosen at random,
+  from 2018-19 to 2025-26, were compared with the Ombudsman's own page for the council and year: 47 agree in every
+  figure, and Kirklees's compliance outcomes for 2021-22 are 12 in the data sheet and 13 on its page (the site
+  gives the sheet's figure, as the annual review data, with its year).
+
+The implementer's choices: the section's name and its place; "Decided" for "complaints and enquiries decided" in
+the table's heading, with the full words in the note under it; investigated as the sheet's "Not Upheld" and
+"Upheld" together, as the Ombudsman's own page for each council gives it; England only, since the Ombudsman covers
+no other nation (Wales's, Scotland's and Northern Ireland's public services ombudsmen publish their own figures,
+not added); councils only, not strategic authorities, whose rows the sheets also have. Tests:
+`tests/test_ombudsman.py`, `web/src/__tests__/ombudsman.test.tsx`, `tests/seo.py` (the section and the API's field
+set aside in the parity tests).
+
+## 73. The council parser's remaining items, and two questions that ask the opposite (the research plan of 8 December 2026, K7)
+
+The plan's K7: the audit's parser items left after Batch 0 (none of which puts a councillor on the wrong side), the
+evaluation set's pair of opposite questions (CNL-03), and the same re-read as Batch 0 after the change.
+
+- **Casting votes (PAR-FC-04).** Where the names read make a tie and the sentences after the lists say the chair
+  gave a casting vote, and to which side ("the Chair had a casting vote, which she used to vote against the
+  amendment"), the result is "carried on the casting vote" or "lost on the casting vote" (`parse/votes.py`,
+  `_casting`). One that was declined gives none of its own; one said of the other question (a vote on the motion
+  after "in favour of the amendment") gives none; where it and the result the minutes give disagree, no result is
+  shown. A casting vote shown beside sides that are not equal is not shown (`titles.outcome`, and the app's
+  `shownOutcome`).
+- **Role titles kept in names (PAR-FC-07).** A council's lists often write a role with a name ("David Cameron, the
+  Lord Provost", "The Right Worshipful the Lord Mayor Councillor Gemma Rolstone", "Barry Rawlings - Leader of the
+  Council and Cabinet Member for ...", "Elected Mayor, Gordon Oliver"), and often the role held now, not on the
+  vote's date. `votes.plain_name` takes it off: names on votes' pages, meetings' attendance and briefings' source
+  cards are shown without it (a peer's "Lord" is a name and stays). The matcher no longer reads a title in a name: a
+  name written only as a role ("Lord Provost", "Depute Provost", "the Convener", "Mayor") is matched only to the
+  member the meeting's attendance records in that role, and to no one otherwise. Before, "Lord Provost" could match
+  a member listed as "..., the Depute Provost" by the last word of the name (Aberdeen, 14 December 2020, where the
+  K2 guard then refused the vote, the same member being on one side twice), and a member listed as "Jay Mercer -
+  Leader" could not be matched by "Mercer".
+- **"Carried" said of the motion or the amendment (PAR-FC-10).** In a Scottish division between a motion and an
+  amendment, "carried" alone doesn't say which: the result is now "motion carried" or "amendment carried" where the
+  words say which ("Council agreed the amendment"; "the motion was lost" is the amendment carried), and none where
+  they don't, nor where they speak of one of several numbered amendments. 63 live votes of 8 December showed
+  "carried" where the amendment won. A result already stored as "carried" or "lost" on such a vote is no longer
+  shown, until the council is read again. After a vote on an amendment, "the substantive (or original) motion was
+  carried" is the next question's result, not the amendment's. A heading "For the motion" is not taken to mean the
+  vote was on the motion: minutes use it for votes on amendments too.
+- **Page headers and footers in PDF minutes (PAR-FC-11).** `votes.without_page_marks` takes out a line that is a
+  page's number ("Page 21", "Agenda Item 7 - page 15", "The City of Edinburgh Council – 19 September 2019 Page 4 of
+  46") and the line next to it where that is only what the page prints ("200224 Council Mins"): never a line that
+  could be a name or a heading, and the words of a page-number line that could be names stay. Lists that ran into
+  a footer were refused by the count check (East Cambridgeshire: "FOR: (9) ... Wade and Wilson Page 21 200224
+  Council Mins AGAINST: (14)"). Reading PDF columns properly (about six hours more in the plan) is not done.
+- **Lists that run into Falkirk's and Edinburgh's "Decision".** A list now ends before "Decision" and a capital
+  ("... Webber and Whyte Decision To approve the motion"), where the last name was lost.
+- **Bristol's vote table (PAR-FC-13).** Its table of 12 February 2026 has a column of surnames and one of whole names
+  ("Townsend | Ani Townsend"), read as one name ("Townsend Ani Townsend"), which matched no one for four members.
+  The whole name is read, with the surname column's spelling where the two differ by a letter ("Malik | Abdul
+  Mali").
+- **Two questions that ask the opposite (CNL-03).** `eval/questions.toml` holds "Why did Kent County Council decide to
+  stop taking unaccompanied asylum-seeking children?" and "... decide to take more ...", each naming the other as
+  `opposite`. `councils evaluate` reports any filter on which the two are read differently, as a problem for each,
+  even where both are read wrongly: the wording takes a side, the reading must not. Each must find Kent's minutes,
+  and a briefing of either says first where the records don't show what it takes for granted (decision 69).
+
+**The re-read** (as Batch 0's, decision 68): every live named vote of 8 December (10,993) read again from its extract
+with the parser before this change and after it, with the vote's members and the council's other matched members.
+1,127 were read from tables (not from text); 1,217 neither parser reads from the extract, which is cut short. Of the
+other 8,649: 8,568 the same; 68 with a name matched differently and every side the same (Leicester's "Soulsby (City
+Mayor)" and Cambridgeshire's "Mercer" and "Raby" now matched; 19 Aberdeen votes' "Cameron" and 3 Middlesbrough votes'
+"Cooke" now unmatched, as the re-read pools members from every year, where the server matches from the meeting's own
+list and those of the year around it); 11 with a side's names changed, all before "Decision": 9 with the last name
+of a list now read, which the minutes give and the site missed (7 in Edinburgh, 2 in Hart), and 2 with a last name
+cleaned of the words after it (Falkirk's "Baillie Kerr Decision", St Albans's "T. Heritage COUNCIL DECISION That");
+2 read where they weren't (Adur's and Worthing's "Abstentions: (0) Decision The Executive"); none newly refused. 331
+show a different result: 240 Scottish divisions now say which of the two was carried, 43 say nothing where they said
+"carried" or "lost" and the minutes don't say which, 43 say a tie was decided by the casting vote, and 5 have a
+result where they had none. Every changed side, every casting vote and a sample of the Scottish results were
+compared with their extracts; none says other than the minutes. East
+Cambridgeshire's 26 minutes documents with named votes, read whole: 46 votes before, 50 after (the four that the
+footers refused, each checked against the minutes, names and sides as printed), the other 46 unchanged. Bristol's
+13 votes of 12 February 2026: 855 names now written once, 50 more matched (four members), none matched differently.
+
+The implementer's choices: the result's wording ("carried on the casting vote", "motion carried"); a result shown
+only where the minutes say it, never inferred from the counts; no result where a casting vote and the minutes'
+result disagree; the opposite pair's subject, which the record holds (Kent's minutes); a pair checked only for being
+read the same way, since the evidence found for two wordings may rightly differ. `scripts/compare_votes.py` now also
+counts and lists votes whose result is read differently. The correction (`config/corrections.toml`) says what the
+pages said that was wrong; like decision 71's, it should be deployed on the day `councils parse` is run. Tests:
+`tests/test_votes_k7.py`, `tests/test_evaluate.py`, `tests/test_compare_votes.py`, `web/src/__tests__/draw.test.tsx`.

@@ -23,10 +23,10 @@ from typing import Any, TypeVar
 import duckdb
 import pyarrow.parquet as pq
 
-from councils import authority, gaps, scrub, sisters, store, suppress
+from councils import authority, gaps, ombudsman, scrub, sisters, store, suppress
 from councils.api import titles
 from councils.config import Settings
-from councils.parse.votes import all_sides_read
+from councils.parse.votes import all_sides_read, plain_name
 from councils.reference import lists, people
 from councils.registry import (
     CATEGORY_NAMES,
@@ -214,11 +214,10 @@ def authority_members(meetings: list[dict[str, Any]], att: list[dict[str, Any]])
 
 
 def _plain_name(name: str) -> str:
-    """"The Deputy Mayor, Councillor Dominique Williams" -> "Dominique Williams": the role is the meeting's, not
-    the person's name."""
-    name = re.sub(r"^(?:the\s+)?(?:(?:deputy|lord|civic|vice)\s+)*(?:mayor|chair(?:man|woman|person)?),?\s*", "", name,
-                  flags=re.I)
-    return re.sub(r"^(?:Councillor|Cllr\.?|Cynghorydd)\s+", "", name.strip())
+    """"The Deputy Mayor, Councillor Dominique Williams" -> "Dominique Williams"; "David Cameron, the Lord Provost"
+    -> "David Cameron": the role is an office, often the one held now rather than on the date, not the person's name
+    (parse/votes.py, ``plain_name``; PAR-FC-07)."""
+    return plain_name(name)
 
 
 def _link(v: dict[str, Any]) -> dict[str, Any]:
@@ -613,7 +612,10 @@ class Data:
                                                        lambda: self._council(gss, entry["type"]))}
         # where its record meets the sister sites': Where Landlords Stand's pages for it, and the MPs whose seats
         # overlap it on Where MPs Stand (decision 31), from files kept here, never asked of another site now
-        return {**page, "landlords": sisters.landlords(gss), "mps": sisters.mps(self.settings, gss)}
+        # and the Local Government and Social Care Ombudsman's figures for it, where it is a council in England
+        # (decision 72), from a file kept here
+        return {**page, "landlords": sisters.landlords(gss), "mps": sisters.mps(self.settings, gss),
+                "ombudsman": ombudsman.figures(gss)}
 
     def _council(self, gss: str, kind: str) -> dict[str, Any]:
         """What a loaded council's page shows from its own record."""

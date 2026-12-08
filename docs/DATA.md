@@ -674,6 +674,35 @@ the list again into the data folder (`mps.json` there), and keeps the last good 
 reached or answers with something that isn't the list ([`OPERATIONS.md`](OPERATIONS.md)). A seat with no MP on the
 list is named without a link; an MP is linked only if Where MPs Stand lists them.
 
+## The Ombudsman's figures: `data_static/ombudsman.csv` (decision 72)
+
+Each English council's page gives the Local Government and Social Care Ombudsman's figures for it, for each year
+from April to March since 2018-19: complaints and enquiries decided, those investigated (the sheet's "Not Upheld"
+and "Upheld" together, as the Ombudsman's own page for the council gives them), those upheld and its uphold rate,
+and its compliance rate with the number of compliance outcomes recorded in the year. They come from the data sheets
+of its annual review of local government complaints
+(<https://www.lgo.org.uk/information-centre/reports/annual-review-reports/local-government-complaint-reviews>):
+"complaints decided" and "remedy and compliance outcomes", one of each a year, read as XLSX, the one format every
+year has (2023-24 on also have CSV). The averages of similar authorities and the upheld decisions per 100,000
+residents that the sheets also give are left out: the site doesn't compare councils. A rate is shown as the
+Ombudsman's spreadsheet shows it, a whole number per cent (the sheets store a fraction from 2020-21, the per cent
+before). The file gives each row's sheet, the name the Ombudsman wrote, and the council's page on its site.
+
+It is built by `scripts/ombudsman.py`, which matches the Ombudsman's names to the registry's by their words
+(`&` for "and", without "Council", "Borough", "City" and the like; "County" is kept, so Somerset County Council is
+never taken for Somerset Council), with four names listed by hand. It stops, writing nothing, if two names in a year
+match one council, or a council in England has no row in the latest year. 2,504 rows, 317 councils, 2018-19 to
+2025-26, on 8 December 2026. Its terms of reuse (<https://www.lgo.org.uk/copyright>, read on 8 December 2026): the
+information on its site may be reused free of charge in any format, if the source and its copyright are
+acknowledged, it is reproduced accurately and without amendment, it is not used in a misleading way, and not
+mainly to advertise a product or service. The council's page and the small print acknowledge it ("© Commission for
+Local Administration in England"). Run the script once a year, when the Ombudsman publishes its annual review
+(`OPERATIONS.md`, "The Ombudsman's figures").
+
+The data sheet is what the Ombudsman published at the time: its live page for a council can differ slightly where it
+has recorded more since (a check of 48 council-years on 8 December 2026 found one figure different, Kirklees's
+compliance outcomes for 2021-22, 12 in the sheet and 13 on its page).
+
 ## Licence
 
 Council documents are the council's copyright. See decision 10 in [`DECISIONS.md`](DECISIONS.md) for how they are

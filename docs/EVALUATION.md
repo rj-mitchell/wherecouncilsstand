@@ -6,7 +6,7 @@ contain. Every change to how questions are read or how the minutes are searched 
 change that helps one kind of question but breaks another is caught. Where MPs Stand and Where Countries Stand keep
 sets like it, and `councils evaluate` is adapted from Where Countries Stand's.
 
-It is a starter set of 40 questions (31, and nine from [the audit of December 2026](#the-audit-run-of-december-2026)). Add to it whenever a real question is read badly or finds the wrong evidence:
+It is a starter set of 42 questions (31, nine from [the audit of December 2026](#the-audit-run-of-december-2026), and a pair that ask the opposite of each other, from the research plan of 8 December 2026, CNL-03). Add to it whenever a real question is read badly or finds the wrong evidence:
 the question as asked, and what it should have produced.
 
 ## Scoring
@@ -23,6 +23,10 @@ Nothing is written: no briefing, and no cost unless `--with-model` is given.
 2. The evidence. For questions marked `no_records` (for example, a year before the record starts in May 2018),
    nothing should be found, so the briefing says "No records found." For questions with `include`, the sources found
    must include at least one from each council listed (by GSS code).
+3. Opposite questions. Two questions marked `opposite` of each other ask the same thing from opposite sides ("Why
+   did Kent County Council decide to stop taking unaccompanied asylum-seeking children?" and "... to take more ...").
+   They must be read the same way: a filter chosen for one and not the other (a party, a date, a kind of meeting) is
+   reported against both, since the wording of a loaded question must not change which records are searched.
 
 The questions cover topics with no filters, dates, each of the four nations, parties (who runs the council, and what
 councillors of a party did), named councils and kinds of meeting, kinds of council, and a question about planning,

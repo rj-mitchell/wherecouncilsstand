@@ -7,8 +7,18 @@ import { KIND_LABEL, longDate, sideLabel } from "../format";
 /** The result as the minutes give it, or nothing where it doesn't agree with the count (api/titles.py, outcome). */
 export function shownOutcome(v: Pick<VoteLink, "outcome" | "counts" | "partial" | "question">): string {
   const c = v.counts;
-  if (v.partial || v.question === "motion or amendment") return v.outcome;
-  if ((v.outcome === "carried" && c.for < c.against) || (v.outcome === "lost" && c.for > c.against)) return "";
+  if (v.partial) return v.outcome;
+  const casting = v.outcome.endsWith(" on the casting vote");
+  // a casting vote only decides a tie
+  if (casting && c.for !== c.against) return "";
+  const word = v.outcome.replace(/ on the casting vote$/, "");
+  if (v.question === "motion or amendment") {
+    // which of the two was carried, where the minutes say; "carried" alone doesn't say which
+    return (word === "motion carried" && c.for >= c.against) || (word === "amendment carried" && c.against >= c.for)
+      ? v.outcome
+      : "";
+  }
+  if ((word === "carried" && c.for < c.against) || (word === "lost" && c.for > c.against)) return "";
   return v.outcome;
 }
 
