@@ -1816,3 +1816,43 @@ run:
 The implementer's choices: the notes' wording; a vote is shown again only after the owner checks it against the
 minutes, never by the script; a hidden vote the reader now leaves out stays hidden (it has no page). The correction
 says every council's minutes have been read again, so it should be deployed on the day `councils parse` is run.
+
+## 72. The Ombudsman's figures on a council's page (the research plan of 8 December 2026, C5)
+
+The plan's C5: the Local Government and Social Care Ombudsman's figures for each council (complaints decided, the
+share upheld and compliance with its recommendations, per year, from its annual review data), on the council's page,
+with the source and the year, in the publisher's own terms, with no ranking and no judgement words; its reuse terms
+checked first, and a link to its page for the council in their place if they don't allow reuse.
+
+- **Its terms allow it.** The Ombudsman's copyright page (<https://www.lgo.org.uk/copyright>, read on 8 December
+  2026): "You may re-use the information on this website free of charge in any format", on four conditions:
+  acknowledge the source and its copyright when supplying it to others; reproduce it accurately, without amendment;
+  don't use it in a misleading way; don't use it mainly to advertise a product or service. So the figures are shown,
+  as published, with "© Commission for Local Administration in England" (the body that runs the Ombudsman) and a link
+  to the data, and the council's own page on the Ombudsman's site is linked as well. The small print says the
+  figures are the Ombudsman's and under its terms, not the site's CC BY 4.0.
+- **What is shown** (`ombudsman.py`, `api/plaintext.py`, `council.tsx`): "Complaints to the Ombudsman", after who
+  runs the council and before its MPs (on a council not yet read, after its links to Where Landlords Stand), for
+  every council in England: a row for each year from 2018-19 (when the record starts) with complaints and enquiries
+  decided, investigated, upheld, the uphold rate and compliance with recommendations ("100% of 107"); the
+  Ombudsman's own words for "upheld" and for compliance quoted under it; "No investigations" (its words) and "None
+  recorded" where there is nothing to give a rate of. Not the averages of similar authorities, the upheld decisions
+  per 100,000 residents or the satisfactory remedy rate, which the sheets also give: the first two compare councils,
+  and the plan names three figures. The API gives the same as `ombudsman` on `/api/councils/{code}`.
+- **Where it comes from:** `scripts/ombudsman.py` builds `data_static/ombudsman.csv` from the yearly XLSX data sheets
+  (docs/DATA.md says how names are matched; a county council that has gone is never matched to the unitary council
+  that replaced it). It is run once a year by hand (docs/OPERATIONS.md, "The Ombudsman's figures"): nothing is
+  fetched from the Ombudsman while a page is served or by the nightly update.
+- **Checked against the primary source:** for 2023-24 to 2025-26, the years the Ombudsman also publishes as CSV,
+  every figure the site keeps for every council (4,755) is what the CSV prints; 48 council-years chosen at random,
+  from 2018-19 to 2025-26, were compared with the Ombudsman's own page for the council and year: 47 agree in every
+  figure, and Kirklees's compliance outcomes for 2021-22 are 12 in the data sheet and 13 on its page (the site
+  gives the sheet's figure, as the annual review data, with its year).
+
+The implementer's choices: the section's name and its place; "Decided" for "complaints and enquiries decided" in
+the table's heading, with the full words in the note under it; investigated as the sheet's "Not Upheld" and
+"Upheld" together, as the Ombudsman's own page for each council gives it; England only, since the Ombudsman covers
+no other nation (Wales's, Scotland's and Northern Ireland's public services ombudsmen publish their own figures,
+not added); councils only, not strategic authorities, whose rows the sheets also have. Tests:
+`tests/test_ombudsman.py`, `web/src/__tests__/ombudsman.test.tsx`, `tests/seo.py` (the section and the API's field
+set aside in the parity tests).

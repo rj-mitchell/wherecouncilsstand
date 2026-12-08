@@ -575,6 +575,22 @@ The dated correction for the fixes is in `config/corrections.toml` and is on the
 later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
 votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.
 
+### The Ombudsman's figures
+
+Each English council's page gives the Local Government and Social Care Ombudsman's figures for it (decision 72),
+from `data_static/ombudsman.csv`, which is kept with the code. Once a year, when the Ombudsman publishes its annual
+review of local government complaints (usually in the summer), build it again on a development machine, look at the
+difference and commit it; the site shows it from the next deploy:
+
+```bash
+uv run python scripts/ombudsman.py           # about a minute: two spreadsheets a year, a second apart
+git diff --stat data_static/ombudsman.csv    # a new year's rows, and no others changed
+uv run pytest tests/test_ombudsman.py
+```
+
+The script writes nothing if a council's name no longer matches the registry (a council renamed or created): it
+names the council, which goes in its `ALIASES`.
+
 ### Removing a name the rules missed
 
 Names of people who aren't councillors are removed by rules (`src/councils/parse/redact.py`), and the rules miss

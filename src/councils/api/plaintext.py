@@ -16,7 +16,7 @@ from urllib.parse import quote
 from wts_core.dates import long_date
 from wts_core.replies import safe_link
 
-from councils import sisters
+from councils import ombudsman, sisters
 from councils.api import titles
 from councils.api.data import MINUTES_GAP
 
@@ -383,7 +383,7 @@ def council_text(c: dict[str, Any]) -> str:
         parts.append(f"<p>This council isn’t covered yet. {e(' '.join(c.get('reasons') or []))} Councils are covered "
                      "when their minutes are published through a system the site can read (Modern.gov, CMIS or CoINS), "
                      "or on pages of their own website it can follow, and their site can be read.</p>")
-        return "".join(parts) + _landlords(c) + mps_text(c)
+        return "".join(parts) + _landlords(c) + ombudsman_text(c) + mps_text(c)
     parts.append(f"<p>Full council and cabinet meetings from {e(month_year(c.get('from')))} to "
                  f"{e(month_year(c.get('to')))}, read from the council’s {_link(c.get('site'), 'own record')}.</p>")
     parts.append(partial_note(c))
@@ -407,6 +407,7 @@ def council_text(c: dict[str, Any]) -> str:
     if c.get("control_timeline"):
         parts.append('<h2 id="control">Party in overall control</h2><ul>' + "".join(
             f"<li>From {e(month_year(t['from']))}: {e(t['name'])}</li>" for t in c["control_timeline"]) + "</ul>")
+    parts.append(ombudsman_text(c))
     parts.append(mps_text(c))
     parts.append(_votes_and_meetings(c, "this council’s minutes", latest_elsewhere=True))
     return "".join(parts)
@@ -531,6 +532,51 @@ def _landlords(c: dict[str, Any]) -> str:
     if not links:
         return ""
     return "<h2>On Where Landlords Stand</h2><ul>" + "".join(f"<li>{x}</li>" for x in links) + "</ul>"
+
+
+def ombudsman_text(c: dict[str, Any]) -> str:
+    """The Local Government and Social Care Ombudsman's figures for the council, year by year, as it publishes them,
+    with its own words for what it counts, its source and its copyright; nothing ranked or compared (decision 72).
+    As the app draws them (council.tsx, Ombudsman)."""
+    o = c.get("ombudsman") or {}
+    years = o.get("years") or []
+    if not years:
+        return ""
+    rows = "".join(
+        f'<tr role="row"><th scope="row" role="rowheader">{e(ombudsman.year_label(y["year"]))}</th>'
+        f'<td role="cell" class="num" data-label="Decided">{y["decided"]:,}</td>'
+        f'<td role="cell" class="num" data-label="Investigated">{y["investigated"]:,}</td>'
+        f'<td role="cell" class="num" data-label="Upheld">{y["upheld"]:,}</td>'
+        f'<td role="cell" class="num" data-label="Uphold rate">{e(ombudsman.rate_text(y))}</td>'
+        f'<td role="cell" class="num" data-label="Compliance with recommendations">{e(ombudsman.compliance_text(y))}</td></tr>'
+        for y in years)
+    first, last = ombudsman.year_label(years[-1]["year"]), ombudsman.year_label(years[0]["year"])
+    page = (f" Its {_link(o['page'], 'page for this council')} links to its decisions and its annual letters to the "
+            "council." if o.get("page") else "")
+    return ('<section class="ombudsman" aria-labelledby="ombudsman"><h2 id="ombudsman">Complaints to the Ombudsman</h2>'
+            f"<p>{e(OMBUDSMAN_INTRO)}</p>"
+            '<div class="table-wrap"><table class="stack-table" role="table"><caption class="wts-vh">The Local Government '
+            "and Social Care Ombudsman’s figures for this council, each year from April to March: complaints and "
+            "enquiries decided, investigated and upheld, the uphold rate, and compliance with its recommendations</caption>"
+            '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Year</th>'
+            '<th scope="col" role="columnheader" class="num">Decided</th>'
+            '<th scope="col" role="columnheader" class="num">Investigated</th>'
+            '<th scope="col" role="columnheader" class="num">Upheld</th>'
+            '<th scope="col" role="columnheader" class="num">Uphold rate</th>'
+            '<th scope="col" role="columnheader" class="num">Compliance with recommendations</th></tr></thead>'
+            f'<tbody role="rowgroup">{rows}</tbody></table></div>'
+            f'<p class="small">{e(OMBUDSMAN_TERMS)}</p>'
+            f'<p class="small">Source: the {e(ombudsman.PUBLISHER)}’s {_link(o.get("data"), "annual review data")}, '
+            f"{e(first)} to {e(last)}. {e(ombudsman.COPYRIGHT)}.{page}</p></section>")
+
+
+# what the Ombudsman's figures are, in its own words where it has them (council.tsx gives the same)
+OMBUDSMAN_INTRO = ("The Local Government and Social Care Ombudsman’s figures for complaints about this council, as it "
+                   "publishes them, for each year from April to March. Not every complaint it decides is investigated: "
+                   "some are not for it or not ready for it, and others it assesses and closes.")
+OMBUDSMAN_TERMS = (f"Decided: complaints and enquiries decided. Upheld: “{ombudsman.UPHELD}”. Uphold rate: the share "
+                   "of the complaints it investigated that it upheld. Compliance with recommendations: “"
+                   f"{ombudsman.COMPLIED}”, as a share of the cases with a compliance outcome recorded in the year.")
 
 
 def mps_text(c: dict[str, Any]) -> str:

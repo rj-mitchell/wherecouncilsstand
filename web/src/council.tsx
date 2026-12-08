@@ -287,6 +287,79 @@ function Seats({ c }: { c: CouncilPage }) {
   );
 }
 
+/** The Local Government and Social Care Ombudsman's figures for the council, year by year, as it publishes them,
+ * with its own words for what it counts, its source and its copyright; nothing ranked or compared (decision 72). As
+ * the server writes them (api/plaintext.py, ombudsman_text, whose two paragraphs of text this repeats). */
+function Ombudsman({ c }: { c: CouncilPage }) {
+  const o = c.ombudsman;
+  if (!o || !o.years.length) return null;
+  const label = (year: string) => year.replace("-", "–");
+  const first = label(o.years[o.years.length - 1].year);
+  const last = label(o.years[0].year);
+  return (
+    <section className="ombudsman" aria-labelledby="ombudsman">
+      <h2 id="ombudsman">Complaints to the Ombudsman</h2>
+      <p>
+        The Local Government and Social Care Ombudsman’s figures for complaints about this council, as it publishes
+        them, for each year from April to March. Not every complaint it decides is investigated: some are not for it or
+        not ready for it, and others it assesses and closes.
+      </p>
+      {/* On a phone each year is a block, its figures as labelled pairs (data-label; docs/DESIGN.md, "Tables") */}
+      <div className="table-wrap">
+        <table className="stack-table" role="table">
+          <caption className="wts-vh">
+            The Local Government and Social Care Ombudsman’s figures for this council, each year from April to March:
+            complaints and enquiries decided, investigated and upheld, the uphold rate, and compliance with its
+            recommendations
+          </caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Year</th>
+              <th scope="col" role="columnheader" className="num">Decided</th>
+              <th scope="col" role="columnheader" className="num">Investigated</th>
+              <th scope="col" role="columnheader" className="num">Upheld</th>
+              <th scope="col" role="columnheader" className="num">Uphold rate</th>
+              <th scope="col" role="columnheader" className="num">Compliance with recommendations</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {o.years.map((y) => (
+              <tr key={y.year} role="row">
+                <th scope="row" role="rowheader">{label(y.year)}</th>
+                <td role="cell" className="num" data-label="Decided">{number(y.decided)}</td>
+                <td role="cell" className="num" data-label="Investigated">{number(y.investigated)}</td>
+                <td role="cell" className="num" data-label="Upheld">{number(y.upheld)}</td>
+                <td role="cell" className="num" data-label="Uphold rate">{y.uphold_rate || "No investigations"}</td>
+                <td role="cell" className="num" data-label="Compliance with recommendations">
+                  {y.compliance_outcomes && y.compliance_rate
+                    ? `${y.compliance_rate} of ${number(y.compliance_outcomes)}`
+                    : "None recorded"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small">
+        Decided: complaints and enquiries decided. Upheld: “we completed an investigation and found evidence of fault, or
+        the organisation provided a suitable remedy early on”. Uphold rate: the share of the complaints it investigated
+        that it upheld. Compliance with recommendations: “Cases we were satisfied the authority successfully implemented
+        our recommendations to remedy the complaint”, as a share of the cases with a compliance outcome recorded in the
+        year.
+      </p>
+      <p className="small">
+        Source: the {o.publisher}’s <a href={o.data}>annual review data</a>, {first} to {last}. {o.copyright}.
+        {o.page && (
+          <>
+            {" "}Its <a href={o.page}>page for this council</a> links to its decisions and its annual letters to the
+            council.
+          </>
+        )}
+      </p>
+    </section>
+  );
+}
+
 /** Two sections side by side when there are both, so the row fills the column. */
 function Pair({ children }: { children: ReactNode[] }) {
   const shown = children.filter(Boolean);
@@ -535,6 +608,7 @@ function Council({ c }: { c: CouncilPage }) {
             follow, and their site can be read.
           </p>
           {landlords}
+          <Ombudsman c={c} />
           <Seats c={c} />
           <Statements council={c.gss} here={`/councils/${c.gss}`} />
         </>
@@ -622,6 +696,7 @@ function Council({ c }: { c: CouncilPage }) {
             ]}
           </Pair>
 
+          <Ombudsman c={c} />
           <Seats c={c} />
           <Votes c={c} whose="this council’s minutes" latestElsewhere />
           <Statements council={c.gss} here={`/councils/${c.gss}`} />

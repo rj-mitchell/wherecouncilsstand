@@ -23,7 +23,7 @@ from typing import Any, TypeVar
 import duckdb
 import pyarrow.parquet as pq
 
-from councils import authority, gaps, scrub, sisters, store, suppress
+from councils import authority, gaps, ombudsman, scrub, sisters, store, suppress
 from councils.api import titles
 from councils.config import Settings
 from councils.parse.votes import all_sides_read
@@ -613,7 +613,10 @@ class Data:
                                                        lambda: self._council(gss, entry["type"]))}
         # where its record meets the sister sites': Where Landlords Stand's pages for it, and the MPs whose seats
         # overlap it on Where MPs Stand (decision 31), from files kept here, never asked of another site now
-        return {**page, "landlords": sisters.landlords(gss), "mps": sisters.mps(self.settings, gss)}
+        # and the Local Government and Social Care Ombudsman's figures for it, where it is a council in England
+        # (decision 72), from a file kept here
+        return {**page, "landlords": sisters.landlords(gss), "mps": sisters.mps(self.settings, gss),
+                "ombudsman": ombudsman.figures(gss)}
 
     def _council(self, gss: str, kind: str) -> dict[str, Any]:
         """What a loaded council's page shows from its own record."""

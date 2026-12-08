@@ -248,6 +248,24 @@ export type CouncilPage = CouncilRow & {
     council: { name: string; url: string } | null;
     area: { name: string; landlords: number; url: string } | null;
   } | null;
+  /** the Local Government and Social Care Ombudsman's figures for it, newest year first, where it is a council in
+   * England (decision 72; data_static/ombudsman.csv) */
+  ombudsman?: {
+    publisher: string;
+    data: string;
+    page: string | null;
+    copyright: string;
+    years: {
+      year: string;
+      decided: number;
+      investigated: number;
+      upheld: number;
+      uphold_rate: string | null;
+      compliance_outcomes: number;
+      compliance_rate: string | null;
+      sheet: string;
+    }[];
+  } | null;
   /** the MPs whose seats overlap it, on Where MPs Stand (decision 31; data_static/council_constituencies.csv) */
   mps?: {
     site: string;
