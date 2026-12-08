@@ -22,6 +22,49 @@ function CoverageCell({ r }: { r: CouncilRow }) {
 
 const AUTHORITY = "strategic_authority";
 
+/** Said after the postcode box sent a reader back here (api/app.py, find_by_postcode; api/plaintext.py, FIND_SAID). */
+export const FIND_SAID: Record<string, string> = {
+  invalid: "That isn’t a UK postcode. Check it and try again.",
+  notfound: "No council was found for that postcode. Check it and try again, or find your council in the list below.",
+  unavailable: "The postcode lookup can’t be reached just now. Try again in a minute, or find your council in the list below.",
+};
+
+/** The postcode box (the research plan of 8 December 2026, C3): a plain form, which the server sends to the charity's
+ * postcode lookup before going to the council; and, where it found two councils, or none, what it found. */
+export function FindByPostcode({ all, found, problem }: { all: CouncilRow[]; found: string[]; problem: string }) {
+  const rows = found.map((g) => all.find((r) => r.gss === g)).filter((r): r is CouncilRow => !!r);
+  const said = FIND_SAID[problem];
+  return (
+    <form className="find wts-panel" id="find" method="post" action="/api/find" role="search"
+      aria-label="Find your council by postcode">
+      <label className="wts-label" htmlFor="postcode">Find your council by postcode</label>
+      <p className="small" id="postcode-hint">
+        For example, SW1A 1AA. It is sent to the charity’s postcode lookup on wheretheystand.uk, which asks postcodes.io,
+        and is not kept.
+      </p>
+      <div className="find__row">
+        <input className="wts-field find__input" id="postcode" name="postcode" type="text" maxLength={16}
+          autoComplete="postal-code" autoCapitalize="characters" spellCheck={false} aria-describedby="postcode-hint"
+          aria-invalid={said ? true : undefined} />
+        <button className="wts-button" type="submit">Find your council</button>
+      </div>
+      {said && <p className="wts-note wts-note--error" role="alert">{said}</p>}
+      {rows.length > 0 && (
+        <p className="wts-note">
+          That postcode is in the area of {rows.length === 2 ? "two councils" : `${number(rows.length)} councils`}:{" "}
+          {rows.map((r, i) => (
+            <span key={r.gss}>
+              {i > 0 && (i === rows.length - 1 ? " and " : ", ")}
+              <a href={`/councils/${encodeURIComponent(r.gss)}`}>{r.name}</a> ({r.type_name.replace(/^(?!London)./, (x) => x.toLowerCase())})
+            </span>
+          ))}
+          .
+        </p>
+      )}
+    </form>
+  );
+}
+
 function Authorities({ rows }: { rows: CouncilRow[] }) {
   const covered = rows.filter((r) => r.loaded).length;
   return (
@@ -115,6 +158,10 @@ function JointCommittees({ rows }: { rows: CouncilRow[] }) {
   );
 }
 
+const params = new URLSearchParams(location.search);
+const found = (params.get("found") || "").split(",").filter(Boolean).slice(0, 3);
+const problem = params.get("postcode") || "";
+
 function App({ all }: { all: CouncilRow[] }) {
   const [q, setQ] = useState("");
   const [nation, setNation] = useState("");
@@ -186,6 +233,7 @@ function App({ all }: { all: CouncilRow[] }) {
           </>
         )}
       </p>
+      <FindByPostcode all={all} found={found} problem={problem} />
       <div className="filters" role="search">
         <div className="field">
           <label className="wts-label" htmlFor="q">Council name</label>
@@ -227,8 +275,8 @@ function App({ all }: { all: CouncilRow[] }) {
         <div aria-live="polite">
           {nameless && (
             <p className="wts-note">
-              No council is called “{q.trim()}”. Towns and villages are part of a council: find yours by postcode on{" "}
-              <a className="wts-print-bare" href="https://wheretheystand.uk/find">wheretheystand.uk</a>.
+              No council is called “{q.trim()}”. Towns and villages are part of a council:{" "}
+              <a href="#find">find yours by postcode</a>.
             </p>
           )}
           {!nameless && covered.length === 0 && (

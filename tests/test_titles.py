@@ -255,7 +255,8 @@ def test_every_vote_can_be_reached_by_a_link(site, monkeypatch):
     monkeypatch.setattr(plaintext, "LATEST", 1)
     html = site.get(f"/councils/{BARNSLEY}").text
     detailed = html.split("<ol>")[1].split("</ol>")[0]
-    assert detailed.count("<li id=\"vote-") == 1 and "The latest 1, then every named vote by year." in html
+    # the latest in the page's first section (the research plan of 8 December 2026, C2)
+    assert detailed.count("<li id=\"vote-") == 1 and "The latest 1 named votes, newest first. " in html
     years = html.split('<h2 id="votes-by-year">Every named vote, by year</h2>')[1]
     # the votes past the latest have their ids here, once on the page
     for n in range(3):

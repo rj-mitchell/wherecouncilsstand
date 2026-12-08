@@ -122,14 +122,15 @@ describe.each(Object.entries(NOTICES))("%s, as the build makes it", (name, varia
     const list = headings[1].nextElementSibling!;
     expect(list.tagName).toBe("UL");
     const items = [...list.children];
-    expect(items.length).toBe(9);
+    expect(items.length).toBe(10);   // 8 December 2026 (decision 70): the postcode box's item, after Cloudflare's
     const item = items.filter((li) => flat(li.textContent!) === words(blocks.cloudflare.paragraphs[0]));
     expect(item.length).toBe(1);
     expect(items.indexOf(item[0])).toBe(6);
     expect(item[0].children.length).toBe(1);
     expect(item[0].firstElementChild!.tagName).toBe("P");
     expect(flat(items[5].textContent!)).toMatch(/^Your question and the minutes found are sent to Anthropic/);
-    expect(flat(items[7].textContent!)).toMatch(/^The site runs on a virtual server rented from Hostkey/);
+    expect(flat(items[7].textContent!)).toMatch(/^A postcode typed in the box on the councils page is sent, from the site’s server/);
+    expect(flat(items[8].textContent!)).toMatch(/^The site runs on a virtual server rented from Hostkey/);
     expect(items.filter((li) => li.querySelector("p")).length).toBe(1);
   });
 
@@ -138,11 +139,11 @@ describe.each(Object.entries(NOTICES))("%s, as the build makes it", (name, varia
       expect(html).not.toContain("NNNNNNN");
       expect(html).not.toContain('id="measurement"');
       expect(seen).not.toContain("Google LLC");
-      expect(seen).toContain("Last updated 6 December 2026. Data controller");
+      expect(seen).toContain("Last updated 8 December 2026. Data controller");
     } else {
       expect(count(html, "NNNNNNN")).toBe(1);
       expect(read(name)).not.toContain("NNNNNNN");
-      expect(seen).toContain("Last updated 6 December 2026 (draft, for when measurement is turned on).");
+      expect(seen).toContain("Last updated 8 December 2026 (draft, for when measurement is turned on).");
       expect(main.querySelector("h2#measurement")).not.toBeNull();
     }
   });

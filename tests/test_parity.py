@@ -1175,7 +1175,7 @@ def the_home_page_around_its_checking_panel(golden: dict, now: dict, app) -> dic
     after the panel (this test's page has no place for it), is what the first held before: what the record holds
     and the questions to try, word for word, and the link to the methodology."""
     from councils.api import plaintext
-    from councils.api.app import EXAMPLES
+    from councils.api.app import BEFORE_C4, EXAMPLES
 
     def text(page: str) -> str:
         return page[page.index('<div id="app">') + len('<div id="app">'):page.index("</div></main>")]
@@ -1193,7 +1193,7 @@ def the_home_page_around_its_checking_panel(golden: dict, now: dict, app) -> dic
     # (the reference data has two more councils than when the old text was recorded: tests/seo.py, 6)
     totals = app.state.councils.data.totals()
     holds, rest = was[was.index("<p>The record holds "):], plaintext.home_rest_text(
-        {**totals, "councils": totals["councils"] - seo.NEW_COUNCILS}, EXAMPLES)
+        {**totals, "councils": totals["councils"] - seo.NEW_COUNCILS}, [BEFORE_C4.get(e, e) for e in EXAMPLES])
     record = holds[:holds.index(", since May 2018.") + len(", since May 2018.")]
     questions = holds[holds.index("<h2>Questions to try</h2>"):]
     assert rest.startswith(record) and rest.endswith(questions) and questions.endswith(

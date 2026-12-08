@@ -1741,3 +1741,47 @@ The implementer's choices: the wording of rule 13 and of the two new lines; the 
 repeats the question ("on the motion (Motion)"). Tests: `tests/test_parity.py` (what the model is sent, set aside
 as deliberately changed), `tests/test_pipeline.py`, `tests/test_checked_briefings.py`,
 `web/src/__tests__/briefing.test.tsx`.
+
+## 70. A council's page leads with its decisions; finding a council by postcode; an example about control (the research plan of 8 December 2026, C1 to C4)
+
+The owner's plan of 8 December 2026 (Batch 1, C1 to C4):
+
+- **C1, the council page's title and description.** The title is "{Council}: councillors’ votes and decisions |
+  Where Councils Stand" (for a council whose record is loaded; a strategic authority, or a council not yet loaded,
+  keeps its name alone). The description starts with who is in overall control ("Labour in overall control." or
+  "No overall control.") and then the latest named vote: "Latest named vote, {date}: {what it was on}, {result}."
+  The result is given only where it agrees with the counts (decision 68, K5). Where that would make the description
+  longer than 155 characters, the next shorter form is used.
+- **C2, "Recent decisions and named votes" first.** It is the first section after the council's summary, the
+  landlords' links and the button to ask: the latest meeting, with its date and a link to the latest meetings, then
+  the latest 25 named votes, newest first, with a link to every named vote by year. The page's sections below it
+  are as they were. Both the server's page (`api/plaintext.py`, `recent_first`) and the script (`council.tsx`,
+  `RecentFirst`).
+- **C3, finding a council by postcode.** A box on the councils page, in place of the line that sent readers to
+  wheretheystand.uk/find. The postcode goes to the charity's lookup, and the reader goes to their council's page, or,
+  where the postcode is in a district and a county, to the councils page with both named. A postcode that isn't one,
+  that the lookup can't find, or a lookup that can't be reached, each has its own sentence.
+- **C4, one home page example about control:** "Which party runs Bristol City Council, and how did councillors vote
+  on its budget?", in place of "What has Barnsley’s full council decided about libraries?", so the examples stay six.
+
+The implementer's choices:
+
+- **The site's server asks the lookup** (`POST /api/find`, `api/find.py`), not the reader's browser. The family's
+  content security policy lets a form post only to the site that sent it (`form-action 'self'`), and that policy is
+  the front door's, in another repository. The server sends the postcode, and nothing else, to
+  `https://wheretheystand.uk/find`, reads the council pages its answer links to, keeps the ones this site lists, and
+  answers with a redirect (303). The postcode is never stored, logged or put in an address; only the councils found
+  are (`/councils?found=...`, at most three). The lookup is given 8 seconds. The address is under `/api/`, which
+  robots.txt keeps out of search engines, as every address that takes a POST is. There is no rate limit of its own:
+  the lookup has one, and a refusal from it reads as "can't be reached".
+- **The privacy notices** (both, dated 8 December 2026) gain one item under "Visitors" on the postcode box, linking
+  the lookup's own notice (`wheretheystand.uk/privacy#postcode`).
+- **Bristol** for C4: it has no overall control on the live site, and its budget meetings of February 2025 and 2026
+  have 25 named votes between them. The question finds Bristol's minutes and groups by control.
+- The latest named vote in the description is the first in the page's own list of named votes, which is newest
+  first.
+
+Tests: `tests/test_pages.py` (the title, the description, the section's place, the postcode box and the redirects,
+with the lookup's answer faked), `tests/test_titles.py`, `tests/test_pipeline.py` (the example),
+`tests/test_parity.py` and `tests/seo.py` (the council page and the home page's examples, set aside as deliberately
+changed), `tests/test_privacy_blocks.py`, `web/src/__tests__/councils.test.tsx`, `web/src/__tests__/privacy.test.ts`.

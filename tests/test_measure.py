@@ -176,7 +176,7 @@ def test_the_measurement_notice_is_a_draft_beside_todays_and_says_what_the_kit_d
     # heads each of the kit's files: the two versions of the paragraph about Cloudflare are named differently there)
     said = lambda page: re.sub(r"<!--.*?-->\n?", "", page, flags=re.S)  # noqa: E731
     items = re.findall(r"<li>(.*?)</li>", said(today), re.S)
-    assert len(items) == 9
+    assert len(items) == 10                     # with the postcode box (decision 70)
     for item in items:
         assert item in said(notice) or item.split(". If you agreed")[0] in said(notice), item[:60]
 

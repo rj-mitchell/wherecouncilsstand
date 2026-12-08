@@ -139,7 +139,7 @@ def test_each_notice_takes_each_block_from_the_kit_once_and_in_its_place(name):
     # item of "Visitors" between the site's own items on Anthropic and on the server, then the rest in order
     at = lambda words: seen.index(words)  # noqa: E731
     para = lambda key, n=0: words(kit[key]["paragraphs"][n])  # noqa: E731
-    order = [at("Last updated 6 December 2026"), at("Data controller"), at(para("controller")), at("Visitors"),
+    order = [at("Last updated 8 December 2026"), at("Data controller"), at(para("controller")), at("Visitors"),
              at("Anthropic’s privacy policy"), at(para("cloudflare")), at("The site runs on a virtual server rented"),
              at("People named in council records"), at(para("outsideUk")), at("Legal basis"), at(para("rights")),
              at(para("rights", 1)), at("Complaints"), at(para("complaints"))]
@@ -168,8 +168,8 @@ def test_the_two_notices_differ_only_as_measurement_needs():
     assert "no list of the pages you read, and never your questions or anything else you type" in section
     # the draft says who the controller will be, and is still a draft: the kit's number and the page's own date
     assert measuring.count("NNNNNNN") == 1 and "NNNNNNN" not in today
-    assert "Last updated 6 December 2026 (draft, for when measurement is turned on)." in measuring
-    assert "Last updated 6 December 2026. Data controller" in today
+    assert "Last updated 8 December 2026 (draft, for when measurement is turned on)." in measuring
+    assert "Last updated 8 December 2026. Data controller" in today
     # the kit's sentence on where the Google tag's information goes, and on withdrawing consent, in the draft only
     for sentence in ("If you accept measurement, what the Google tag sends goes to Google LLC in the United States, "
                      "under the same certification.",

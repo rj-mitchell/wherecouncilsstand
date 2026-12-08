@@ -154,6 +154,16 @@ def test_offline_plan():
     assert plan.filters.parties == ["GRN"] and plan.filters.councils == [BARNSLEY]
 
 
+def test_the_home_pages_example_about_control_finds_the_council_and_its_votes():
+    """The research plan of 8 December 2026, C4 (decision 70): the example asks about one council's control and its
+    budget, so it is searched in that council's minutes, for its named votes, grouped by control."""
+    from councils.api.app import EXAMPLES
+    question = next(e for e in EXAMPLES if e.startswith("Which party runs "))
+    plan = parse_offline(question, TODAY)
+    assert plan.filters.councils == ["E06000023"] and plan.wants_votes and plan.group_by == "control"
+    assert "budget" in plan.search_text and not plan.unresolved_councils
+
+
 def test_pipeline_end_to_end_is_grounded(settings):
     client = FakeClient()
     pipe = Pipeline(settings, Engine(settings, HashingEmbedder(64), TODAY), model=as_model(client), today=TODAY)
