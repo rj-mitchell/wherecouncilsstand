@@ -240,3 +240,24 @@ def test_refusal_reads_each_vote_of_an_item_on_its_own():
     by = blocks(votes.parse(text, ms))
     assert len(by) == 2
     assert all(votes.refusal(b) is None for b in by.values())
+
+
+# ---------- the result (K5)
+
+
+def test_the_result_is_never_read_from_the_next_motion():
+    vote = ("A recorded vote was taken on the amendment. For: Councillors Ali and Allen. Against: Councillors Bell, "
+            "Clarke and Durham.")
+    ms = members("Ali", "Allen", "Bell", "Clarke", "Durham")
+    found = votes.parse(vote + " Councillor Bell then moved the substantive motion, which was carried.", ms)
+    assert {v.outcome for v in found} == {""}
+    assert {v.outcome for v in votes.parse(vote + " The amendment was lost.", ms)} == {"lost"}
+
+
+def test_a_result_that_contradicts_the_counts_is_not_shown():
+    from councils.api import titles
+
+    assert titles.outcome({"outcome": "carried", "counts": {"for": 2, "against": 3}}) == ""
+    assert titles.outcome({"outcome": "approved", "counts": {"for": 2, "against": 3}}) == ""
+    assert titles.outcome({"outcome": "fell", "counts": {"for": 4, "against": 3}}) == ""
+    assert titles.outcome({"outcome": "lost", "counts": {"for": 2, "against": 3}}) == "lost"

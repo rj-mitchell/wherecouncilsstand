@@ -776,6 +776,10 @@ class Data:
                 and not all_sides_read(first.get("excerpt") or "", counts),
                 **labels[vote_id],
             }
+            # the result only where it agrees with the counts: one read from the sentence about another vote, or
+            # contradicting the names read, is not shown anywhere, on a page, in the API or in a briefing's sources
+            # (the research plan of 8 December 2026, K5)
+            v["outcome"] = titles.outcome(v)
             if it.get("minutes_source") == SCAN:
                 # read by OCR from a scanned document (decision 40): the vote's page says so. Given only when true,
                 # so every other vote is as it was

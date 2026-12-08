@@ -393,10 +393,15 @@ def outcome(v: dict[str, Any]) -> str:
     said = v.get("outcome") or ""
     if v.get("partial") or v.get("question") == MOTION_OR_AMENDMENT:
         return said
-    if said == "carried" and c.get("for", 0) < c.get("against", 0) or \
-            said == "lost" and c.get("for", 0) > c.get("against", 0):
+    if said.lower() in _PASSED and c.get("for", 0) < c.get("against", 0) or \
+            said.lower() in _FAILED and c.get("for", 0) > c.get("against", 0):
         return ""
     return said
+
+
+# the words for a result the minutes use (parse/votes.py, _OUTCOME), by what they mean
+_PASSED = {"carried", "agreed", "approved"}
+_FAILED = {"lost", "defeated", "fell", "rejected", "not carried", "was not carried"}
 
 
 def tally(v: dict[str, Any]) -> str:
