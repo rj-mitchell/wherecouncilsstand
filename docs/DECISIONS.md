@@ -1930,3 +1930,29 @@ read the same way, since the evidence found for two wordings may rightly differ.
 counts and lists votes whose result is read differently. The correction (`config/corrections.toml`) says what the
 pages said that was wrong; like decision 71's, it should be deployed on the day `councils parse` is run. Tests:
 `tests/test_votes_k7.py`, `tests/test_evaluate.py`, `tests/test_compare_votes.py`, `web/src/__tests__/draw.test.tsx`.
+
+## 74. wts-core 0.4.2: checks version 4, and spelling that never changes a quotation
+
+The site takes wts-core 0.4.2 (the wheel's address in `pyproject.toml`, `uv.lock`, and the shared workflows and
+actions at `@v0.4.2` in CI), as `docs/UPGRADING.md` in wts-core says. The checks on briefings are version 4. What a
+reader may see:
+
+- Citations the model sends on a block with no words of its own, straight after a passage with none, now cite that
+  passage's last sentence, which is shown as cited; before, the whole passage was marked "No source".
+- The venue and date of words just cited, closing their sentence ("… [1] at the Full Council meeting on 14 October
+  2025."), are no longer marked "No source". A claim after the date still is.
+- A "No records found." answer has no quotation checked, so a title it echoes from the question is no longer marked
+  "Not found word for word", and the strip counts no quotations.
+- Making the model's own words British never changes a quotation: words in single curly marks, and in a cited
+  passage every word the cited minutes spell as they are, keep the minutes' spelling. "Belize" and "Brize Norton"
+  are no longer respelt at the start of a sentence.
+
+Fewer false "No source" marks also means fewer topic briefings held back by decision 64's rule. Nothing is newly
+flagged. Saved briefings stamped 3 or older are judged again when shown, as before; the recheck applies the first
+three changes, and only ever clears a mark. Reports are stamped `"rules": 4`, so the share cards, whose file names
+carry the rules' number, are drawn again. The tests that expect the stamp say 4 (`tests/test_parity.py`,
+`tests/test_checked_briefings.py`, `web/src/__tests__/fixtures/shown-briefing.json`); no recorded briefing in
+`tests/test_parity.py` holds any of the changed cases, so every report there is otherwise as before. As with
+decision 67, the free replay was run in the tests on briefings a stand-in model wrote; the real archive's fixtures
+are on the server only (`docs/EVALUATION.md`), so the owner runs `councils eval replay` there. Tests:
+`tests/test_verify.py` (the first three changes through this site's verifier; each fails on 0.4.1).
