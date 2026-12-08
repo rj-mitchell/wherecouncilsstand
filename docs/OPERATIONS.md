@@ -564,7 +564,10 @@ council whose minutes can't be read stops the run with the error. The comparison
 new and gone, council by council; the reasons votes are left out now; and each hidden vote, with the command to show
 it again where it now reads differently. Open each such vote's page (the admin sees a hidden page), check it against
 the minutes it links to, and only then run its `councils unhide` line. A hidden vote that is read as before stays
-hidden; one that is now left out has no page, and can stay hidden. Then:
+hidden; one that is now left out has no page, and can stay hidden. For the fixes of 8 December 2026 this check is
+done: `bash unhide-2026-12-08.sh` shows again the 149 votes that read correctly, and `bash hide-2026-12-08b.sh`
+hides 37 live votes found wrong on the way; docs/research/unhide-check-2026-12.md lists the 36 left hidden and why.
+Then:
 
 ```bash
 docker compose run --rm -T app councils hidden      # what is still hidden
