@@ -2,7 +2,9 @@
 honorifics councils' minutes use, and saved briefings judged again. The checks themselves are wts-core's, and are
 tested there case by case; tests/test_parity.py compares them with what this site's own verifier gave."""
 
-from councils.rag.checks import VERIFIER, rechecked
+from wts_core.checks import check_briefing
+
+from councils.rag.checks import LOADED_WORDS, VERIFIER, rechecked
 from councils.rag.sources import Source
 
 QUOTE = "The council agreed to restore weekly bin collections from April."
@@ -87,3 +89,27 @@ def test_a_claim_above_a_lead_in_stays_a_point_to_check_when_shown_again():
                   "unsupported_segments": 1, "grounded_ratio": 0.3}
         # judged again without the block it was written in, it must not pass for the opening of the quotation
         assert shown_again(answer) == answer, block
+
+
+# wts-core 0.4.2, version 4 of the checks (docs/DECISIONS.md, 74), with this site's inputs
+
+def test_citations_on_an_empty_block_cite_the_sentence_before_it():
+    got = VERIFIER.verify([{"text": "Bins were discussed at length. The council agreed to restore weekly collections."},
+                           cited("")], SRC).segments
+    assert [(s.text, s.status) for s in got] == [("Bins were discussed at length. ", "unsupported"),
+                                                ("The council agreed to restore weekly collections.", "cited")]
+
+
+def test_the_venue_and_date_after_a_citation_are_no_point_to_check():
+    got = VERIFIER.verify([{"text": "Cllr Jones said "}, cited(f'"{QUOTE}"'),
+                           {"text": " at the Full Council meeting on 14 October 2025.\nCosts rose sharply after that."}],
+                          SRC).segments
+    assert [s.status for s in got] == ["connective", "cited", "connective", "unsupported"]
+
+
+def test_a_no_records_answer_has_no_quotation_checked():
+    # the title it echoes from the question was marked "Not found word for word"
+    report = check_briefing([{"text": 'No records found. The "Bin Strategy Review" is not in the minutes.'}], SRC,
+                            VERIFIER, LOADED_WORDS)
+    assert report["no_records"] and (report["quotes_total"], report["quotes_unverified"]) == (0, 0)
+    assert not any(s.get("misquotes") for s in report["segments"])

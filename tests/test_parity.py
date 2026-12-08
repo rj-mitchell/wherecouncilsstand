@@ -177,7 +177,7 @@ def as_before(answer: dict) -> dict:
     """The checks' to_dict() writes the keys it wrote before and then "rules": the one key a report has that it had not,
     the number of the checking rules that wrote it, written last. It was 1; it is 2 since wts-core 0.3.2 (below). With
     it taken off, the report must be what the site's own verifier gave, but for what version 2 flags on purpose."""
-    assert list(answer)[-1] == "rules" and answer["rules"] == 3
+    assert list(answer)[-1] == "rules" and answer["rules"] == 4
     return {k: v for k, v in answer.items() if k != "rules"}
 
 
@@ -1231,8 +1231,8 @@ def test_the_real_pipeline_sends_and_writes_what_it_did(tmp_path, monkeypatch):
     now = json.loads(json.dumps(now, default=str))
 
     # the checks' to_dict() writes the keys it wrote before and then "rules". The answer the real pipeline's checks give
-    # carries the number of the checking rules that wrote it (3 since wts-core 0.4.1), in every copy: sent, saved and
-    # cached. Version 3 flags nothing more in this briefing. Nothing else
+    # carries the number of the checking rules that wrote it (4 since wts-core 0.4.2), in every copy: sent, saved and
+    # cached. Version 4 flags nothing more in this briefing. Nothing else
     # of any event is different. (The "no records" answer is the pipeline's own words, with no checks to stamp it.)
     def unstamped(events: list) -> list:
         return [{**e, "answer": as_before(e["answer"])} if e.get("type") == "final" and e.get("answer")

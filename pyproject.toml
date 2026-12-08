@@ -24,7 +24,7 @@ dependencies = [
     # fastembed: local open-source embedding models on the ONNX runtime, whose weights are downloaded once from
     # Hugging Face at setup and pinned; no council data goes to Hugging Face), and Pillow, which draws the share card
     # of a saved briefing (cards).
-    "wts-core[cli,offsite,ai,cards] @ https://github.com/rj-mitchell/wts-core/releases/download/v0.4.1/wts_core-0.4.1-py3-none-any.whl",
+    "wts-core[cli,offsite,ai,cards] @ https://github.com/rj-mitchell/wts-core/releases/download/v0.4.2/wts_core-0.4.2-py3-none-any.whl",
 ]
 
 [project.scripts]
