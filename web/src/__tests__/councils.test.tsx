@@ -61,3 +61,29 @@ describe("Reset filters", () => {
     expect(screen.queryByText(/Filters reset/)).toBeNull();
   });
 });
+
+/** The postcode box (the research plan of 8 December 2026, C3; decision 70): a plain form that the site's server
+ * sends on to the charity's lookup, and what it says when the reader comes back. */
+describe("the postcode box", () => {
+  it("is on the page, and posts to the site's own server", () => {
+    const form = document.querySelector("form#find")!;
+    expect(form.getAttribute("action")).toBe("/api/find");
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.querySelector('label[for="postcode"]')!.textContent).toBe("Find your council by postcode");
+    expect(form.querySelector("input#postcode")!.getAttribute("name")).toBe("postcode");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("names the councils found, or says why none was", async () => {
+    const { render } = await import("@testing-library/react");
+    const { FindByPostcode } = await import("../councils");
+    const two = render(<FindByPostcode all={COUNCILS as never} found={["E2", "E1"]} problem="" />);
+    expect(two.container.textContent).toContain(
+      "That postcode is in the area of two councils: Guildford (district council) and Barnsley (district council).");
+    expect(two.container.querySelector('a[href="/councils/E2"]')!.textContent).toBe("Guildford");
+    two.unmount();
+    const none = render(<FindByPostcode all={COUNCILS as never} found={[]} problem="notfound" />);
+    expect(none.getByRole("alert").textContent).toMatch(/^No council was found for that postcode\./);
+    expect(none.container.querySelector("input")!.getAttribute("aria-invalid")).toBe("true");
+  });
+});

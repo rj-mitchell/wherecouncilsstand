@@ -22,7 +22,12 @@ page and answer exactly with what the site gave before (tests/golden/). Each cha
 8. A council's page whose coverage is partial says so, with the share of its meetings read and why the rest weren't
    (the charity's plan of 7 December 2026, Batch 1, item 5). Asserted in test_pages.py.
 9. A council's page gives its sections and each named vote an id, for links to them (the charity's plan of
-   7 December 2026, Batch 4). Asserted in test_pages.py."""
+   7 December 2026, Batch 4). Asserted in test_pages.py.
+10. A council's page is titled "{Council}: councillors’ votes and decisions", its description leads with who is in
+    overall control and its latest named vote, and its first section is "Recent decisions and named votes", with its
+    latest meeting and its latest named votes, moved there from under "Named votes" (the research plan of
+    8 December 2026, C1 and C2). Asserted in test_pages.py.
+11. The councils page has a postcode box (C3). Asserted in test_pages.py."""
 
 from __future__ import annotations
 
@@ -46,6 +51,13 @@ _NEW_SECTIONS = re.compile(
     r"|<p class=\"wts-note\">Partial coverage[:.][^<]*</p>"
     r"|(?<=<div id=\"latest-votes\">)<section class=\"latest-votes\".*?</section>", re.S)
 
+
+# C1 and C2 (item 10): the new first section, and where the latest named votes were before it
+_RECENT_FIRST = re.compile(r'<section class="recent-first" aria-labelledby="recent">.*?</section>'
+                           r'|<form class="find wts-panel" id="find".*?</form>', re.S)
+_LATEST_BEFORE = re.compile(r"(<h2>Named votes \(\d+\)</h2>)(?:<p>The latest \d+, then every named vote by year\.</p>)?"
+                            r"<ol>.*?</ol>|<h2>Named votes \(0\)</h2><p>No named votes were found in this council’s "
+                            r"minutes\.</p>", re.S)
 
 _IDS = re.compile(r'(?<=<h2) id="(?:control|members|named-votes|meetings|budget-votes|votes-by-year)"|(?<=<li) id="vote-[^"]*"')
 
@@ -75,8 +87,10 @@ def comparable(entry: Any) -> Any:
             body["councils"] = [r for r in body["councils"]
                                 if not (isinstance(r, dict) and (r.get("joint") or r.get("planned")))]
         entry["json"] = body
-    if isinstance(entry.get("text"), str) and re.match(r"/(?:councils/|votes/|b/|$)", case):
-        entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", _IDS.sub("", entry["text"])))
+    if isinstance(entry.get("text"), str) and re.match(r"/(?:councils\b|votes/|b/|$)", case):
+        text = _RECENT_FIRST.sub("", _IDS.sub("", entry["text"]))
+        text = _LATEST_BEFORE.sub(lambda m: m.group(1) or "", text)
+        entry["text"] = _NEW_SECTIONS.sub("", _HEAD.sub("", text))
     return entry
 
 

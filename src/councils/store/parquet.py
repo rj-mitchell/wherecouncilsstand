@@ -115,8 +115,23 @@ DECLARATION_SCHEMA = pa.schema([
     ("excerpt", pa.string()),
 ])
 
+# Named votes found in the minutes and left out, with why (extract.py; the research plan of 8 December 2026, K2): a
+# count the minutes print that the names read don't make, a member on two sides or on one side twice, a list that
+# couldn't be read the way it is headed. Counted on the status page. Missing for a council until it is parsed again.
+REFUSED_SCHEMA = pa.schema([
+    ("item_id", pa.string()),
+    ("meeting_id", pa.string()),
+    ("gss", pa.string()),
+    ("date", pa.date32()),
+    ("year", pa.int32()),
+    ("block", pa.int32()),              # the vote's number on the item, as its id would have had; -1 where the reader
+                                        # left it out before numbering
+    ("reason", pa.string()),
+    ("excerpt", pa.string()),           # the vote's passage, names of people who aren't councillors removed; "" if none
+])
+
 SCHEMAS = {"meetings": MEETING_SCHEMA, "items": ITEM_SCHEMA, "attendance": ATTENDANCE_SCHEMA,
-           "votes": VOTE_SCHEMA, "declarations": DECLARATION_SCHEMA}
+           "votes": VOTE_SCHEMA, "declarations": DECLARATION_SCHEMA, "refused": REFUSED_SCHEMA}
 
 
 def path(root: Path, table: str, gss: str) -> Path:

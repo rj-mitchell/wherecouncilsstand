@@ -33,6 +33,7 @@ from datetime import date
 from typing import Any
 
 from councils import scrub, store, suppress
+from councils.api import titles
 from councils.config import Settings
 from councils.rank.evidence import evidence_group, group_label
 from councils.reference import people
@@ -40,6 +41,7 @@ from councils.reference import people
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“(])")
 _MAYOR = re.compile(r"\bmayor", re.I)
 BLOCK_WORDS = 70
+BEFORE = 300        # characters of the minutes' words just before a named vote given with it (B3)
 # How the title of a source that is a decision record begins, where a source from minutes begins "Minutes" (decision
 # 42). The briefing instructions name these words (rag/prompts.py).
 DECISION_TITLE = "Decision record"
@@ -150,6 +152,10 @@ class Lookup:
         return mid, people.mayor_name(c.name_of(mid)), f"({party}{not_in_control(code, control)})"
 
     def vote_blocks(self, item_id: str, gss: str, d: date) -> list[str]:
+        """Each named vote recorded at an item, as the model is given it: what it was on (its label, as on its page),
+        the minutes' own words just before it, which say what was put to the vote and who moved it, its result only
+        where that agrees with the counts, and each side's names with their parties on the date (the research plan
+        of 8 December 2026, B3 and K5)."""
         rows = self.votes.get(item_id) or []
         if not rows:
             return []
@@ -162,19 +168,55 @@ class Lookup:
                 party = people.party_name(c.party_on(r["member_id"], d), gss) if c and r["member_id"] and \
                     c.party_on(r["member_id"], d) else ""
                 sides[r["vote"]].append(f"{r['name']} ({party})" if party else r["name"])
+            question = vs[0]["question"] or ""
+            counts = {s: len(sides.get(s, [])) for s in ("for", "against", "abstain")}
+            result = titles.outcome({"outcome": vs[0]["outcome"], "counts": counts, "question": question,
+                                     "partial": len(sides) == 1})
             head = "Named vote recorded in these minutes" + (
-                " between a motion and an amendment" if vs[0]["question"] == "motion or amendment"
-                else f" on the {vs[0]['question']}" if vs[0]["question"] else "")
-            head += f", {vs[0]['outcome']}" if vs[0]["outcome"] else ""
-            labels = SCOTTISH_SIDE_LABEL if vs[0]["question"] == "motion or amendment" else SIDE_LABEL
-            text = head + ". " + " ".join(f"{labels[s]} ({len(names)}): {', '.join(names)}."
-                                          for s, names in sides.items())
+                " between a motion and an amendment" if question == titles.MOTION_OR_AMENDMENT
+                else f" on the {question}" if question else "")
+            label = self._label(vs[0], gss)
+            if label and label.lower().rstrip("s") != question.rstrip("s"):
+                head += f" ({label})"      # "Amendment 2 by Cllr Lyon"; not "(Motion)" after "on the motion"
+            head += f", {result}" if result else ""
+            labels = SCOTTISH_SIDE_LABEL if question == titles.MOTION_OR_AMENDMENT else SIDE_LABEL
+            before = self._words_before(vs[0], gss)
+            text = head + "." + (f" The minutes just before it: “{before}”" if before else "") + " " + " ".join(
+                f"{labels[s]} ({len(names)}): {', '.join(names)}." for s, names in sides.items())
             if len(sides) == 1:
                 # a vote with one side read may be incomplete; say so rather than let it read as the whole vote
                 text += (" Only this side is recorded here: the minutes may give the others in a form that could "
                          "not be read, or record none.")
             out.append(text)
         return out
+
+    def _label(self, row: dict[str, Any], gss: str) -> str:
+        """What the vote was on, from its extract ("Amendment 2 by Cllr Lyon"), as its page labels it; who moved it
+        only where they are a councillor and nothing removes the name (as ``Data._labels``)."""
+        excerpt = row.get("excerpt") or ""
+        label = titles.derive_label(titles.before_vote(excerpt), row.get("question") or "",
+                                    titles.headings(excerpt)) or ""
+        if " by Cllr " in label:
+            who = label.split(" by Cllr ", 1)[1]
+            surname = re.sub(r"[^\w-]", "", who.split()[-1]).lower()
+            if surname not in self.surnames.get(gss, set()) or \
+                    scrub.minutes_text(label, self.surnames.get(gss, set()), self.suppressions, gss,
+                                       row["item_id"]) != label:
+                label = label.split(" by Cllr ")[0]
+        return label
+
+    def _words_before(self, row: dict[str, Any], gss: str) -> str:
+        """The minutes' last sentences before the vote's first list of names, at most ``BEFORE`` characters, cut at
+        a sentence's start, with the names of anyone who isn't a councillor removed as everywhere else: "The
+        amendment moved by Councillor Smith was put to the vote." Says what was voted on, which may only have been
+        proposed."""
+        words = titles.before_vote(row.get("excerpt") or "").strip()
+        if len(words) > BEFORE:
+            cut = words[-BEFORE:]
+            start = re.search(r"(?<=[.;:!?])\s+(?=[A-Z])", cut)
+            words = cut[start.end():] if start else "…" + cut.split(" ", 1)[-1]
+        words = scrub.minutes_text(words, self.surnames.get(gss, set()), self.suppressions, gss, row["item_id"])
+        return words.strip()
 
 
 def not_in_control(party: str, control: str) -> str:

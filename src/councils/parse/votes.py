@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from councils.parse.clean import clip
@@ -33,17 +34,23 @@ _COUNT = r"(?:\s*\(\s*\d+\s*(?:total|votes?|members)?\s*\))?(?:\s*[-–]?\s*\d+\
 _WHO = r"(?:(?:those\s+(?:members\s+|councillors\s+)?|members\s+|councillors\s+)(?:who\s+)?)?"
 SIDES = {
     # "Those Members voting in support of the recommendations:" (Staffordshire): "in support" only after "voting"
-    "for": rf"{_WHO}(?:(?:votes?\s+|voting\s+|voted\s+)?(?:in\s+favour(?:\s+of)?|for)|(?:voting|voted)\s+in\s+support"
+    "for": rf"(?<!\bnot\s){_WHO}(?:(?:votes?\s+|voting\s+|voted\s+)?(?:in\s+favour(?:\s+of)?|for)|(?:voting|voted)\s+in\s+support"
            rf"(?:\s+of)?){_TRAIL}{_COUNT}",
-    "against": rf"{_WHO}(?:votes?\s+|voting\s+|voted\s+)?(?:against|againt){_TRAIL}{_COUNT}",
+    # "Members Not in Favour of the Recommendations (37)" (Newham)
+    "against": rf"{_WHO}(?:votes?\s+|voting\s+|voted\s+)?(?:against|againt|not\s+in\s+favour(?:\s+of)?){_TRAIL}{_COUNT}",
     "abstain": rf"{_WHO}(?:voting\s+to\s+)?(?:abstentions?|abtentions?|absentions?|abstenions?|abstensions?|abstained|abstaining|abstain|abstained from voting)(?:\s+(?:from|on)\s+(?:the\s+vote|voting))?{_TRAIL}{_COUNT}",
-    # not a side: ends the list before it ("Not voting: Councillors Bailey ..."; "Absent: ...")
-    "none": rf"{_WHO}(?:(?:present\s+)?not\s+voting|did\s+not\s+vote|absent|not\s+present)(?:\s+(?:from|in)\s+the\s+(?:vote|meeting|chamber|room))?{_COUNT}",
+    # not a side: ends the list before it ("Not voting: Councillors Bailey ..."; "Absent: ..."; "Absent/Did not vote:
+    # (1)", Plymouth)
+    "none": rf"{_WHO}(?:(?:present\s+)?not\s+voting|did\s+not\s+vote|no\s+vote|absent|not\s+present)(?:\s*/\s*(?:did\s+not\s+vote|not\s+voting))?(?:\s+(?:from|in)\s+the\s+(?:vote|meeting|chamber|room))?{_COUNT}",
 }
 HEADING = re.compile(
     # a heading ends with a colon or dash, or runs straight into "Councillors ..."
-    "|".join(rf"(?P<{side}>(?<![\w-]){pattern}(?:\s*(?::-|:|–(?!\d)|—|-(?!\d))\s*|\.?\s+(?=councill?ors?\b|cllrs?\b|alderm[ae]n\b)|(?<=\))\s*\.?(?:\s+|$)"
-             rf"|(?:(?<=(?-i:Abstentions))|(?<=(?-i:Abstention))|(?<=(?-i:Abstenions))|(?<=(?-i:Against)))\s+(?=(?-i:[A-Z][a-z]))"
+    # not a total ("Total in favour: 20", Gosport), the reasons for a decision ("Reason for the decision:", Dartford)
+    # nor what was recorded ("the names of Members voting for and against recommendation (iv) were recorded", Gosport)
+    "|".join(rf"(?P<{side}>(?<![\w-])(?<!total\s)(?<!reason\s)(?<!reasons\s)(?<!for\sand\s){pattern}(?:\s*(?::-|:|–(?!\d)|—|-(?!\d))\s*|\.?\s+(?=councill?ors?\b|cllrs?\b|alderm[ae]n\b)|(?<=\))\s*\.?(?:\s+|$)"
+             rf"|(?:(?<=(?-i:Abstentions))|(?<=(?-i:Abstention))|(?<=(?-i:Abstenions))|(?<=(?-i:Absentions))"
+             rf"|(?<=(?-i:ABSTENTIONS))|(?<=(?-i:ABSTENTION))|(?<=(?-i:ABSENTIONS))|(?<=(?-i:Against))|(?<=(?-i:AGAINST)))"
+             rf"\s+(?=(?-i:[A-Z][a-z]))"
              rf"|\s+(?=(?:none|nil)\b)))"
              for side, pattern in SIDES.items()),
     re.I,
@@ -58,12 +65,18 @@ _STOP = re.compile(
     r"|a recorded vote|a named vote|\(\w\)\s|\d+\.\s"
     r"|(?:motion|amendment|recommendations?|proposals?|objection)s? (?:was |were )?(?:carried|lost|fell|defeated|agreed)\b"
     r"|total (?:equals|votes|number)\b))"
+    # a count in brackets that ends a list, before what follows it: "... Smith and Tolland (14); Bailies Keenan ..."
+    # (Dundee), "... and Richardson (6) - Lord Provost Borthwick ... being absent"; never a count before the names
+    # ("FOR: (8) – Cllrs Cane, Dupré, ...", East Cambridgeshire)
+    r"|(?:(?<=[^\W\d_]\s\(\d\))|(?<=[^\W\d_]\(\d\))|(?<=[^\W\d_]\s\(\d\d\))|(?<=[^\W\d_]\(\d\d\))"
+    r"|(?<=[^\W\d_]\s\(\d\d\d\))|(?<=[^\W\d_]\(\d\d\d\)))\s*(?=[;–—-]\s)"
     # a new sentence that isn't a name: "Councillor Gill. The proposed motion therefore FELL."
     r"|(?<=\w\w)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bDr)(?<!\bSt)\.\s+(?=(?-i:[A-Z][a-z]+\s+(?!and\b)[a-z]))",
     re.I,
 )
 _OUTCOME = re.compile(r"\b(carried|lost|defeated|fell|was not carried|not carried|agreed|approved|rejected)\b", re.I)
-_HONOURS = re.compile(r"\b(?:(?-i:AM)|BEM|OBE|MBE|CBE|JP|J\.P|DL|KC|QC|MP|MSc|BSc|BA|MA|PhD|FRSA|Dr|Mr|Mrs|Ms|Miss|Cllr|Cllrs|"
+# Not "MA", which is as often a member's initials ("McKillop MA", Causeway Coast and Glens) as a degree, nor "Ma"
+_HONOURS = re.compile(r"\b(?:(?-i:AM)|BEM|OBE|MBE|CBE|JP|J\.P|DL|KC|QC|MP|MSc|BSc|BA|PhD|FRSA|Dr|Mr|Mrs|Ms|Miss|Cllr|Cllrs|"
                       r"Councill?ors?|Cynghorydd|Cynghorwyr|Alderm[ae]n|Ald|Sir|Dame|Rev|Revd|Prof)\b\.?", re.I)
 _ROLE = re.compile(r"\b(?:the\s+|elected\s+)(?:(?:civic|lord|deputy|worshipful(?:\s+the)?)\s+)*(mayor|chair(?:man|woman|person)?|presiding member|vice[- ]chair)\b", re.I)
 # "the Deputy Mayor, Councillor Ed Foley"; "His Worshipful the Mayor Councillor Salim Chowdhury" -> one name
@@ -153,12 +166,38 @@ class Matcher:
             if len(words) >= 3:
                 self.by_surname.setdefault(" ".join(words[-2:]), []).append(m)
 
+    def how_well(self, written: str, member_id: str) -> int:
+        """How closely a name as written fits the member it was matched to: 4 their whole name; 3 their first name, or
+        its first letter, written first ("T Rowley" for Tony Rowley); 2 a long or short form of it ("A M Rowley" for
+        Tony, Anthony); 1 only another of their names or initials ("M.S. Choudhary" for Sophia Choudhary), or the
+        surname alone."""
+        member = next((m for m in self.members if m.member_id == member_id), None)
+        if member is None:
+            return 0
+        if " ".join(_HONOURS.sub(" ", written).split()).lower() == " ".join(_HONOURS.sub(" ", member.name).split()).lower():
+            return 4
+        given, theirs = _given(written), _given(member.name)
+        if not given or not theirs:
+            return 1
+        first = given[0]
+        if _INITIALS.match(first) or len(first.strip(".")) == 1:
+            if _letters(first)[:1] == _plain(theirs[0])[:1]:
+                return 3
+        elif _plain(first) == _plain(theirs[0]):
+            return 3
+        return 2 if _first_fits(first, member.name) else 1
+
+    def without(self, member_id: str) -> Matcher:
+        """The same members but one, to match again a name that another name in the same vote fits better."""
+        return Matcher([m for m in self.members if m.member_id != member_id])
+
     def match(self, written: str) -> str:
         w = written.strip()
         role = _ROLE.search(w)
         w = re.sub(r"\s*\((?:the\s+)?(?:(?:lord|deputy|civic)\s+)*(?:mayor|chair\w*)\)\s*$", "", w, flags=re.I) \
             if not _ROLE.search(w.split("(")[0]) else w   # "Roy Emmett (Mayor)" -> "Roy Emmett"
         w = re.sub(r"^([A-Z][\w'-]+)\s+([A-Z])\.?$", r"\2 \1", w)    # "Barratt R" -> "R Barratt"
+        w = re.sub(r"^([A-Z][\w'-]*[a-z][\w'-]*)\s+([A-Z]{2})$", r"\2 \1", w)   # "McKillop MA" -> "MA McKillop"
         inner = re.search(r"\(([^)]*)\)", w)
         rest = _HONOURS.sub(" ", w[:role.start()] + w[role.end():]).strip(" ,") if role else ""
         if inner and re.search(r"[A-Z]", inner.group(1)):
@@ -179,19 +218,25 @@ class Matcher:
             return ""
         surname = words[-1]
         two = " ".join(words[-2:])
-        if len(words) >= 2 and two in self.by_surname and len(self.by_surname[two]) == 1:
+        given = _given(w)
+        if len(words) >= 2 and two in self.by_surname and len(self.by_surname[two]) == 1 and \
+                _fits([g for g in given if g.lower() not in two.split()], self.by_surname[two][0].name):
             return self.by_surname[two][0].member_id
-        if len(words) >= 2 and len(words[0]) <= 2:  # "P Birkinshaw", "A. Cave"
-            hits = self.by_initial.get(f"{words[0][0]} {surname}", [])
-            if len(hits) == 1:
-                return hits[0].member_id
-            if not hits and self.by_surname.get(surname):
-                return ""                           # "K Berberi" when the only Berberi listed is Mark
-        if len(words) >= 2:  # "Peter Birkinshaw"
-            hits = [m for m in self.by_surname.get(surname, []) if _surname_keys(m.name)[1] == f"{words[0][0]} {surname}"]
-            if len(hits) == 1:
-                return hits[0].member_id
         hits = self.by_surname.get(surname, [])
+        if given:
+            # a first name or initials given: only a member whose own names fit them, never another member who
+            # only shares the surname ("Dean Cohen" is not Councillor Philip Cohen, "K Berberi" not Mark Berberi)
+            hits = [m for m in hits if _fits(given, m.name)]
+            if len(hits) > 1:
+                # more than one fits ("M.S. Choudhary" fits Sophia Choudhary by its second initial): the member whose
+                # first name the first word or initial written is, if only one is
+                first = [m for m in hits if _first_fits(given[0], m.name)]
+                hits = first if len(first) == 1 else hits
+            if len(hits) > 1:
+                # ... or whose initials all the initials written are, in order ("E M Giles" is Elaine Mary Giles,
+                # not Elizabeth Ann Giles)
+                every = [m for m in hits if _initials_fit(given, m.name)]
+                hits = every if len(every) == 1 else hits
         if len(hits) == 1:
             return hits[0].member_id
         # surname first, with no comma ("Adams Christine", "Islam Mohammed Nazrul": Oldham's tables): only a member's
@@ -201,6 +246,129 @@ class Matcher:
             if turned in self.by_full:
                 return self.by_full[turned].member_id
         return ""
+
+
+# Short forms of first names that don't begin as the full name does, both ways: "Bob" for Robert, "Liz" for Elizabeth
+_SHORT_FORMS: dict[str, str | tuple[str, ...]] = {
+    "bob": "robert", "rob": "robert", "bobby": "robert", "bill": "william", "billy": "william", "will": "william",
+    "dick": "richard", "rick": "richard", "rik": "richard", "joe": "joseph", "jacqui": "jacqueline",
+    "jackie": "jacqueline", "trina": "katrina", "matty": "matthew", "angie": "angela", "ellie": ("eleanor", "elizabeth"),
+    "tricia": "patricia", "vicki": "victoria", "jacky": "jacqueline", "vinnie": "vincent", "ted": "edward", "ned": "edward", "eddie": "edward", "harry": ("henry", "harold"),
+    "jack": "john", "jim": "james", "jimmy": "james", "peggy": "margaret", "maggie": "margaret", "meg": "margaret",
+    "liz": "elizabeth", "beth": "elizabeth", "betty": "elizabeth", "lisa": "elizabeth", "sandy": "alexander",
+    "alex": "alexander", "sasha": "alexander", "tony": "anthony", "terry": "terence", "kate": "catherine",
+    "katie": "catherine", "cathy": "catherine", "kath": "catherine", "sue": "susan", "di": "diana", "chuck": "charles",
+    "charlie": "charles", "chas": "charles", "polly": "mary", "molly": "mary", "nick": "nicholas", "mick": "michael",
+    "mike": "michael", "steve": "stephen", "dave": "david", "andy": "andrew", "drew": "andrew", "pat": "patrick",
+    "patsy": "patricia", "trish": "patricia", "jenny": "jennifer", "jo": "joanne", "tom": "thomas", "gerry": "gerald",
+    "fred": "frederick", "freddie": "frederick", "sam": "samuel", "dan": "daniel", "danny": "daniel", "ben": "benjamin",
+    "matt": "matthew", "chris": "christopher", "pete": "peter", "phil": "philip", "greg": "gregory", "tim": "timothy",
+    "ken": "kenneth", "ray": "raymond", "ron": "ronald", "don": "donald", "len": "leonard", "les": "leslie",
+    "nat": "nathan", "tess": "teresa", "val": "valerie", "viv": "vivienne", "vicky": "victoria", "nell": "eleanor", "bev": "beverley",
+    "ali": "alison", "mandy": "amanda", "mel": "melanie", "hal": "henry", "ian": "iain", "sean": "shaun", "steven": "stephen", "jon": "john",
+    "kev": "kevin", "vince": "vincent", "jamie": "james", "jock": "john", "hamish": "james", "gill": "gillian",
+    "nikki": "nicola", "becky": "rebecca", "debbie": "deborah", "deb": "deborah", "sandra": "alexandra",
+}
+_INITIALS = re.compile(r"^(?:[A-Z]\.?\s*){1,4}$|^[A-Z]{2,4}$|^(?:[A-Z][a-z]?\.){2,4}$|^[A-Z](?:-[A-Z])+$")
+# words of a role or title written beside a name, which are no first name: "Bailie Scott", "Provost L Cameron"
+_TITLE_WORDS = {"bailies", "baillie", "baillies", "convener", "councillor", "leader", "chairman", "chairwoman",
+                "chairperson", "speaker", "cyng", "cynghorydd", "ald", "alderman", "aldermen", "county", "borough",
+                "city", "district", "town"}
+
+
+def _given(written: str) -> list[str]:
+    """The first names or initials a name as written gives before the surname, without titles, honours, roles and
+    what is in brackets: "Dean Cohen" -> ["Dean"]; "Cllr P. Birkinshaw" -> ["P."]; "Provost L Cameron" -> ["L"];
+    "Bailie Scott" -> []; "Abdul Khan (Mayor)" -> ["Abdul"]; "the Mayor of Doncaster (Ros Jones)" -> ["Ros"]."""
+    written = written.replace("’", "'")
+    written = re.sub(r"^([A-Z][\w'-]*[a-z][\w'-]*)\s+([A-Z]{1,2})\.?$", r"\2 \1", written.strip())   # "Barratt R"
+    inner = re.search(r"\(([^)]*[A-Za-z][^)]*)\)", written)
+    if inner and _ROLE.search(written[:inner.start()]) and not _ROLE.search(inner.group(1)):
+        written = inner.group(1)                    # "The Mayor (Councillor Markham)": the name is in the brackets
+    written = re.sub(r"\([^)]*\)?", " ", written)  # "Tony Arbour AM (Deputy Chairman)": a role, not a name
+    words = _HONOURS.sub(" ", written).replace(",", " ").split()
+    words = [x for x in words if x.lower().strip(".") not in _ROLE_WORDS | _TITLE_WORDS
+             and x.lower() not in _PARTICLES and re.search(r"[A-Za-z]", x)]
+    return words[:-1] if len(words) >= 2 else []
+
+
+def _letters(token: str) -> str:
+    """"J.K." -> "jk", "MA" -> "ma", "A-M" -> "am", "Ll.M." -> "lm" (Welsh "Ll" is one letter)."""
+    return "".join(p[0] for p in re.split(r"[.\s-]+", token.lower()) if p) if re.search(r"[.-]", token) \
+        else token.lower()
+
+
+def _one_apart(a: str, b: str) -> bool:
+    """The same name with one letter more or less ("Tracy", "Tracey"; "Alan", "Allan"), one letter different in a
+    long name ("Louise", "Louisa"; "Muhammed", "Muhammad"), or two letters swapped ("Ashgar", "Asghar"); never for
+    names so short that this would make another name ("Dan", "Dean"; "Karen", "Karin")."""
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(diff) == 1:
+            return len(a) >= 6
+        return len(a) >= 5 and len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and \
+            a[diff[1]] == b[diff[0]]
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 4 and len(long_) == len(short) + 1 and \
+        any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def _forms(name: str) -> set[str]:
+    """A first name and the full names it is a short form of: "harry" -> {"harry", "henry", "harold"}."""
+    full = _SHORT_FORMS.get(name, ())
+    return {name, *((full,) if isinstance(full, str) else full)}
+
+
+def _plain(word: str) -> str:
+    """Lower case, without accents: "Siân" -> "sian", "Léonie" -> "leonie"."""
+    return "".join(c for c in unicodedata.normalize("NFKD", word.lower()) if not unicodedata.combining(c)).strip(".'")
+
+
+def _compatible(written: str, theirs: str) -> bool:
+    """One first name written in the minutes against one of a member's own: the same, one the start of the other
+    ("Rob", "Robert"; "Jo", "Joanne"), one letter apart (``_one_apart``), or a short form of the other ("Bob",
+    "Robert"; "Liz", "Elizabeth")."""
+    a, b = _plain(written), _plain(theirs)
+    if not a or not b:
+        return True
+    if a == b or len(a) >= 2 and len(b) >= 2 and (a.startswith(b) or b.startswith(a)) or _one_apart(a, b):
+        return True
+    return any(x == y or _one_apart(x, y) for x in _forms(a) for y in _forms(b))
+
+
+def _fits(given: list[str], member_name: str) -> bool:
+    """Whether the first names or initials written before a surname fit a member's own names. Initials fit where one
+    of them is the first letter of one of the member's names or their short forms ("R A Overton" fits Richard
+    Overton; "J.M. Charles" fits Mansel Charles, as Welsh members are often known by a second name; "EPJ Harvey" fits
+    Liz Harvey, Elizabeth); first names written out fit where one of them is one of the member's (``_compatible``).
+    A member recorded with no first name ("Dr Kumar") fits any."""
+    theirs = _given(member_name)
+    if not theirs:
+        return True
+    names = [g for g in given if not (_INITIALS.match(g) or len(g.strip(".")) == 1)]
+    if names:
+        # a first name written out decides, and initials beside it are middle names ("Rachael I Lake")
+        return any(_compatible(g, t) for g in names for t in theirs) or \
+            any(len(t.strip(".")) == 1 and _plain(t)[0] == _plain(g)[0] for g in names for t in theirs)
+    initials = {f[0] for t in theirs for f in _forms(_plain(t)) if f}
+    return any(x in initials for g in given for x in _letters(g))
+
+
+def _initials_fit(given: list[str], member_name: str) -> bool:
+    """Whether the initials written before a surname are the first letters of the member's first names, in order."""
+    theirs = "".join(_plain(t)[0] for t in _given(member_name) if t)
+    written = "".join(_letters(g) if _INITIALS.match(g) or len(g.strip(".")) == 1 else _plain(g)[0] for g in given)
+    return len(written) > 1 and theirs.startswith(written.lower())
+
+
+def _first_fits(written: str, member_name: str) -> bool:
+    """Whether the first word or initial written before a surname is the member's first name, or its first letter."""
+    theirs = _given(member_name)
+    if not theirs:
+        return False
+    if _INITIALS.match(written) or len(written.strip(".")) == 1:
+        return _letters(written)[:1] in {f[0] for f in _forms(_plain(theirs[0])) if f}
+    return _compatible(written, theirs[0])
 
 
 _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
@@ -296,7 +464,9 @@ def split_names(segment: str) -> list[str]:
     """"The Mayor (Councillor Markham), and Councillors Barnard, D Birkinshaw and Smith." -> names."""
     s = re.sub(r"\s*[(\[]\s*\d+\s*(?:votes?|members?|total)?\s*[)\]]", " ", segment, flags=re.I)
     s = re.sub(r"\s+\.(?=\s|$)", ".", s)                                                # "Stainton [24]. No"
+    s = re.sub(r"\s*[(\[]\s*total\s*[:=-]?\s*\d+\s*[)\]]", " ", s, flags=re.I)                 # "Daws (Total: 1)"
     s = re.sub(r"\s*[-–—]?\s*\btotal\s*[:=-]?\s*(?:\d+\b|$)", " ", s, flags=re.I)          # "Mrs Wright - total 36"
+    s = re.sub(r"(?<=[A-Za-z.])\s+[-–—]\s*\d+\s*$", "", s)                               # "... and Watson - 11"
     s = re.sub(r"^\s*\d+\s*(?:votes?)?\s*(?::-|:|-|–|as follows;?-?)\s*", " ", s)      # "FOR: 40:- Bawn, ..."
     s = re.sub(r"^\s*\d+\s+(?=cllrs?\b|councill?ors\b)", " ", s, flags=re.I)              # "12 Cllrs. Bawn, ..."
     s = s.replace("?", " ").replace("~", " ").strip().rstrip(".;")                          # ticks lost as "?"
@@ -340,6 +510,11 @@ def split_names(segment: str) -> list[str]:
 MOTION_OR_AMENDMENT = "motion or amendment"   # a Scottish division: "for" is the motion, "against" the amendment
 
 
+def _is_amendment(heading: str) -> bool:
+    """A heading for an amendment's supporters, not the motion's: "For Amendment 1", "voted for the amendment"."""
+    return bool(re.search(r"\bamendment", heading, re.I)) and not re.search(r"\bmotion\b", heading, re.I)
+
+
 def _question(heading: str) -> str:
     m = re.search(_OBJ, heading, re.I)
     return m.group(0).lower().split()[-1] if m else ""
@@ -360,7 +535,8 @@ NAMELY = re.compile(
     re.I,
 )
 # "(Councillors K Barton, I J Bastable ... voting in favour and Councillors X and Y voting against)"
-INLINE_SIDE = re.compile(r"\s+(?:voting\s+(?P<side>in favour|for|against)|(?P<abst>abstaining|abstained))\b", re.I)
+# In lower case: "... Wright and Zafar Voting against - Abstaining ..." is a list's headings, not sides after names
+INLINE_SIDE = re.compile(r"\s+(?:voting\s+(?P<side>(?i:in favour|for|against))|(?P<abst>abstaining|abstained))\b")
 _SIDE_WORD = {"for": "for", "in favour": "for", "against": "against"}
 
 
@@ -438,8 +614,13 @@ def _outcome_near(flat: str, start: int, names_end: int, prev_end: int, next_sta
     for sentence in _SENTENCE_END.split(after):
         if re.search(r"\b(?:then|put to|moving to|original|subsequently|next)\b", sentence, re.I):
             break                                    # the result of the next question, not this one
-        if found := _outcome(sentence):
+        # a motion moved, or a resolution set out, is another question's, or this one's words: what follows it isn't
+        # this vote's result ("It was therefore RESOLVED as follows: “... the motion was lost ...”": PAR-FC-03)
+        moved = re.search(r"\b(?:moved|resolved)\b", sentence, re.I)
+        if found := _outcome(sentence[:moved.start()] if moved else sentence):
             return found
+        if moved:
+            break
     before = list(_OUTCOME.finditer(flat[max(prev_end, start - 300):start]))
     return _outcome(before[-1].group(0)) if before else ""
 
@@ -470,8 +651,9 @@ def _stragglers(flat: str, names_end: int, next_start: int) -> list[tuple[str, s
 _TRAILING = re.compile(r"^(?:(?:those|members|councillors)\s+(?:who\s+)?)?(?:voted|abstained)\b", re.I)
 # The same, ending at the end of its sentence rather than with a colon: "... and Bulman voted against the
 # recommendations. With 37 in favour ..."
+# "... and Councillors Cruickshank and Scullin declining to vote" (Dundee): they abstained
 _TRAILING_HEAD = re.compile(r"\b(?:(?:voted|voting|were|was)\s+(?P<against>against)|(?:voted|voting|were|was)\s+"
-                            r"(?P<for>for|in\s+favour)|(?P<abstain>abstained))\b"
+                            r"(?P<for>for|in\s+favour)|(?P<abstain>abstained|declin(?:ing|ed)\s+to\s+vote))\b"
                             r"[^.;:()\[\]]{0,80}?(?:[(\[]\s*\d+\s*[)\]])?\s*(?:\.\s+|\.?$|;\s*|,\s+(?=it\b)|(?=\s+(?-i:[A-Z])))",
                             re.I)
 
@@ -494,9 +676,41 @@ class _Head:
         return self.text
 
 
+@dataclass(frozen=True)
+class _Forward:
+    """A heading that _TRAILING would take for a side given after its names, which heads the names after it instead:
+    "The following members voted in favour Councillor Matthew Atkins ..." (Portsmouth)."""
+    m: re.Match
+
+    def start(self) -> int:
+        return self.m.start()
+
+    def end(self) -> int:
+        return self.m.end()
+
+    def group(self, n: int = 0) -> str:
+        return self.m.group(n)
+
+    @property
+    def lastgroup(self) -> str | None:
+        return self.m.lastgroup
+
+
 def _is_trailing(h) -> bool:
     """A side given after its names: found by _TRAILING_HEAD, or a heading like "Councillor Gunner voted against"."""
-    return isinstance(h, _Head) or bool(_TRAILING.match(h.group(0)))
+    return isinstance(h, _Head) or not isinstance(h, _Forward) and bool(_TRAILING.match(h.group(0)))
+
+
+def _forward(flat: str, h):
+    """``h``, or ``h`` marked as heading the names after it (``_Forward``), where it follows "the following members"
+    or "those members", or runs straight into "Councillor(s)" with no stop."""
+    if not _TRAILING.match(h.group(0)):
+        return h
+    if re.search(r"\b(?:following|those)\s+(?:members?|councill?ors?)\s*$", flat[max(0, h.start() - 30):h.start()], re.I) \
+            or not re.search(r"[.;:)\]]\s*$", h.group(0)) and \
+            re.match(r"\s*(?:councill?ors?|cllrs?|alderm[ae]n)\b", flat[h.end():], re.I):
+        return _Forward(h)
+    return h
 
 
 # "With 37 in favour and 3 voting against": the totals given in a sentence after the lists
@@ -527,7 +741,11 @@ def _resplit(name: str, matcher: Matcher) -> list[str]:
     return [name]
 
 _LEAD = re.compile(r"^\s*(?:the\s+(?:(?:lord|deputy|civic)\s+)*(?:mayor|chair(?:man)?)\b|(?:councill?ors?|cllrs?)\b)", re.I)
-_LEAD_SPLIT = re.compile(r"(?<=\w\w)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bDr)(?<!\bSt)(?<!\bCllr)\.\s|[)\]]\s*\.?\s+(?=[A-Z])|[:?]\s")
+# where the names before a side given after them start: after a sentence, a bracket ("(14); Bailies Keenan ...",
+# "(6) - Lord Provost ..."), a colon, or members said to be absent ("... being absent when the vote was taken and")
+_LEAD_SPLIT = re.compile(r"(?<=\w\w)(?<!\bMr)(?<!\bMrs)(?<!\bMs)(?<!\bDr)(?<!\bSt)(?<!\bCllr)\.\s"
+                         r"|[)\]]\s*[.;]?\s+(?:[-–—]\s+)?(?=[A-Z])|[:?]\s"
+                         r"|\bbeing\s+absent\b[^;()]{0,60}?(?:;|\band\b)\s+(?=[A-Z])")
 # A count printed just before a heading: "carried with 55 voting in favour:-", "And 13 Members voting against:-"
 _UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
 _TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
@@ -551,7 +769,9 @@ def _number(word: str) -> int:
 _COUNT_BEFORE = re.compile(rf"(?:\b(?:with|and|by:?|to)\s+|(?<!\d)[,.]\s*|:-\s*|(?<=\s)(?=(?-i:[A-Z][a-z])))({_NUMBER})\s+$",
                            re.I)
 # A count printed after the names: "... and Stanley (5)", "... Mrs Wright - total 36"
-_TAIL_COUNT = re.compile(r"(?:[(\[]\s*(\d+)\s*[)\]]|\btotal\s*[:=-]?\s*(\d+))\s*\.?(?:\s+[A-Z]\w*)?\s*$", re.I)
+# ... or after a dash: "... Terry Knowles and Watson - 11" (East Lindsey)
+_TAIL_COUNT = re.compile(r"(?:[(\[]\s*(\d+)\s*[)\]]|\btotal\s*[:=-]?\s*(\d+)|\s[-–—]\s*(\d+))\s*\.?(?:\s+[A-Z]\w*)?\s*$",
+                         re.I)
 
 
 def _lead_names(flat: str, start: int, end: int) -> tuple[int, list[str]] | None:
@@ -699,14 +919,40 @@ def member_lines(text: str, members: list[Member]) -> str:
     return "\n".join(out)
 
 
-def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
+_SPOKE = re.compile(r"\b(?:spoke|spoken|speaking|speak|moved|moving|seconded|seconding|argued|arguing)\s*$", re.I)
+
+
+def _heads_names_after(flat: str, t: _Head) -> bool:
+    """Whether a side found by _TRAILING_HEAD ("voted against") is a heading for the names after it, not the side of
+    the names before it: "The following members voted in favour Councillor Matthew Atkins ... The following members
+    voted against Councillor Dave Ashmore ..." (Portsmouth), "... Wright and Zafar Voting against - Abstaining from
+    the vote Councillors: ..." (Manchester). It is, where it follows "the following members" or "those members", or
+    runs on without a stop into a name or a dash, or is written with a capital, as a heading is."""
+    if re.search(r"\b(?:following|those)\s+(?:members?|councill?ors?)\s*$", flat[max(0, t.at - 30):t.at], re.I):
+        return True
+    if not re.fullmatch(r"(?:voted|voting)\s+(?:against|for|in\s+favour)(?:\s+of\s+the\s+\w+)?|abstained"
+                        r"(?:\s+from\s+voting)?|declin(?:ing|ed)\s+to\s+vote", t.text.strip(" -–—"), re.I):
+        return False      # "... voted against the recommendation (1). Councillors ..."; "... voting in favour and ..."
+    return bool(re.match(r"\s*(?:councill?ors?\b|cllrs?\b|alderm[ae]n\b|[-–—]\s)", flat[t.to:], re.I)) or \
+        t.text[:1].isupper()
+
+
+def parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
     """Every named vote in one agenda item's minutes. ``strict`` is for minutes read by OCR from a scanned document
     (decision 40): a vote is left out unless every count the minutes print equals the names read, every word in its
-    lists was read as part of a name, and nothing unread lies between its sides."""
+    lists was read as part of a name, and nothing unread lies between its sides.
+
+    A vote found and left out, because the names read don't add up to a count the minutes print or the text couldn't
+    be read with confidence, is never read another way: ``refused``, where given, gets a reason for each, for the
+    status page to count (the research plan of 8 December 2026, K2)."""
+    refused = refused if refused is not None else []
     flat = flatten(text if strict else member_lines(text, members))
     # "ForAmendment 2:", a lost space (Edinburgh): read as a heading, not as part of the list before it
     flat = re.sub(r"\b(For|Against)(?=(?:Amendment|Motion)\b)", r"\1 ", flat)
-    heads = list(HEADING.finditer(flat))
+    # "Councillors J Quinn and J Cook spoke in favour of the Amendment. Councillors P Molloy ... spoke against"
+    # (Durham): who spoke, moved or seconded is no side of a vote
+    heads = [_forward(flat, h) for h in HEADING.finditer(flat)
+             if not _SPOKE.search(flat[max(0, h.start() - 25):h.start()])]
     if not heads:
         return _parse_alternative(flat, Matcher(members), strict)
     # A side given after its names ("Councillor Gunner voted against") takes the names before it, and the list
@@ -714,6 +960,7 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
     matcher = Matcher(members)
     trailing = [_Head(m.start(), m.end(), m.group(0), m.lastgroup or "") for m in _TRAILING_HEAD.finditer(flat)]
     accepted: list[_Head] = []
+    trailing = [t for t in trailing if not _heads_names_after(flat, t)]
     for t in trailing:      # each needs names before it, back to the heading or side before it
         bound = max([h.end() for h in heads if h.end() <= t.start()] + [k.end() for k in accepted] + [0])
         if _lead_names(flat, bound, t.start()) or \
@@ -768,9 +1015,12 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
             continue                              # "Not voting:", "Absent:": only ends the list before it
         if not re.search(r"(?:[:\-–—)\d]|\)\.)\s*$", h.group(0)) \
                 and not re.search(rf"vot|favour|those|members|{_OBJ}", h.group(0), re.I) \
-                and not re.fullmatch(r"(?-i:Abstentions?|Abstenions?|Against)\s+", h.group(0)) \
-                and not (re.fullmatch(r"(?-i:For|Against|Abstain|Abstentions?)\s+", h.group(0))
-                         and re.match(r"(?:councillors|cllrs)\b", flat[h.end():], re.I)) \
+                and not re.fullmatch(r"(?-i:Abstentions?|Abstenions?|Absentions?|Against|ABSTENTIONS?|ABSENTIONS?"
+                                     r"|AGAINST)\s+", h.group(0)) \
+                and not (re.fullmatch(r"(?-i:For|FOR|Against|AGAINST|Abstain|ABSTAIN|Abstained|ABSTAINED|Abstentions?"
+                                      r"|ABSTENTIONS?|Absentions?|ABSENTIONS?)\s+", h.group(0))
+                         and re.match(r"(?:councillors|cllrs|alderm[ae]n)\b" if h.group(0)[:1] in "Ff" else
+                                      r"(?:councill?ors?|cllrs?|alderm[ae]n)\b", flat[h.end():], re.I)) \
                 and not re.match(r"\s*(?:none|nil)\b", flat[h.end():], re.I):
             # "For Councillor Gordon": a heading needs a colon unless it says "voting" or names the question
             continue
@@ -795,6 +1045,11 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
             elif stated is not None:
                 tallies.append((side, stated))           # "Those voting FOR – 56": a total after the names
                 tallied.append((h.start(), side, stated))
+            elif re.search(r"[-–—]\s*$", h.group(0)) and sides and sides[-1][2] and sides[-1][1] != side \
+                    and not strict:
+                # "... Wright and Zafar Voting against - Abstaining from the vote Councillors: ..." (Manchester): a
+                # dash for a side's names, after a side whose names were read, is none
+                sides.append((h, side, [], names_end, 0))
             else:
                 sides.append((h, side, None, names_end, None))   # "FOR: AGAINST: ABSTAIN:" across columns
             continue
@@ -835,7 +1090,7 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
         if side == "for" and not names:
             continue                     # "for" used in passing, with no names after it
         if stated is None and (tail := _TAIL_COUNT.search(raw)):
-            stated = int(tail.group(1) or tail.group(2))
+            stated = int(tail.group(1) or tail.group(2) or tail.group(3))
         elif stated is None and re.search(r"\btotal\s*[:=-]?\s*$", raw, re.I) and \
                 (after := re.match(r"\s*(\d+)\b", flat[names_end:])):
             stated = int(after.group(1))                 # "L Williams – total 20.": the list stopped at "20."
@@ -851,18 +1106,24 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
     while i < len(sides):
         h, side = sides[i][0], sides[i][1]
         if side == "for" and option.search(h.group(0)):
+            # the options of one division, in either order ("voted for the amendment: ... voted for the motion: ...":
+            # Renfrewshire); a second "For the motion" starts the next division (Edinburgh lists them twice)
+            motions = 0 if _is_amendment(h.group(0)) else 1
             j = i + 1
-            while j < len(sides) and sides[j][1] == "for" and re.search(r"\bamendment\b", sides[j][0].group(0), re.I) \
-                    and not re.search(r"\bmotion\b", sides[j][0].group(0), re.I):
-                j += 1                  # a new "For the motion" starts the next division (Edinburgh lists them twice)
-            first_is_motion = not re.search(r"\bamendment", h.group(0), re.I)
-            second_is_amendment = j - i == 2 and re.search(r"\bamendment\b", sides[i + 1][0].group(0), re.I)
-            if j - i == 2 and first_is_motion and second_is_amendment:
-                sides[i + 1] = (sides[i + 1][0], "against", *sides[i + 1][2:])
-                scottish.add(id(sides[i + 1][0]))
+            while j < len(sides) and sides[j][1] == "for" and option.search(sides[j][0].group(0)):
+                if not _is_amendment(sides[j][0].group(0)):
+                    if motions:
+                        break
+                    motions += 1
+                j += 1
+            if j - i == 2 and motions == 1:
+                k = i if _is_amendment(h.group(0)) else i + 1      # the amendment's supporters: the second side
+                sides[k] = (sides[k][0], "against", *sides[k][2:])
+                scottish.add(id(sides[k][0]))
             elif j - i >= 2:     # more than two options, or two amendments with no motion
                 log.debug("a division with %d options: left out", j - i)
                 many_options = True
+                refused.append(f"a division between {j - i} options")
                 for k in range(i, j):
                     sides[k] = (sides[k][0], sides[k][1], None, *sides[k][3:])
             i = max(j, i + 1)
@@ -885,12 +1146,16 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
         if "for" not in {e[1] for e in entries}:
             log.debug("no for side: %s", [(e[1], e[2]) for e in entries])
             misread = True
+            if any(e[2] for e in entries):
+                refused.append("names read for no side but " + " and ".join(sorted({e[1] for e in entries})))
     blocks = [entries for entries in blocks if "for" in {e[1] for e in entries}]
     for entries in blocks:
-        for e in entries:
-            if e[4] is not None and e[4] != len(e[2]):
-                log.debug("count %s for %s, %s names read: %s", e[4], e[1], len(e[2]), e[2])
-                misread = True
+        wrong = [e for e in entries if e[4] is not None and e[4] != len(e[2])]
+        for e in wrong:
+            log.debug("count %s for %s, %s names read: %s", e[4], e[1], len(e[2]), e[2])
+            misread = True
+        if wrong:
+            refused.append("; ".join(f"{e[1]}: {e[4]} printed, {len(e[2])} names read" for e in wrong))
     blocks = [entries for entries in blocks if all(e[4] is None or e[4] == len(e[2]) for e in entries)]
     blocks = [entries for entries in blocks
               if len({e[1] for e in entries}) >= 2
@@ -904,6 +1169,7 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
                       or tally.group(3) and int(tally.group(3)) != counts.get("abstain", 0)):
             log.debug("tally %s, names read %s", tally.group(0), counts)
             misread = True
+            refused.append(f"“{tally.group(0)}”, and names read {counts}")
             continue
         kept.append(entries)
     blocks = kept
@@ -922,12 +1188,18 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
             if wrong or between:
                 log.debug("left out: counts %s, unread words between the sides %s", wrong, between)
                 misread = True
+                refused.append("read from a scan: " + (f"counts {wrong}" if wrong else "words not read between sides"))
                 continue
             kept.append(entries)
         blocks = kept
     if not blocks:
-        # "for the next 3-5 years:" was the only heading
-        return [] if misread or many_options or unclear else _parse_alternative(flat, matcher, strict)
+        # "for the next 3-5 years:" was the only heading. Where names were found under a heading, the text is never
+        # read another way: the other reader would take the headings' words for sides given after names ("... Wright
+        # and Zafar Voting against": Manchester)
+        named = any(e[2] for e in sides)
+        if named and not misread and not many_options and not unclear:
+            refused.append("names found under headings, and no vote could be read from them")
+        return [] if misread or many_options or unclear or named else _parse_alternative(flat, matcher, strict)
     out: list[Vote] = []
     for b, entries in enumerate(blocks):
         start = entries[0][0].start()
@@ -941,17 +1213,53 @@ def parse(text: str, members: list[Member], strict: bool = False) -> list[Vote]:
         seen: dict[tuple[str, str], str] = {}
         listed = [(side, names) for _, side, names, *_ in entries]
         listed += [(side, [name]) for side, name in _stragglers(flat, names_end, next_start)]
+        found: list[Vote] = []
+        twice: list[str] = []
+        matched = _one_name_each(matcher, [name for _, names in listed for name in names])
         for side, names in listed:
             for name in names:
-                member_id = matcher.match(name)
+                member_id = matched[name]
                 if (side, member_id) in seen:
-                    if seen[(side, member_id)] == name or _ROLE.fullmatch(name.strip()):
-                        continue             # "the Deputy Mayor, Councillor Foley" counted once
-                    member_id = ""           # two names written differently matched one member: keep both, unmatched
+                    if _ROLE.fullmatch(name.strip()):
+                        continue             # "The Mayor" beside the mayor's own name: counted once
+                    # one member read twice on one side ("Scott" for Bailie Scott and for Councillor Scott, matched to
+                    # the one Scott in the attendance; "C Cooke, (Elected Mayor)"): someone else's vote may be put on
+                    # them, so the vote is left out (the research plan of 8 December 2026, K2)
+                    twice.append(f"{seen[(side, member_id)]} and {name}")
                 elif member_id:              # (a member on both sides is left for extract.py to drop)
                     seen[(side, member_id)] = name
-                out.append(Vote(b, side, name, member_id, outcome, question, excerpt))
+                found.append(Vote(b, side, name, member_id, outcome, question, excerpt))
+        if twice:
+            log.debug("one member twice on one side: %s", twice)
+            refused.append("one member twice on one side: " + "; ".join(twice))
+            continue
+        out.extend(found)
     return out
+
+
+def _one_name_each(matcher: Matcher, names: list[str]) -> dict[str, str]:
+    """Each name in one vote, matched; where two different names were matched to the same member, the member goes to
+    the name that fits them best, and the others are matched again without them: "T Rowley" is Tony Rowley, so
+    "Mrs A M Rowley" in the same vote is Margaret Rowley, not Tony (Anthony); "Sophia Choudhary" is Sophia, so "the
+    Mayor (M.S. Choudhary)" is nobody listed. Where none fits best ("Scott" for Bailie Scott and for Councillor
+    Scott), or the same name is written twice, the names are left as matched, for the checks after."""
+    matched = {name: matcher.match(name) for name in names}
+    claims: dict[str, list[str]] = {}
+    for name, member_id in matched.items():
+        if member_id and not _ROLE.fullmatch(name.strip()):
+            claims.setdefault(member_id, []).append(name)
+    for member_id, claimants in claims.items():
+        if len(claimants) < 2:
+            continue
+        scores = {name: matcher.how_well(name, member_id) for name in claimants}
+        top = max(scores.values())
+        if sum(1 for v in scores.values() if v == top) != 1:
+            continue
+        others = matcher.without(member_id)
+        for name in claimants:
+            if scores[name] < top:
+                matched[name] = others.match(name)
+    return matched
 
 
 _QUESTION = r"(?:\s+(?:of\s+)?(?:the\s+)?(?:motion|amendment|recommendations?|budget|proposals?|resolutions?|report))?"
@@ -1294,3 +1602,134 @@ def all_sides_read(excerpt: str, counts: dict[str, int]) -> bool:
         first = HEADING.search(flatten(excerpt))
         return first is None or not _ABSTAIN_WORD.search(flatten(excerpt)[first.start():])
     return not unread
+
+
+# ---------- the guard: a vote whose names don't add up is never published (the research plan of 8 December 2026, K2)
+
+_SIDE_W = r"(?P<side>not\s+in\s+favour(?:\s+of)?|(?<!\bnot\s)(?:for|in\s+favour(?:\s+of)?)|against|againt|abstentions?|absentions?|abstain(?:ed|ing)?)"
+_OBJ_W = (r"(?:\s+(?:of\s+)?(?:the\s+)?(?P<obj>(?:(?:first|second|third|fourth|1st|2nd|3rd|4th)\s+)?(?:original\s+|"
+          r"substantive\s+|amended\s+)?(?:motion|amendment(?:\s+(?:\d{1,2}|[A-Z])\b)?|recommendations?|resolutions?|"
+          r"proposals?|budget|report)))?")
+_FAVOUR = r"(?P<side>for|favour(?:\s+of)?|against|againt|abstentions?|absentions?|abstain(?:ed|ing)?)"   # after "voting in"
+_PRINTED = (
+    # "For (43)", "Votes for: (41)", "For the Motion (24) –", "AGAINST the Amendment (0)", "voted against the
+    # recommendation (1)"; not the numbers of what was voted on ("for recommendations (1) and (2)")
+    re.compile(rf"\b{_SIDE_W}{_OBJ_W}\s*[:=–—-]?\s*[(\[]\s*(?P<n>\d+)\s*(?:votes?|members?|total)?\s*[)\]]"
+               r"(?!\s*(?:and|,|or|&)\s*[(\[]\s*\w{1,3}\s*[)\]])", re.I),
+    # "FOR – 71 Members", "Those voting FOR – 56", "For - 65 Against - 0", "Against: 0"
+    re.compile(rf"\b{_SIDE_W}{_OBJ_W}\s*[:=–—-]+\s*(?P<n>\d+)\b(?!\s*[-–/.:]\s*\d)(?!\s*(?:%|per\b|years?\b|months?\b))",
+               re.I),
+    # "11 members having voted for the amendment", "with 46 members voting for", "7 members having abstained", "12
+    # votes were cast against"; not "no one voted against"
+    # not "a request was made by five Members for a named vote" (Darlington)
+    re.compile(rf"(?<!\bno\s)\b(?P<n>{_NUMBER})\s+(?:(?:members?|councill?ors?)\s+(?:having\s+|were\s+|was\s+)?"
+               rf"(?:voted|voting|cast|recorded)\s+|votes?\s+(?:(?:were|was)\s+)?(?:(?:cast|recorded)\s+)?)"
+               rf"(?:in\s+)?{_FAVOUR}{_OBJ_W}\b", re.I),
+    # "(25 voting in favour, 3 against)", "41 voted for"
+    re.compile(rf"(?<!\bno\s)\b(?P<n>{_NUMBER})\s+(?:having\s+)?(?:voted|voting)\s+(?:in\s+)?{_FAVOUR}{_OBJ_W}\b", re.I),
+    # "31 for, 48 against and one abstention", "with 37 in favour and 3 voting against"; not "item 4 for information"
+    re.compile(rf"(?<!\bno\s)\b(?P<n>{_NUMBER})\s+{_SIDE_W}(?=\s*(?:,|;|\)|\.|\band\b|\bwith\b|$))", re.I),
+    # "For the proposal 19 votes (namely, ...)", "Abstentions 1 vote"
+    re.compile(rf"\b{_SIDE_W}{_OBJ_W}\s+(?P<n>{_NUMBER})\s+votes?\b", re.I),
+)
+# a count in brackets at the end of a list, the side named by the heading before it: "for the amendment - ... Smith
+# and Tolland (14);" (Dundee)
+_LIST_COUNT = re.compile(r"[A-Za-z.')]\s*[(\[]\s*(?P<n>\d+)\s*[)\]](?=\s*(?:[;.,]|[-–—]\s|\band\b|$))")
+# "carried by 4 votes to 2", "rejected by 47 votes to 7": the two sides' counts, in an order that varies with the
+# outcome and the clerk, so only the pair is checked
+_VOTES_TO = re.compile(rf"\bby\s+(?P<a>{_NUMBER})\s+votes?\s+to\s+(?P<b>{_NUMBER})\b", re.I)
+_MOVES_ON = re.compile(r"\b(?:then|put to|moving to|subsequently|next|moved|resolved)\b", re.I)
+
+
+def _side_of(word: str, obj: str | None, scottish: bool) -> str:
+    word = word.lower()
+    if word.startswith("ab"):
+        return "abstain"
+    if word.startswith(("again", "not")):
+        return "against"
+    if scottish and obj and _is_amendment(obj):
+        return "against"         # a Scottish division: the amendment's supporters are the vote's second side
+    return "for"
+
+
+def _region(flat: str, block: list[Vote]) -> str:
+    """The words of one vote in its extract: from the start of the sentence its first list is in, to the end of the
+    sentences after its last name, up to one that moves on to another question."""
+    first = next((p for v in block if (p := flat.find(v.name)) >= 0), -1)
+    if first < 0:
+        return flat
+    last = first
+    for v in block:              # each name after the one before it, so that the next vote's names are not this one's
+        p = flat.find(v.name, last)
+        last = p + len(v.name) if p >= 0 else last
+    heads = [h for h in HEADING.finditer(flat) if h.lastgroup != "none" and h.start() <= first]
+    at = heads[-1].start() if heads else first
+    ends = [0] + [m.end() for m in re.finditer(r"(?<=[a-z)\]]{2})[.!?]\s+(?=[A-Z])", flat[:at + 1])]
+    stop = ends[-1]
+    if len(ends) >= 2 and _ANNOUNCED.search(flat[ends[-2]:stop]):
+        stop = ends[-2]      # the sentence announcing this vote: "A recorded vote was taken by roll call and the
+        #                      motion was declared defeated 31 for, 48 against and one abstention." (North Yorkshire)
+    after = ""
+    for sentence in _SENTENCE_END.split(flat[last:last + 400]):
+        if _MOVES_ON.search(sentence):
+            after += sentence[:_MOVES_ON.search(sentence).start()]
+            break
+        after += sentence + ". "
+    return flat[stop:last] + after
+
+
+def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> list[tuple[str, int, str]]:
+    """Each count of a side the minutes print in a vote's extract, wherever it is: beside a heading ("For (43)",
+    "FOR – 71 Members"), after a list ("... and Tolland (14);"), in a sentence ("11 members having voted for the
+    amendment", "with 37 in favour and 3 voting against", "31 for, 48 against and one abstention") or before names
+    ("For the proposal 19 votes (namely, ...)"): (side, count, the words)."""
+    flat = flatten(excerpt).removeprefix("…").removesuffix("…").strip()
+    text = _region(flat, block)
+    out: list[tuple[str, int, str]] = []
+    taken: list[tuple[int, int]] = []
+    for rx in _PRINTED:
+        for m in rx.finditer(text):
+            if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            taken.append((m.start(), m.end()))
+            out.append((_side_of(m.group("side"), m.groupdict().get("obj"), scottish), _number(m.group("n")),
+                        m.group(0).strip()))
+    heads = [h for h in HEADING.finditer(text) if h.lastgroup != "none"]
+    for m in _LIST_COUNT.finditer(text):
+        if any(a <= m.start("n") < b for a, b in taken):
+            continue
+        before = [h for h in heads if h.end() <= m.start()]
+        if not before or not re.search(r"[A-Za-z]{2}", text[before[-1].end():m.start() + 1]):
+            continue
+        h = before[-1]
+        if re.search(r"[(\[]\s*\d+\s*[)\]]|\d", text[before[-1].end():m.start()]):
+            continue             # another count between the heading and this one: not this list's
+        if not any(text[:m.start()].rstrip().endswith(v.name) for v in block):
+            continue             # not after a name read: "Declined to vote (1)", "Total (36)"
+        side = _side_of(h.lastgroup or "for", h.group(0) if _is_amendment(h.group(0)) else None, scottish)
+        out.append((side, int(m.group("n")), f"{h.group(0).strip()} … ({m.group('n')})"))
+    return out
+
+
+def refusal(block: list[Vote], scottish: bool | None = None) -> str | None:
+    """Why one named vote read from minutes text must not be published, or None (the research plan of 8 December
+    2026, K2): any count of a side the minutes print, wherever it is (``printed_counts``), must equal the names read
+    on that side, and no member may be on one side twice. A vote read from a table has its own checks
+    (``parse_tables``)."""
+    if not block or is_table_excerpt(block[0].excerpt):
+        return None
+    counts = {side: sum(1 for v in block if v.side == side) for side in ("for", "against", "abstain")}
+    ids = [(v.side, v.member_id) for v in block if v.member_id]
+    twice = sorted({f"{side}: {mid}" for side, mid in ids if ids.count((side, mid)) > 1})
+    if twice:
+        return "one member twice on one side"
+    if scottish is None:
+        scottish = block[0].question == MOTION_OR_AMENDMENT
+    for side, n, words in printed_counts(block[0].excerpt, block, scottish):
+        if counts[side] != n:
+            return f"the minutes print “{words}”, and {counts[side]} names were read for {side}"
+    region = _region(flatten(block[0].excerpt).removeprefix("…").removesuffix("…").strip(), block)
+    for m in _VOTES_TO.finditer(region):
+        if sorted((_number(m.group("a")), _number(m.group("b")))) != sorted((counts["for"], counts["against"])):
+            return f"the minutes print “{m.group(0).strip()}”, and names were read {counts}"
+    return None

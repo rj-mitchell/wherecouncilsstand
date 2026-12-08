@@ -1670,3 +1670,149 @@ stamped `"rules": 3`; the tests that expect the stamp say 3. Saved briefings sta
 as before. The free replay over the kept briefings (`councils eval replay`) was run in the tests, on briefings a
 stand-in model wrote; the real archive's fixtures are on the server only (`docs/EVALUATION.md`), so the owner runs
 it there.
+
+## 68. Named votes that don't add up are never shown, and names go only to the member they fit (the research plan of 8 December 2026, K2 to K4)
+
+The live check of 8 December 2026 found councillors on the wrong side of named votes, or another councillor in
+their place: Portsmouth's "voted in favour Councillor ..." read as a side given after the names, so every name was
+shown abstaining; Manchester's "Voting against -" (no one) taking the abstainers' heading's names; Durham's
+"spoke in favour of the Amendment" read as a vote; Renfrewshire's amendment, listed first, shown as the motion;
+Dundee's "(14);" and "declining to vote"; "Hannah Brent" put on Councillor Ryan Brent; two Newports on one member.
+The owner's answer (the plan, approved 8 December 2026): a vote is published only if everything the minutes print
+about its counts agrees with the names read; anything else is left out and counted.
+
+- **The guard** (`votes.refusal`, run by `extract.py` on every vote read from text): every count of a side the
+  minutes print around the vote must equal the names read on that side: a count beside a heading ("For (43)",
+  "FOR – 71 Members"), at the end of a list ("... and Tolland (14);"), in a sentence ("11 members having voted for
+  the amendment", "31 for, 48 against and one abstention") or "carried by 4 votes to 2" (that pair in either
+  order, as clerks write it both ways). And no member may be on one side twice. Each refused vote, and each vote the
+  reader found but could not read, is stored with its reason in a new `refused` table; `councils parse` prints
+  `refused_votes` per council. The implementer's choices: a vote whose abstainers the minutes count but don't name
+  ("rejected by 47 votes to 7 with 1 abstention") is refused, not shown as partial, since its counts would be
+  wrong; a list count is read only after a name that was read ("Declined to vote (1)" and "Total (36)" are not a
+  list's); tables keep their own checks.
+- **The reader** (`parse/votes.py`): a heading that runs into "Councillor" is a heading, not a side after names
+  (Portsmouth); a dash for a side, after a side with names, is none (Manchester); who spoke is no side (Durham);
+  a Scottish division's amendment is its second side in either order (Renfrewshire); a count closing a list and
+  "declining to vote" (Dundee); a count after a dash ("Watson – 37", East Lindsey); headings in capitals with no
+  colon (East Sussex); "Not in Favour" is against (Newham); "Absent/Did not vote", "Total in favour", "Reason for
+  the decision" and "voting for and against" are no sides (Plymouth, Gosport, Dartford); "(Total: 1)" is no part of
+  a name. The outcome is read only before the next "moved" or "resolved" (K5).
+- **Matching names** (`Matcher.match`, K3): a first name or initials written must fit the member: "Hannah Brent" is
+  never Councillor Ryan Brent, "Dean Cohen" never Philip Cohen; short forms ("Bob" for Robert) and one-letter
+  differences in longer names still fit. Where several members fit, the one whose first name or all of whose
+  initials the written ones are ("E M Giles"); otherwise none. "MA" is no longer taken for a degree ("McKillop
+  MA"). Within one vote, where two different names were matched to one member, the member goes to the name that
+  fits them best (their whole name, then their first name or its initial written first) and the other is matched
+  again without them: "T Rowley" is Tony Rowley, so "Mrs A M Rowley" beside him is Margaret Rowley; "Sophia
+  Choudhary" is Sophia, so "the Mayor (M.S. Choudhary)" is nobody listed; "L Newport" is Councillor L J Newport, so
+  "J Newport" is nobody listed. Where neither fits better ("Mr Cole" and "Mrs Cole", "Bailie Scott" and "Scott"),
+  the vote is refused rather than one member counted twice or the second dropped silently.
+
+- **The result** (K5): `titles.outcome`, which already kept a result that contradicts the counts out of titles,
+  now sets the result everywhere a vote is given (`Data._make_votes`: the vote's page, the council's page, the API,
+  the plain pages and a briefing's sources). "Agreed" and "approved" count as carried, "defeated", "fell" and
+  "rejected" as lost. The live check found 299 such votes.
+
+Re-reading the live site's extracts of all 10,993 named votes with the new reader (8 December 2026). 1,127 were
+read from tables and were not re-read here. Of the other 9,866, the old reader gives the live result again from the
+extract for 9,086: of those, 8,248 are unchanged, 205 change (sides now read that were lost or misplaced: abstentions
+read, Manchester's sides the right way round) and 633 are refused or not read (237 for a "for" count that the names
+don't make, 174 for one member twice on one side, 57 for names under headings that make no vote; most are the live
+site's errors: a candidate election read as a vote, "spoke in favour" read as a side). The other 780 extracts are
+cut short, so only the full minutes can tell: 184 unchanged, 10 changed, 586 not read from the extract. So about 2%
+of named votes change and between 6% and 11% are refused. The owner re-parses on the server and compares before
+unhiding (docs/OPERATIONS.md, "After a parser fix").
+
+Tests: `tests/test_votes_guard.py` (each from the minutes' own words), `tests/test_ocr.py`.
+
+## 69. A briefing says what a vote was on, never that a council resolved what a motion proposed; loaded questions (the research plan of 8 December 2026, B3, B5 and answer 10)
+
+The live check found a briefing that said Kent "resolved" what a lost motion had proposed (CNL-06). The owner's
+answers (8 December 2026, the plan's B3, B5 and its answer 10):
+
+- **Each named vote in a source** (`rag/sources.py`, `vote_blocks`) is given with what it was on, as its page labels
+  it ("Amendment 2", with its mover where they are a councillor, as on the page), the minutes' own words just
+  before it (at most 300 characters, from a sentence's start, with non-councillors' names removed as everywhere),
+  which say what was put to the vote and who moved it, and its result only where the result agrees with the counts
+  (K5). The page's list of the item's votes shows the same text.
+- **Instructions version 8** (`config.py`, `rag/prompts.py`): rule 13, a motion or an amendment only proposes, and a
+  briefing never says a council resolved, agreed or decided what one only proposed; a vote is reported as on what
+  the words before it say. When a question takes for granted something the records supplied don't show, the first
+  line of "In brief" says so, in a sentence that begins "The records supplied do not show" (which the checks take
+  for a note on the evidence, so it needs no citation), not only at the end. A group's heading must fit every
+  example and quotation under it. Briefings cached under version 7 are not served again.
+- **A quotation not found word for word, in "In brief"** (answer 10) is shown without its quotation marks, as the
+  briefing's own words, still marked "Not found word for word", and a screen reader is told "the briefing's own
+  words: not found word for word in the minutes cited for them". Elsewhere it is shown as before. Both the
+  server's page (`api/checked.py`) and the script (`Briefing.tsx`). The methodology says so.
+
+The implementer's choices: the wording of rule 13 and of the two new lines; the label is left out where it only
+repeats the question ("on the motion (Motion)"). Tests: `tests/test_parity.py` (what the model is sent, set aside
+as deliberately changed), `tests/test_pipeline.py`, `tests/test_checked_briefings.py`,
+`web/src/__tests__/briefing.test.tsx`.
+
+## 70. A council's page leads with its decisions; finding a council by postcode; an example about control (the research plan of 8 December 2026, C1 to C4)
+
+The owner's plan of 8 December 2026 (Batch 1, C1 to C4):
+
+- **C1, the council page's title and description.** The title is "{Council}: councillors’ votes and decisions |
+  Where Councils Stand" (for a council whose record is loaded; a strategic authority, or a council not yet loaded,
+  keeps its name alone). The description starts with who is in overall control ("Labour in overall control." or
+  "No overall control.") and then the latest named vote: "Latest named vote, {date}: {what it was on}, {result}."
+  The result is given only where it agrees with the counts (decision 68, K5). Where that would make the description
+  longer than 155 characters, the next shorter form is used.
+- **C2, "Recent decisions and named votes" first.** It is the first section after the council's summary, the
+  landlords' links and the button to ask: the latest meeting, with its date and a link to the latest meetings, then
+  the latest 25 named votes, newest first, with a link to every named vote by year. The page's sections below it
+  are as they were. Both the server's page (`api/plaintext.py`, `recent_first`) and the script (`council.tsx`,
+  `RecentFirst`).
+- **C3, finding a council by postcode.** A box on the councils page, in place of the line that sent readers to
+  wheretheystand.uk/find. The postcode goes to the charity's lookup, and the reader goes to their council's page, or,
+  where the postcode is in a district and a county, to the councils page with both named. A postcode that isn't one,
+  that the lookup can't find, or a lookup that can't be reached, each has its own sentence.
+- **C4, one home page example about control:** "Which party runs Bristol City Council, and how did councillors vote
+  on its budget?", in place of "What has Barnsley’s full council decided about libraries?", so the examples stay six.
+
+The implementer's choices:
+
+- **The site's server asks the lookup** (`POST /api/find`, `api/find.py`), not the reader's browser. The family's
+  content security policy lets a form post only to the site that sent it (`form-action 'self'`), and that policy is
+  the front door's, in another repository. The server sends the postcode, and nothing else, to
+  `https://wheretheystand.uk/find`, reads the council pages its answer links to, keeps the ones this site lists, and
+  answers with a redirect (303). The postcode is never stored, logged or put in an address; only the councils found
+  are (`/councils?found=...`, at most three). The lookup is given 8 seconds. The address is under `/api/`, which
+  robots.txt keeps out of search engines, as every address that takes a POST is. There is no rate limit of its own:
+  the lookup has one, and a refusal from it reads as "can't be reached".
+- **The privacy notices** (both, dated 8 December 2026) gain one item under "Visitors" on the postcode box, linking
+  the lookup's own notice (`wheretheystand.uk/privacy#postcode`).
+- **Bristol** for C4: it has no overall control on the live site, and its budget meetings of February 2025 and 2026
+  have 25 named votes between them. The question finds Bristol's minutes and groups by control.
+- The latest named vote in the description is the first in the page's own list of named votes, which is newest
+  first.
+
+Tests: `tests/test_pages.py` (the title, the description, the section's place, the postcode box and the redirects,
+with the lookup's answer faked), `tests/test_titles.py`, `tests/test_pipeline.py` (the example),
+`tests/test_parity.py` and `tests/seo.py` (the council page and the home page's examples, set aside as deliberately
+changed), `tests/test_privacy_blocks.py`, `web/src/__tests__/councils.test.tsx`, `web/src/__tests__/privacy.test.ts`.
+
+## 71. Hiding the wrong votes, reading every council again, and the correction (the research plan of 8 December 2026, K1 and K6)
+
+The plan has the owner hide what is known to be wrong before the fixes of decision 68 are deployed (K1), then read
+every council again, compare, show again what now reads correctly, and add one dated correction (K6). Prepared, not
+run:
+
+- **`deploy/hide-2026-12-08.sh`** hides 321 votes, listed from the live site's own pages of 8 December 2026: both
+  Manchester votes (`19919:0`, `19920:0`), Durham's `73842:0`, all 56 Renfrewshire votes, the 19 Dundee votes whose
+  minutes say "declining to vote", the 73 partial votes showing only an Against or only an Abstained side (71 not
+  already listed), and the 177 votes with the same member twice on one side (172 not already listed). Each note says
+  what is being checked, for the reader who sees it in the vote's place.
+- **`scripts/compare_votes.py`** compares a copy of the votes taken before `councils parse` with the votes after, and
+  says what became of each hidden vote, with the command to show it again where it reads differently.
+  `docs/OPERATIONS.md`, "After a parser fix", gives the steps in order.
+- **The correction** (`config/corrections.toml`, 8 December 2026) says what the votes got wrong, with the examples
+  the live check found, and what the site does now. The methodology says how a name is given to the closer fit.
+
+The implementer's choices: the notes' wording; a vote is shown again only after the owner checks it against the
+minutes, never by the script; a hidden vote the reader now leaves out stays hidden (it has no page). The correction
+says every council's minutes have been read again, so it should be deployed on the day `councils parse` is run.

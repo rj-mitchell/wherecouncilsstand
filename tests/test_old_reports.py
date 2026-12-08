@@ -83,7 +83,7 @@ def test_the_notices_say_six_years_and_a_database_with_no_reports_is_left_alone(
         words = " ".join((web / notice).read_text(encoding="utf-8").split())
         assert ("The address is used only to reply, and is deleted when the report is dealt with. What you wrote is "
                 "deleted six years after the report is closed.") in words, notice
-        assert "Last updated 6 December 2026" in words, notice
+        assert "Last updated 8 December 2026" in words, notice     # the postcode box (decision 70)
     assert "what was written in a report closed more than six years ago" in " ".join(
         (web.parent / "docs" / "OPERATIONS.md").read_text(encoding="utf-8").split())
     assert old_reports.REPORT_YEARS == 6 and "docs/DECISIONS.md, 60" in (old_reports.__doc__ or "")

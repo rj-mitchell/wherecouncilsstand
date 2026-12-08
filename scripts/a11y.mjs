@@ -17,11 +17,14 @@ const HIDDEN = "/votes/W06000015:3:30:0";
 // the topic briefings (decision 35): the list, a topic the made-up record has a briefing for (written by the site's
 // own weekly command, scripts/fixture_site.py), and one not written yet
 const TOPIC = "/topics/council-tax-and-budgets";
+const POSTCODE_FOUND = "/councils?found=E07000209,E10000030", POSTCODE_NONE = "/councils?postcode=notfound";
 const pages = ["/", "/councils", "/councils/E08000038", "/councils/W06000015", "/councils/E06000001", VOTE, "/about",
   "/topics", TOPIC, "/topics/adult-social-care",
   "/methodology", "/corrections", "/corrections?kind=statement", "/named", "/small-print", "/privacy", "/use-it", "/data",
   "/status", "/no-such-page",
-  "/councils/E99999999", "/councils/E47000002", "/councils/E12000007", "/councils/E10000011", HIDDEN];
+  "/councils/E99999999", "/councils/E47000002", "/councils/E12000007", "/councils/E10000011", HIDDEN,
+  // the postcode box, as it is after a postcode found two councils, and after one found none (decision 70)
+  POSTCODE_FOUND, POSTCODE_NONE];
 // a saved briefing, made up here and served in place of the API's answer, with each kind of point the family's checked
 // briefing marks (the charity's family/BRIEFINGS.md): a quotation found word for word, one shown as the source's
 // quotation by the display rule ("beside"), one not found word for word, text with no source, and text whose only
@@ -65,7 +68,7 @@ pages.push(`/b/${SAMPLE}`, SAVED);
 
 // what each page must show once its script has drawn it, so a page that never loads isn't passed as accessible
 // (the made-up record has a statement beside Barnsley's vote, so the vote's page and Barnsley's wait for it: decision 22)
-const ready = { "/": ".wts-ask__kind", "/councils": "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
+const ready = { "/": ".wts-ask__kind", "/councils": "table", [POSTCODE_FOUND]: "table", [POSTCODE_NONE]: "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
   "/councils/E47000002": ".facts", "/corrections?kind=statement": "#st-text",
   [VOTE]: ".statement", "/status": ".status-list", "/corrections": ".corrections-log", [HIDDEN]: ".wts-note",
   [`/b/${SAMPLE}`]: ".wts-check", [SAVED]: ".wts-check", "/topics": ".topic-list", [TOPIC]: ".wts-check" };

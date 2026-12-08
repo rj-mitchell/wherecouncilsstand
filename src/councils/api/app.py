@@ -11,11 +11,13 @@ costs nothing.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
 import re
 import threading
+import urllib.parse
 from collections.abc import Callable, Hashable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
@@ -58,7 +60,7 @@ from councils import cards, restored, scrub, suppress
 from councils import replies as right_of_reply
 from councils import state as state_database
 from councils import topics as topic_briefings
-from councils.api import measure, plaintext, topic_pages
+from councils.api import find, measure, plaintext, topic_pages
 from councils.api.data import Data
 from councils.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from councils.rag.checks import rechecked, shown
@@ -163,8 +165,14 @@ EXAMPLES = [
     "What have councils said about closing public toilets?",
     "What have councils in Wales decided about second homes and council tax?",
     "How did councillors vote on declaring a climate emergency?",
-    "What has Barnsley’s full council decided about libraries?",
+    # the research plan of 8 December 2026, C4 (decision 70): one example about control, in place of the one about
+    # Barnsley's libraries. Bristol has no overall control (the live site,
+    # 8 December 2026), and its budget meetings of 2025 and 2026 have named votes.
+    "Which party runs Bristol City Council, and how did councillors vote on its budget?",
 ]
+# the example C4 replaced, which the home page's golden copy still holds (tests/test_parity.py)
+BEFORE_C4 = {"Which party runs Bristol City Council, and how did councillors vote on its budget?":
+             "What has Barnsley’s full council decided about libraries?"}
 
 
 class HistoryItem(BaseModel):
@@ -503,6 +511,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 "joint_committees_loaded": totals.get("joint_committees_loaded", 0)}
                if totals.get("joint_committees") else {}),
             "meetings": totals.get("meetings", 0), "named_votes": totals.get("named_votes", 0),
+            # named votes found and left out (the research plan of 8 December 2026, K2), given only where there are any
+            **({"refused_votes": totals["refused_votes"]} if totals.get("refused_votes") else {}),
             "start": settings.start_date.isoformat(), "latest_meeting": totals.get("to"),
             "last_update": {"finished": last.get("finished"), "councils": last.get("councils"),
                             "changed": last.get("changed"), "new_meetings": last.get("new_meetings"),
@@ -971,9 +981,32 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                                     icon if icon.is_file() else REPO_ROOT / "web" / "public" / "family" / "icon-512.png")
         return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
+    @app.post("/api/find", include_in_schema=False)
+    async def find_by_postcode(request: Request):
+        """The postcode box on the councils page (the research plan of 8 December 2026, C3; api/find.py): asks the
+        charity's postcode lookup, then goes to the council, or to the councils page listing the two of a two-tier
+        area. The postcode is never stored, logged or put in an address."""
+        form = urllib.parse.parse_qs((await request.body())[:2000].decode("utf-8", "replace"))
+        code = find.postcode((form.get("postcode") or [""])[0])
+        if code is None:
+            return RedirectResponse("/councils?postcode=invalid#find", status_code=303)
+        try:
+            found = await asyncio.to_thread(find.ask, code)
+        except OSError:
+            return RedirectResponse("/councils?postcode=unavailable#find", status_code=303)
+        listed = {r["gss"] for r in shown_directory(hidden())["councils"]}
+        found = [g for g in found if g in listed]
+        if not found:
+            return RedirectResponse("/councils?postcode=notfound#find", status_code=303)
+        if len(found) == 1:
+            return RedirectResponse(plaintext.council_path(found[0]), status_code=303)
+        return RedirectResponse(f"/councils?found={','.join(found)}#find", status_code=303)
+
     @app.get("/councils", include_in_schema=False)
     def councils_page(request: Request):
         base = site_url(request)
+        found = [g for g in (request.query_params.get("found") or "").split(",") if g][:3]
+        problem = request.query_params.get("postcode") or ""
 
         def build():
             directory = shown_directory(hidden())
@@ -983,7 +1016,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                     f"strategic authorities: which {t['loaded']:,} councils and {t.get('authorities_loaded', 0):,} "
                     "authorities are covered, from when, and which party is in overall control (or, for an "
                     "authority, its mayor’s party).", base + "/councils", None,
-                    plaintext.councils_text(directory))
+                    plaintext.councils_text(directory, found=found, problem=problem))
 
         return readable("councils", build)
 
@@ -1006,7 +1039,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                         plaintext.hidden_text("Council", instead))
             c = shown_council(c, now)
             # statements are shown after the record, never in its description or structured data (decision 22)
-            return (200, f"{c['name']} | Where Councils Stand", plaintext.council_description(c), url,
+            return (200, f"{plaintext.council_title(c)} | Where Councils Stand", plaintext.council_description(c), url,
                     plaintext.council_data(c, url, base), plaintext.council_text(c) + plaintext.statements_text(
                         with_about(right_of_reply.published(replies, council=c["gss"])),
                         here=plaintext.council_path(c["gss"])))

@@ -61,10 +61,14 @@ def test_a_council_page_carries_its_own_details_and_readable_text(site):
     r = site.get(f"/councils/{BARNSLEY.lower()}")
     html = r.text
     assert r.status_code == 200
-    assert "<title>Barnsley Metropolitan Borough Council | Where Councils Stand</title>" in html
+    # in everyday words, and a description that leads with who is in control and the latest named vote (the research
+    # plan of 8 December 2026, C1)
+    assert "<title>Barnsley Metropolitan Borough Council: councillors’ votes and decisions | Where Councils " \
+           "Stand</title>" in html
     assert html.count("<title>") == 1 and "A generic description" not in html
     assert f'<link rel="canonical" href="https://wherecouncilsstand.com/councils/{BARNSLEY}" />' in html
-    assert re.search(r'<meta name="description" content="Barnsley [^"]*In overall control: Labour', html)
+    assert re.search(r'<meta name="description" content="Barnsley Metropolitan Borough Council: Labour in overall '
+                     r'control\. Latest named vote[,:] 26 February 2025', html)
     assert 'property="og:image"' in html and 'property="og:title"' in html and "noindex" not in html
     data = ld(html)
     assert data["about"]["@type"] == "GovernmentOrganization" and data["about"]["identifier"]["value"] == BARNSLEY
@@ -75,6 +79,63 @@ def test_a_council_page_carries_its_own_details_and_readable_text(site):
     assert f'<a href="/votes/{VOTE}">Notice of Motion - Weekly Bin Collections</a>' in app
     assert "For 1, Against 2, Abstained 0" in app
     assert "needs JavaScript" not in html
+    # the first section is the latest meeting and the latest named votes (C2), before the members by party
+    first = app.index('<h2 id="recent">Recent decisions and named votes</h2>')
+    assert first < app.index("Members by party") and first < app.index(f'<a href="/votes/{VOTE}">')
+    assert '<p>Latest meeting: <a href="u">Full Council</a>, 26 February 2025.' in app
+
+
+def test_the_postcode_box_asks_the_lookup_and_goes_to_the_council(site, monkeypatch):
+    """The research plan of 8 December 2026, C3: a plain form on the councils page, posted to this site, which asks
+    the charity's postcode lookup (api/find.py) and goes to the council; the postcode is never in an address."""
+    from councils.api import find
+
+    html = site.get("/councils").text
+    box = html[html.index('<form class="find wts-panel" id="find"'):]
+    assert 'method="post" action="/api/find"' in box and 'name="postcode"' in box
+    assert "Find your council by postcode" in box and "is not kept" in box
+    asked: list[str] = []
+
+    def lookup(code: str) -> list[str]:
+        asked.append(code)
+        return {"S70 2TA": [BARNSLEY], "GU1 4UB": [GUILDFORD, "E10000030"], "ZZ1 1ZZ": []}[code]
+
+    monkeypatch.setattr(find, "ask", lookup)
+
+    def post(postcode: str):
+        return site.post("/api/find", content=f"postcode={postcode}",
+                         headers={"Content-Type": "application/x-www-form-urlencoded"}, follow_redirects=False)
+
+    r = post("s70+2ta")
+    assert r.status_code == 303 and r.headers["location"] == f"/councils/{BARNSLEY}" and asked == ["S70 2TA"]
+    # a two-tier area: both councils, listed on the councils page (one may not be covered yet)
+    assert post("GU14UB").headers["location"] == f"/councils?found={GUILDFORD},E10000030#find"
+    assert post("ZZ1+1ZZ").headers["location"] == "/councils?postcode=notfound#find"
+    assert post("not+a+postcode").headers["location"] == "/councils?postcode=invalid#find" and len(asked) == 3
+
+    def down(code: str) -> list[str]:
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(find, "ask", down)
+    assert post("S70+2TA").headers["location"] == "/councils?postcode=unavailable#find"
+    # what is said on the way back, without the postcode
+    said = site.get("/councils?postcode=notfound").text
+    assert 'role="alert">No council was found for that postcode.' in said and 'aria-invalid="true"' in said
+    both = site.get(f"/councils?found={BARNSLEY},{GUILDFORD}").text
+    assert (f'That postcode is in the area of two councils: <a href="/councils/{BARNSLEY}">Barnsley Metropolitan '
+            f'Borough Council</a> (metropolitan borough council) and <a href="/councils/{GUILDFORD}">') in both
+
+
+def test_the_lookups_answer_is_read_for_its_councils():
+    from councils.api import find
+
+    assert find.postcode(" sw1a1aa ") == "SW1A 1AA" and find.postcode("M1 1AE") == "M1 1AE"
+    assert find.postcode("SW1A") is None and find.postcode("<script>") is None
+    page = ('<li><a href="https://wherecouncilsstand.com/councils/E07000209">Guildford Borough Council</a></li>'
+            '<li><a href="https://wherecouncilsstand.com/councils/E10000030">Surrey County Council</a></li>'
+            '<a href="https://wherecouncilsstand.com/councils/E07000209">again</a>'
+            '<a href="https://wherelandlordsstand.com/areas/guildford/">landlords</a>')
+    assert find.councils(page) == ["E07000209", "E10000030"]
 
 
 def test_a_vote_page_names_each_councillor_and_their_party(site):
@@ -408,8 +469,9 @@ def test_the_pages_use_the_family_glossarys_words():
     # are the family kit's blocks, which the page includes, so the page's own file no longer holds their words.
     privacy = built_notice("privacy.html")
     assert '<p class="wts-lede">This site uses no cookies, advertising or tracking, and needs no account.</p>' in privacy
-    # (dated 6 December 2026 since decision 60: what was written in a closed report goes after six years)
-    assert "Last updated 6 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
+    # (dated 6 December 2026 since decision 60: what was written in a closed report goes after six years; 8 December
+    # 2026 since decision 70: the postcode box)
+    assert "Last updated 8 December 2026." in privacy and "<h2>Data controller</h2>" in privacy
     assert "<h2>Your rights</h2>" in privacy and 'href="https://ico.org.uk/make-a-complaint/"' in privacy
     lost = read("404.html")
     assert '<p class="wts-lede">Apologies for absence were received from this page.</p>' in lost
@@ -444,7 +506,7 @@ def test_the_pages_follow_the_owners_decisions_of_2_december(site):
         notice = built_notice(name)
         assert "<h2>Legal basis</h2>" in notice and "on the basis of legitimate interests" in notice, name
         assert notice.index("<h2>Legal basis</h2>") < notice.index("<h2>Your rights</h2>"), name
-        assert "Last updated 6 December 2026" in notice, name     # as above: decision 60 changed both
+        assert "Last updated 8 December 2026" in notice, name     # as above: decision 60 changed both
     assert "its legal basis is your consent" not in built_notice("privacy.html")      # it measures nothing today
     assert built_notice("privacy-measurement.html").count("legal basis is your consent") == 2
 

@@ -30,3 +30,7 @@ note = "Named votes whose minutes give the names on only one side were shown wit
 [[published]]
 date = 2026-12-07
 note = "Councils’ pages said “minutes not published yet” beside every meeting without minutes in the site’s record, however old the meeting. For a meeting more than 120 days old that was wrong: the site hadn’t found the council’s minutes, or couldn’t read them. Each meeting now says which (“no minutes found” or “we couldn’t read its minutes”), and a council whose coverage is partial says how much of its record was read and why the rest wasn’t."
+
+[[published]]
+date = 2026-12-08
+note = "Some named votes showed councillors on the wrong side, on no side they took, or in place of another councillor with the same surname: whole sides were read the wrong way round (Manchester), councillors who only spoke in the debate or declined to vote were read as voting (Durham, Dundee), a side’s names were missed (Renfrewshire), and a first name that didn’t fit was matched by surname alone (Barnet’s Dean and Melvin Cohen were both shown as Councillor Philip Cohen). Every council’s minutes have been read again. A vote is now left out wherever the names read don’t add up to a count the minutes print, or one councillor would be on a side twice, and a name is matched only to a councillor whose first name or initials fit it. Results said in the minutes are shown only where they agree with the counts. The number of votes left out is on the status page."

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from datetime import date
 from html import escape as e
 from typing import Any
@@ -189,21 +190,42 @@ def authority_description(c: dict[str, Any]) -> str:
                  f"{c['name']}: {votes} and {meetings} from {when}. {_mayor_now(c)}.")
 
 
+def council_title(c: dict[str, Any]) -> str:
+    """A council's page title before " | Where Councils Stand" (the research plan of 8 December 2026, C1): in everyday
+    words for a council whose record is read; a strategic authority's, or a council not covered yet, is its name."""
+    if _is_authority(c) or not c.get("loaded"):
+        return c["name"]
+    return f"{c['name']}: councillors’ votes and decisions"
+
+
 def council_description(c: dict[str, Any]) -> str:
+    """A council's page description: who is in overall control, then its latest named vote (C1), then what the
+    record holds, cut to fit."""
     if _is_authority(c):
         return authority_description(c)
     if not c.get("loaded"):
         return _fits(f"{c['name']} ({c.get('type_name') or 'council'}, {c.get('region_name') or c.get('nation') or 'UK'}): "
                      "not covered yet. " + " ".join(c.get("reasons") or []), f"{c['name']}: not covered yet.")
     control = (c.get("control") or {}).get("name")
+    lead = ("No overall control." if control == "No overall control" else f"{control} in overall control."
+            if control else "")
     votes = _plural(c.get("named_votes") or 0, "named vote")
     when = f"{month_year(c.get('from'))} to {month_year(c.get('to'))}"
-    meetings = _plural(c.get("meetings") or 0, "full council and cabinet meeting")
-    in_control = f" In overall control: {control}." if control else ""
-    return _fits(f"{c['name']}: {votes}, with each councillor’s party on the date, and {meetings} from {when}."
-                 + in_control,
-                 f"{c['name']}: {votes}, with each councillor’s party, and {meetings} from {when}." + in_control,
-                 f"{c['name']}: {votes} and {_plural(c.get('meetings') or 0, 'meeting')} from {when}." + in_control)
+    latest = (c.get("votes") or [None])[0]
+    last = short = ""
+    if latest:
+        said = titles.outcome(latest)
+        when_voted = long_date(latest.get("date"))
+        what = latest.get("heading") or latest.get("item") or "a named vote"
+        last = f"Latest named vote, {when_voted}: {what}{', ' + said if said else ''}."
+        short = f"Latest named vote: {when_voted}{', ' + said if said else ''}."
+
+    def said(*bits: str) -> str:
+        return f"{c['name']}: " + " ".join(b for b in bits if b)
+
+    return _fits(said(lead, last, f"{votes} from {when}, with each councillor’s party."),
+                 said(lead, last, f"{votes} from {when}."), said(lead, last, f"{votes}."), said(lead, last),
+                 said(lead, short, f"{votes}."), said(lead, short), said(lead, f"{votes} from {when}."))
 
 
 def council_data(c: dict[str, Any], url: str, base: str) -> list[dict[str, Any]]:
@@ -374,6 +396,7 @@ def council_text(c: dict[str, Any]) -> str:
                      + (f", {c['policy_meetings']:,} policy committee" if c.get("policy_meetings") else "")),
         ("Named votes", f"{c.get('named_votes') or 0:,} recorded in the minutes")]))
     parts.append(_landlords(c))
+    parts.append(recent_first(c, "this council’s minutes"))
     seats = c.get("seats")
     if seats:
         parts.append(f'<h2 id="members">Members by party</h2><p>The {seats["total"]:,} councillors listed at the full council '
@@ -385,7 +408,7 @@ def council_text(c: dict[str, Any]) -> str:
         parts.append('<h2 id="control">Party in overall control</h2><ul>' + "".join(
             f"<li>From {e(month_year(t['from']))}: {e(t['name'])}</li>" for t in c["control_timeline"]) + "</ul>")
     parts.append(mps_text(c))
-    parts.append(_votes_and_meetings(c, "this council’s minutes"))
+    parts.append(_votes_and_meetings(c, "this council’s minutes", latest_elsewhere=True))
     return "".join(parts)
 
 
@@ -437,25 +460,56 @@ def all_votes(votes: list[dict[str, Any]], anchored: set[str] | frozenset[str] =
         for i, (year, vs) in enumerate(by_year(votes))))
 
 
-def _votes_and_meetings(c: dict[str, Any], whose: str) -> str:
-    parts = []
+def latest_votes(votes: list[dict[str, Any]]) -> str:
+    """The latest named votes in full (council.tsx, LatestVotes)."""
+    parts = ["<ol>"]
+    for v in votes[:LATEST]:
+        what = KIND_LABEL.get(v.get("kind", ""), v.get("committee") or "")
+        parts.append(f'<li id="{vote_anchor(v["vote_id"])}">'
+                     f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
+                     f"{e(what)}, {e(long_date(v.get('date')))}, a named vote{e(vote_on(v.get('question')))}"
+                     f"{', ' + e(v['outcome']) if v.get('outcome') else ''}. "
+                     f"{e(counts_text(v))}.</li>")
+    return "".join(parts) + "</ol>"
+
+
+def recent_first(c: dict[str, Any], whose: str) -> str:
+    """A council's first section (the research plan of 8 December 2026, C2): its latest meeting, with its date, and
+    its latest named votes, so that "what did my council decide this month" lands on it (council.tsx,
+    RecentFirst)."""
     votes = c.get("votes") or []
-    parts.append(budget_votes(votes))
-    parts.append(f'<h2 id="named-votes">Named votes ({len(votes):,})</h2>')
+    parts = ['<section class="recent-first" aria-labelledby="recent"><h2 id="recent">Recent decisions and named '
+             'votes</h2>']
+    if c.get("recent"):
+        m = c["recent"][0]
+        parts.append(f"<p>Latest meeting: {_link(m.get('url'), m.get('committee') or 'Meeting')}, "
+                     f"{e(long_date(m['date']))}{_minutes_note(m)}. "
+                     '<a href="#meetings">The latest meetings</a>.</p>')
     if not votes:
         parts.append(f"<p>No named votes were found in {whose}.</p>")
     else:
-        if len(votes) > LATEST:
-            parts.append(f"<p>The latest {LATEST}, then every named vote by year.</p>")
-        parts.append("<ol>")
-        for v in votes[:LATEST]:
-            what = KIND_LABEL.get(v.get("kind", ""), v.get("committee") or "")
-            parts.append(f'<li id="{vote_anchor(v["vote_id"])}">'
-                         f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
-                         f"{e(what)}, {e(long_date(v.get('date')))}, a named vote{e(vote_on(v.get('question')))}"
-                         f"{', ' + e(v['outcome']) if v.get('outcome') else ''}. "
-                         f"{e(counts_text(v))}.</li>")
-        parts.append("</ol>")
+        parts.append(f"<p>{f'The latest {LATEST} named votes, newest first. ' if len(votes) > LATEST else 'Newest first. '}"
+                     '<a href="#votes-by-year">Every named vote, by year</a>.</p>')
+        parts.append(latest_votes(votes))
+    return "".join(parts) + "</section>"
+
+
+def _votes_and_meetings(c: dict[str, Any], whose: str, latest_elsewhere: bool = False) -> str:
+    """Budget votes, named votes and the latest meetings; on a council's page its latest named votes are in its
+    first section instead (``recent_first``)."""
+    parts = []
+    votes = c.get("votes") or []
+    parts.append(budget_votes(votes))
+    if votes or not latest_elsewhere:
+        parts.append(f'<h2 id="named-votes">Named votes ({len(votes):,})</h2>')
+    if not votes:
+        if not latest_elsewhere:
+            parts.append(f"<p>No named votes were found in {whose}.</p>")
+    else:
+        if not latest_elsewhere:
+            if len(votes) > LATEST:
+                parts.append(f"<p>The latest {LATEST}, then every named vote by year.</p>")
+            parts.append(latest_votes(votes))
         parts.append(all_votes(votes, anchored={v["vote_id"] for v in votes[LATEST:]}))
     if c.get("recent"):
         parts.append('<h2 id="meetings">Latest meetings</h2><ul>' + "".join(
@@ -672,7 +726,44 @@ def nearby_text(v: dict[str, Any]) -> str:
 COVERAGE = {"full": "Full", "partial": "Partial", "not_yet": "Not yet"}
 
 
-def councils_text(directory: dict[str, Any]) -> str:
+# Said after the postcode box sent a reader back to the councils page (app.py, find_by_postcode; councils.tsx)
+FIND_SAID = {
+    "invalid": "That isn’t a UK postcode. Check it and try again.",
+    "notfound": "No council was found for that postcode. Check it and try again, or find your council in the list below.",
+    "unavailable": "The postcode lookup can’t be reached just now. Try again in a minute, or find your council in the list "
+                   "below.",
+}
+
+
+def find_box(everything: list[dict[str, Any]], found: Sequence[str] = (), problem: str = "") -> str:
+    """The postcode box (the research plan of 8 December 2026, C3): a plain form, which the server sends to the
+    charity's postcode lookup before going to the council; and, where it found two councils, or none, what it
+    found (councils.tsx, FindByPostcode)."""
+    by = {r["gss"]: r for r in everything}
+    rows = [by[g] for g in found if g in by]
+    said = FIND_SAID.get(problem)
+    parts = ['<form class="find wts-panel" id="find" method="post" action="/api/find" role="search" '
+             'aria-label="Find your council by postcode"><label class="wts-label" for="postcode">Find your council by '
+             'postcode</label><p class="small" id="postcode-hint">For example, SW1A 1AA. It is sent to the charity’s '
+             "postcode lookup on wheretheystand.uk, which asks postcodes.io, and is not kept.</p>"
+             '<div class="find__row"><input class="wts-field find__input" id="postcode" name="postcode" type="text" '
+             'maxlength="16" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" '
+             f'aria-describedby="postcode-hint"{" aria-invalid=\"true\"" if said else ""} />'
+             '<button class="wts-button" type="submit">Find your council</button></div>']
+    if said:
+        parts.append(f'<p class="wts-note wts-note--error" role="alert">{e(said)}</p>')
+    if rows:
+        def kind(r: dict[str, Any]) -> str:
+            t = r.get("type_name") or ""
+            return t if t.startswith("London") else t[:1].lower() + t[1:]
+        named = [f"{_link(council_path(r['gss']), r['name'])} ({e(kind(r))})" for r in rows]
+        joined = named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
+        how_many = "two councils" if len(rows) == 2 else f"{len(rows)} councils"
+        parts.append(f'<p class="wts-note">That postcode is in the area of {how_many}: {joined}.</p>')
+    return "".join(parts) + "</form>"
+
+
+def councils_text(directory: dict[str, Any], found: Sequence[str] = (), problem: str = "") -> str:
     everything = directory.get("councils") or []
     rows = [r for r in everything if r.get("type") != AUTHORITY]
     authorities = [r for r in everything if r.get("type") == AUTHORITY and not r.get("joint")
@@ -684,7 +775,7 @@ def councils_text(directory: dict[str, Any]) -> str:
              f"<p>{len(loaded):,} of the {len(rows):,} principal councils in the UK are covered: those whose minutes "
              "are published through a system we can read (Modern.gov, CMIS or CoINS), or on pages of their own website "
              "we can follow. Coverage starts in May "
-             "2018.</p>", "<h2>Covered</h2><ul>"]
+             "2018.</p>", find_box(everything, found, problem), "<h2>Covered</h2><ul>"]
     for r in loaded:
         control = (r.get("control") or {}).get("name")
         parts.append(f"<li>{_link(council_path(r['gss']), r['name'])}: {e(r.get('type_name') or '')}, "

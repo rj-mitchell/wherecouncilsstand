@@ -397,10 +397,23 @@ def test_a_vote_from_a_scan_is_kept_only_where_every_name_matches_and_the_counts
     assert found[1] == SIDES
     assert 2 not in found and 3 not in found and 4 not in found
     # the same text from a document with text of its own, or the web service, is read as it always was: the unmatched
-    # name is shown as written, and "Agalnst Dyer" is taken for Councillor Dyer, among those for
+    # name is shown as written. "Carter Agalnst: Dyer" is no longer split into Councillor Carter and "Agalnst Dyer"
+    # taken for Councillor Dyer: a first name that isn't one of a member's never matches by the surname alone (the
+    # research plan of 8 December 2026, K3), so it is shown as written, matched to no one
     assert found[11] == SIDES
     assert found[12] == {**SIDES, "against": ["", "5"]}
-    assert found[14]["for"] == ["1", "2", "3", "4", "5"]
+    assert found[14]["for"] == ["1", "2", "", "5"]
+
+
+def test_a_vote_whose_names_dont_add_up_is_stored_as_refused_and_never_shown(settings):
+    """The guard (the research plan of 8 December 2026, K2): a count the minutes print that differs from the names
+    read, here in a sentence after the lists, keeps the vote off the site, and the refused table says why."""
+    short = RECORDED.replace("The motion was carried.", "The motion was carried by 4 votes to 2.")
+    found = stored_votes(settings, {1: (RECORDED, "html"), 2: (short, "html")})
+    assert found[1] == SIDES and 2 not in found
+    refused = store.parquet.read(settings.parquet_dir, "refused", BARNSLEY)
+    assert [(r["item_id"], r["block"]) for r in refused] == [(f"{BARNSLEY}:1:2", 0)]
+    assert refused[0]["reason"].startswith("the minutes print “by 4 votes to 2”")
 
 
 def test_no_vote_is_matched_to_a_name_that_only_a_scan_gives(settings):

@@ -6,6 +6,12 @@ are incomplete, to anyone recorded at the council's meetings within a year eithe
 Minutes read by OCR from a scanned document (an item whose ``minutes_source`` is "scan") are held to a stricter rule
 (decision 40): a named vote is kept only where every name on it is a member's and any count the minutes print equals
 the names read. Anything else leaves the whole vote out: a misread name must not put a councillor on the wrong side.
+
+Every named vote read from minutes text, scanned or not, then passes one guard before it is stored (the research plan
+of 8 December 2026, K2; ``votes.refusal``): any count of a side the minutes print beside it, wherever it is printed,
+must equal the names read on that side, and no member may be on one side twice, as two names matched to one member
+would be. A vote that fails, and every vote the reader found and left out, is stored in the ``refused`` table with
+why, which the status page counts.
 """
 
 from __future__ import annotations
@@ -56,13 +62,17 @@ def _around(everyone: list[tuple], d, present: list[Member]) -> list[Member]:
     return out
 
 
+def _excerpt(found: list, block: int) -> str:
+    return next((v.excerpt for v in found if v.block == block), "")
+
+
 def run(settings: Settings, gss: str) -> dict:
     root = settings.parquet_dir
     items = store.parquet.read(root, "items", gss)
     attendance = store.parquet.read(root, "attendance", gss)
     present, everyone = _pool(attendance)
     surnames = redact.councillor_surnames({m.name for _, m in everyone})
-    vote_rows, decl_rows = [], []
+    vote_rows, decl_rows, refused_rows = [], [], []
     dropped = 0
     for it in items:
         text = it["minutes_text"]
@@ -71,9 +81,13 @@ def run(settings: Settings, gss: str) -> dict:
         here = present.get(it["meeting_id"], [])
         members = None
         scan = it.get("minutes_source") == SCAN     # read by OCR: read strictly, and kept under the stricter rule
+        refused: list[tuple[int, str, str]] = []    # (block, why, extract) for each vote found and left out
         # A vote set out as a table is read from the table; the same names in the text have lost their columns.
         found = votes.parse_tables(json.loads(it["vote_tables"]), here, text=text) if it.get("vote_tables") else []
-        found = found or votes.parse(text, here, strict=scan)
+        if not found:
+            reasons: list[str] = []
+            found = votes.parse(text, here, strict=scan, refused=reasons)
+            refused += [(-1, why, "") for why in reasons]
         if any(not v.member_id for v in found):
             members = members or _around(everyone, it["date"], here)
             matcher = votes.Matcher(members)
@@ -86,6 +100,8 @@ def run(settings: Settings, gss: str) -> dict:
             unsure = {v.block for v in found
                       if v.member_id not in known or not votes.written_as(v.name, known[v.member_id])}
             dropped += len(unsure)
+            refused += [(b, "read from a scan, and a name is not wholly a member's", _excerpt(found, b))
+                        for b in sorted(unsure)]
             found = [v for v in found if v.block not in unsure]
         # The same member (or the same name) on two sides of one vote: a list was read from the wrong place, as when
         # the previous vote's abstentions start the passage, so leave the whole vote out (docs/PILOT.md).
@@ -94,6 +110,7 @@ def run(settings: Settings, gss: str) -> dict:
             sides_by[(v.block, v.member_id or v.name.lower())].add(v.side)
         clash = {block for (block, _), sides in sides_by.items() if len(sides) > 1}
         dropped += len(clash)
+        refused += [(b, "one member on two sides", _excerpt(found, b)) for b in sorted(clash)]
         found = [v for v in found if v.block not in clash]
         # A "vote" in which most names match no member was misread from ordinary text: leave it out.
         by_block: dict[int, list] = defaultdict(list)
@@ -103,12 +120,24 @@ def run(settings: Settings, gss: str) -> dict:
             if sum(1 for v in vs if v.member_id) * 2 < len(vs):
                 dropped += 1
                 found = [v for v in found if v.block != block]
+            elif why := votes.refusal(vs):
+                # the guard: a count the minutes print that the names read don't make, or a member on one side twice
+                # once names are matched across the year's attendance too (K2)
+                dropped += 1
+                refused.append((block, why, vs[0].excerpt))
+                found = [v for v in found if v.block != block]
         for v in found:
             vote_rows.append({
                 "vote_id": f"{it['item_id']}:{v.block}", "item_id": it["item_id"], "meeting_id": it["meeting_id"],
                 "gss": gss, "date": it["date"], "year": it["year"], "question": v.question, "outcome": v.outcome,
                 "member_id": v.member_id, "name": v.name, "vote": v.side,
                 "excerpt": redact.redact(v.excerpt, surnames)[0],
+            })
+        for block, why, excerpt in refused:
+            refused_rows.append({
+                "item_id": it["item_id"], "meeting_id": it["meeting_id"], "gss": gss, "date": it["date"],
+                "year": it["year"], "block": block, "reason": why,
+                "excerpt": redact.redact(excerpt, surnames)[0] if excerpt else "",
             })
         for dcl in declarations.parse(text, here):
             member_id = dcl.member_id
@@ -122,7 +151,9 @@ def run(settings: Settings, gss: str) -> dict:
             })
     store.parquet.write(root, "votes", gss, vote_rows)
     store.parquet.write(root, "declarations", gss, decl_rows)
+    store.parquet.write(root, "refused", gss, refused_rows)
     named = len({r["vote_id"] for r in vote_rows})
-    return {"gss": gss, "named_votes": named, "dropped_votes": dropped, "vote_rows": len(vote_rows),
+    return {"gss": gss, "named_votes": named, "dropped_votes": dropped, "refused_votes": len(refused_rows),
+            "vote_rows": len(vote_rows),
             "unmatched_vote_names": sum(1 for r in vote_rows if not r["member_id"]),
             "declarations": len(decl_rows), "unmatched_declarations": sum(1 for r in decl_rows if not r["member_id"])}

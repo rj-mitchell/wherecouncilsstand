@@ -162,6 +162,7 @@ councillor: Moses Iyengunmwena  # "Councillor Moses Iyengunmwena" in the Wokingh
 # Birmingham City Council's minutes of 2024 (the vote lists typed into tests/test_votes.py, 7 December 2026): members
 # who voted in its recorded votes, as the minutes list them
 councillor: Sir Albert Bore  # in the City Council's recorded votes of 5 March 2024, listed among the members voting
+councillor: Mrs A M Rowley  # Wychavon's recorded votes (2023 to 2025), "Councillors ... Mrs A M Rowley", listed among the members voting
 
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #

@@ -273,6 +273,31 @@ blockquote {
   margin-block: 0.3rem 0;
 }
 
+/* the postcode box on the councils page (the research plan of 8 December 2026, C3): the field and its button on one
+   row where they fit */
+.find {
+  margin-block: var(--space-m);
+}
+
+.find .small {
+  margin-block: var(--space-xs) var(--space-s);
+}
+
+.find__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.find__input {
+  flex: 1 1 10rem;
+  max-width: 16rem;
+}
+
+.find .wts-note {
+  margin-block: var(--space-s) 0;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

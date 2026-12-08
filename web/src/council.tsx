@@ -71,9 +71,69 @@ function PartOf({ c }: { c: CouncilPage }) {
   );
 }
 
+/** The latest named votes in full (api/plaintext.py, latest_votes). */
+function LatestVotes({ c }: { c: CouncilPage }) {
+  return (
+    <ol className="vote-list">
+      {c.votes.slice(0, LATEST).map((v) => (
+        <li key={v.vote_id} id={voteAnchor(v.vote_id)} className={`vote-item wts-keep ${v.kind}`}>
+          <span className="vote-item__n">{v.number}</span>
+          <div>
+            <h3>
+              <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>
+            </h3>
+            <p className="meta">
+              {KIND_LABEL[v.kind] || v.committee}, {longDate(v.date)}
+              {v.question ? `, a named vote${voteOn(v.question)}` : ""}
+              {v.outcome ? `, ${v.outcome}` : ""}
+            </p>
+            <Tally counts={v.counts} question={v.question} partial={v.partial} />
+            {v.partial && <p className="small">Only one side could be read from the minutes.</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A council's first section (the research plan of 8 December 2026, C2): its latest meeting, with its date, and its
+ * latest named votes, so that "what did my council decide this month" lands here (api/plaintext.py, recent_first). */
+function RecentFirst({ c, whose }: { c: CouncilPage; whose: string }) {
+  const last = c.recent[0];
+  return (
+    <section className="recent-first" aria-labelledby="recent">
+      <h2 id="recent">Recent decisions and named votes</h2>
+      {last && (
+        <p>
+          Latest meeting: <a href={last.url} data-wts-conversion="source_opened">{last.committee}</a>, {longDate(last.date)}
+          {last.items_with_minutes ? "" : (
+            <span className="muted">
+              {" "}
+              ({last.decisions ? NO_MINUTES_BUT_DECISIONS : MINUTES_GAP[last.gap || "unknown"] || MINUTES_GAP.unknown})
+            </span>
+          )}
+          . <a href="#meetings">The latest meetings</a>.
+        </p>
+      )}
+      {c.votes.length === 0 ? (
+        <p className="small">No named votes were found in {whose}.</p>
+      ) : (
+        <>
+          <p className="small">
+            {c.votes.length > LATEST ? `The latest ${LATEST} named votes, newest first. ` : "Newest first. "}
+            <a href="#votes-by-year">Every named vote, by year</a>.
+          </p>
+          <LatestVotes c={c} />
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The latest named votes in full, then every named vote by year, each a plain link (as the server's readable text
- * has them, api/plaintext.py), so that search engines and readers can reach every vote without a button. */
-function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
+ * has them, api/plaintext.py), so that search engines and readers can reach every vote without a button. On a
+ * council's page the latest are in its first section (``RecentFirst``). */
+function Votes({ c, whose, latestElsewhere = false }: { c: CouncilPage; whose: string; latestElsewhere?: boolean }) {
   const budget = c.votes.filter((v) => v.budget);
   // each vote's id once on the page: in the latest votes, or else in the list by year (api/plaintext.py, vote_anchor)
   const anchored = new Set(c.votes.slice(LATEST).map((v) => v.vote_id));
@@ -91,31 +151,13 @@ function Votes({ c, whose }: { c: CouncilPage; whose: string }) {
           ))}
         </section>
       )}
-      <h2 id="named-votes">Named votes ({number(c.votes.length)})</h2>
+      {!(latestElsewhere && c.votes.length === 0) && <h2 id="named-votes">Named votes ({number(c.votes.length)})</h2>}
       {c.votes.length === 0 ? (
-        <p className="small">No named votes were found in {whose}.</p>
+        !latestElsewhere && <p className="small">No named votes were found in {whose}.</p>
       ) : (
         <>
-          {c.votes.length > LATEST && <p className="small">The latest {LATEST}, then every named vote by year.</p>}
-          <ol className="vote-list">
-            {c.votes.slice(0, LATEST).map((v) => (
-              <li key={v.vote_id} id={voteAnchor(v.vote_id)} className={`vote-item wts-keep ${v.kind}`}>
-                <span className="vote-item__n">{v.number}</span>
-                <div>
-                  <h3>
-                    <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>
-                  </h3>
-                  <p className="meta">
-                    {KIND_LABEL[v.kind] || v.committee}, {longDate(v.date)}
-                    {v.question ? `, a named vote${voteOn(v.question)}` : ""}
-                    {v.outcome ? `, ${v.outcome}` : ""}
-                  </p>
-                  <Tally counts={v.counts} question={v.question} partial={v.partial} />
-                  {v.partial && <p className="small">Only one side could be read from the minutes.</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
+          {!latestElsewhere && c.votes.length > LATEST && <p className="small">The latest {LATEST}, then every named vote by year.</p>}
+          {!latestElsewhere && <LatestVotes c={c} />}
           <h2 id="votes-by-year">Every named vote, by year</h2>
           {byYear(c.votes).map(([year, votes], i) => (
             <details key={year} className="vote-year" open={i === 0}>
@@ -528,6 +570,8 @@ function Council({ c }: { c: CouncilPage }) {
             </dl>
           </div>
 
+          <RecentFirst c={c} whose="this council’s minutes" />
+
           <Pair>
             {[
               c.seats && (
@@ -579,7 +623,7 @@ function Council({ c }: { c: CouncilPage }) {
           </Pair>
 
           <Seats c={c} />
-          <Votes c={c} whose="this council’s minutes" />
+          <Votes c={c} whose="this council’s minutes" latestElsewhere />
           <Statements council={c.gss} here={`/councils/${c.gss}`} />
           <Pair>
             {[
@@ -598,7 +642,9 @@ const gss = decodeURIComponent(location.pathname.split("/")[2] || "");
 drawWhenLoaded(
   () =>
     getCouncil(gss).then((c) => {
-      setTitle(c.name);
+      // in everyday words for a council whose record is read (the research plan of 8 December 2026, C1), as the server
+      // titles the page (api/plaintext.py, council_title)
+      setTitle(c.type === AUTHORITY || !c.loaded ? c.name : `${c.name}: councillors’ votes and decisions`);
       return c;
     }),
   (c) => <Council c={c} />,

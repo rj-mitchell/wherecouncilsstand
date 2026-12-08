@@ -70,8 +70,11 @@ def test_a_change_to_a_councils_own_files_makes_its_votes_again(record, table):
 def test_a_changed_vote_is_shown_at_once(record):
     data, cfg = record
     assert data.vote(VOTE)["outcome"] == "lost" and data.council(BARNSLEY)["votes"][0]["outcome"] == "lost"
+    # (a result that contradicts the counts is never shown: the research plan of 8 December 2026, K5)
+    rewrite(cfg, "votes", BARNSLEY, lambda r: {**r, "outcome": "defeated"})
+    assert data.vote(VOTE)["outcome"] == "defeated" and data.council(BARNSLEY)["votes"][0]["outcome"] == "defeated"
     rewrite(cfg, "votes", BARNSLEY, lambda r: {**r, "outcome": "carried"})
-    assert data.vote(VOTE)["outcome"] == "carried" and data.council(BARNSLEY)["votes"][0]["outcome"] == "carried"
+    assert data.vote(VOTE)["outcome"] == "" and data.council(BARNSLEY)["votes"][0]["outcome"] == ""
     store.parquet.write(cfg.parquet_dir, "votes", BARNSLEY, [])     # and a vote read no more is gone at once
     assert data.vote(VOTE) is None and data.council(BARNSLEY)["votes"] == []
     assert data.vote_dates() == []
