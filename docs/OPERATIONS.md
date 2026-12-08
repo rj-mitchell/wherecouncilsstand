@@ -73,7 +73,7 @@ Then, for every loaded council, 20 at a time and one request at a time to each c
 | A run is interrupted | Each council is written only when its update is complete. The next run carries on, and embedding resumes where it stopped. |
 | A council moves full council or cabinet to a new committee | Picked up within a week if its title follows the usual patterns. Otherwise add it to `data_static/committees.csv`. |
 | A council relabels a party | Mapped by the rules in `parse/parties.py`, or listed by `scripts/party_labels.py` for a decision. Run `councils parties` after changing either. |
-| The vote parser improves | `councils parse` reads every council's stored minutes again (about two minutes), with no downloads. A change to which tables are kept as possible votes (`vote_tables` in `parse/minutes.py`) reaches the store only when each council's meetings are read again from the cache, as the nightly update does: run `councils parse` after that update, not before, or a table stored in part (the first half of one split by a page break) is read as a whole vote. |
+| The vote parser improves | `councils parse` reads every council's stored minutes again (about two minutes), with no downloads. Compare before showing anything hidden again ("After a parser fix", below). A change to which tables are kept as possible votes (`vote_tables` in `parse/minutes.py`) reaches the store only when each council's meetings are read again from the cache, as the nightly update does: run `councils parse` after that update, not before, or a table stored in part (the first half of one split by a page break) is read as a whole vote. |
 | The site is busy while the run rewrites the store, one council at a time | The site keeps what it has made of each council (its page, its named votes and each vote's page) until that council's own files change, or the suppression list does, so a change to one council never makes the others' pages again. The list of councils is built again when any council changes, and while that happens requests are given the list as it was. The sitemaps are kept until the record or what is hidden changes, and so are the home page's latest named votes (or until the suppression list changes), which are made from each council's kept votes. Until 21 November 2026 every change threw away every council's pages, and on 20 November, with a slow rule in `parse/redact.py`, the site stopped answering during the run. |
 | Open Council Data can't be reached, or answers wrongly | Its yearly lists are kept as last fetched, so parties taken from them stay as they were; the summary's `"lists"` names the year that failed. |
 | Where MPs Stand can't be reached, or answers wrongly | Its list of MPs is kept as last fetched, so the MPs on councils' pages stay as they were; the summary's `"mps"` says why. |
@@ -531,6 +531,49 @@ hidden vote among its sources shows that page's note in its place until the page
 is still named, with a link that leads to the note, on the pages of strategic authorities it belongs to, and it
 still counts in the totals. Hiding is not withdrawal: a withdrawn briefing stays withdrawn. `councils waiting`
 counts what is hidden, so nothing is left hidden by oversight.
+
+### After a parser fix
+
+A change to how named votes are read (`parse/votes.py`) reaches the site when every council's stored minutes are
+read again (`councils parse`, about two minutes, with no downloads). Votes known to be wrong are hidden first, and
+are shown again only once they are read correctly and have been checked against the minutes. Votes that the reader
+now leaves out are counted on the status page ("Named votes left out") and listed, with why, in the store's
+`refused` table. For the fixes of 8 December 2026 (docs/DECISIONS.md, 68), on the server, in order:
+
+```bash
+cd /opt/wherecouncilsstand/deploy
+# 1. hide the 321 votes known to be wrong (the research plan's K1), on the code as it is now
+bash hide-2026-12-08.sh
+docker compose run --rm -T app councils hidden > /opt/wherecouncilsstand/deploy/hidden-before.txt
+# 2. deploy the fixes (once merged into main), and keep a copy of the votes as they are
+bash /opt/wherecouncilsstand/deploy/update.sh
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c \
+  'rm -rf /data/votes-before && cp -a /data/parquet/votes /data/votes-before'
+# 3. read every council again
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app councils parse | tee /tmp/parse.jsonl
+# 4. compare, and see what became of each hidden vote
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro \
+  -v /opt/wherecouncilsstand/deploy:/deploy:ro app \
+  python scripts/compare_votes.py /data/votes-before /data/parquet/votes --hidden /deploy/hidden-before.txt --list \
+  > /tmp/compare-votes.txt
+head -60 /tmp/compare-votes.txt
+```
+
+Each line of `/tmp/parse.jsonl` gives a council's named votes and how many were left out (`refused_votes`); a
+council whose minutes can't be read stops the run with the error. The comparison gives the votes that are the same, changed,
+new and gone, council by council; the reasons votes are left out now; and each hidden vote, with the command to show
+it again where it now reads differently. Open each such vote's page (the admin sees a hidden page), check it against
+the minutes it links to, and only then run its `councils unhide` line. A hidden vote that is read as before stays
+hidden; one that is now left out has no page, and can stay hidden. Then:
+
+```bash
+docker compose run --rm -T app councils hidden      # what is still hidden
+curl -s https://wherecouncilsstand.com/api/status | python3 -m json.tool | grep refused_votes
+```
+
+The dated correction for the fixes is in `config/corrections.toml` and is on the corrections log once deployed; a
+later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
+votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.
 
 ### Removing a name the rules missed
 

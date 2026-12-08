@@ -1795,3 +1795,24 @@ Tests: `tests/test_pages.py` (the title, the description, the section's place, t
 with the lookup's answer faked), `tests/test_titles.py`, `tests/test_pipeline.py` (the example),
 `tests/test_parity.py` and `tests/seo.py` (the council page and the home page's examples, set aside as deliberately
 changed), `tests/test_privacy_blocks.py`, `web/src/__tests__/councils.test.tsx`, `web/src/__tests__/privacy.test.ts`.
+
+## 71. Hiding the wrong votes, reading every council again, and the correction (the research plan of 8 December 2026, K1 and K6)
+
+The plan has the owner hide what is known to be wrong before the fixes of decision 68 are deployed (K1), then read
+every council again, compare, show again what now reads correctly, and add one dated correction (K6). Prepared, not
+run:
+
+- **`deploy/hide-2026-12-08.sh`** hides 321 votes, listed from the live site's own pages of 8 December 2026: both
+  Manchester votes (`19919:0`, `19920:0`), Durham's `73842:0`, all 56 Renfrewshire votes, the 19 Dundee votes whose
+  minutes say "declining to vote", the 73 partial votes showing only an Against or only an Abstained side (71 not
+  already listed), and the 177 votes with the same member twice on one side (172 not already listed). Each note says
+  what is being checked, for the reader who sees it in the vote's place.
+- **`scripts/compare_votes.py`** compares a copy of the votes taken before `councils parse` with the votes after, and
+  says what became of each hidden vote, with the command to show it again where it reads differently.
+  `docs/OPERATIONS.md`, "After a parser fix", gives the steps in order.
+- **The correction** (`config/corrections.toml`, 8 December 2026) says what the votes got wrong, with the examples
+  the live check found, and what the site does now. The methodology says how a name is given to the closer fit.
+
+The implementer's choices: the notes' wording; a vote is shown again only after the owner checks it against the
+minutes, never by the script; a hidden vote the reader now leaves out stays hidden (it has no page). The correction
+says every council's minutes have been read again, so it should be deployed on the day `councils parse` is run.
