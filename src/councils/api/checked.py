@@ -44,6 +44,16 @@ def said_missing(n: int | None) -> str:
     return f" (quotation not found word for word in the minutes cited for it{f', source {n}' if n else ''})"
 
 
+def said_own_words(n: int | None) -> str:
+    """Said after words in "In brief" given as a quotation and not found: they are shown as the briefing's own."""
+    return f" (the briefing's own words: not found word for word in the minutes cited for them{f', source {n}' if n else ''})"
+
+
+# a quotation mark at either end of a quotation's text, escaped as the page has it
+_OPEN = re.compile(r"^(<strong>)?(?:&quot;|“|‘)")
+_CLOSE = re.compile(r"(?:&quot;|”|’)(</strong>)?$")
+
+
 def words_in(s: str) -> list[str]:
     return [w for w in _NOT_WORD.split(s.lower().replace("’", "").replace("'", "")) if w]
 
@@ -175,6 +185,7 @@ class _Ctx:
     def __init__(self, segments: Sequence[Mapping[str, Any]]):
         self.missing_ids: set[str] = set()
         self.first_no_source = next((i for i, s in enumerate(segments) if flagged(s)), -1)
+        self.in_brief = False        # drawing the "In brief" section
 
 
 def _quote(q: QuoteAt, seg: Mapping[str, Any], i: int, inner: str, ctx: _Ctx) -> str:
@@ -184,9 +195,14 @@ def _quote(q: QuoteAt, seg: Mapping[str, Any], i: int, inner: str, ctx: _Ctx) ->
         fresh = qid not in ctx.missing_ids
         ctx.missing_ids.add(qid)
         own = f' id="{qid}"' if fresh else ""
+        said = said_missing(n)
+        if ctx.in_brief:
+            # in "In brief", words given as a quotation and not found are shown without quotation marks, as the
+            # briefing's own words, still marked (the research plan of 8 December 2026, answer 10)
+            inner, said = _CLOSE.sub(r"\1", _OPEN.sub(r"\1", inner)), said_own_words(n)
         return (f'<span class="wts-quote wts-quote--missing"{own} data-seg="{i}">{inner}'
                 + ('<span class="wts-quote__tick" aria-hidden="true">Not found word for word</span>'
-                   f'<span class="wts-vh">{e(said_missing(n))}</span>' if q.ends_here else "") + "</span>")
+                   f'<span class="wts-vh">{e(said)}</span>' if q.ends_here else "") + "</span>")
     if not n or flagged(seg):
         return inner
     return (f'<span class="wts-quote wts-quote--checked" data-seg="{i}" data-source="{n}">{inner}'
@@ -334,6 +350,7 @@ def briefing_text(segments: Sequence[Mapping[str, Any]], sources: Sequence[Mappi
         if not cites and (re.match(r"^#{1,4}\s", plain) or re.match(r"^\*\*[^*]+\*\*:?$", plain)):
             title = re.sub(r":$", "", re.sub(r"^#+\s*", "", plain).replace("**", "")).strip()
             blocks.append(("h", title))
+            ctx.in_brief = bool(re.fullmatch(r"in brief", title, re.I))
             items = None
             continue
         if re.match(r"^[-*•]\s", plain):

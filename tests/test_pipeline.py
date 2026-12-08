@@ -251,6 +251,24 @@ def test_one_sided_vote_is_marked_as_possibly_incomplete(settings):
     assert "Kitching (Liberal Democrats)" in blocks[0]
 
 
+def test_a_vote_is_given_with_the_words_before_it_and_only_a_result_that_agrees(settings):
+    """The research plan of 8 December 2026, B3 and K5: what was put to the vote and who moved it, from the minutes'
+    words before it; and "carried" is not given for a vote whose names show it lost."""
+    from councils.rag.sources import Lookup
+    excerpt = ("The meeting debated the proposal. Amendment 2, moved by Councillor Kitching, was put to the vote. "
+               "For: Councillor Kitching. Against: Councillors Houghton and Franklin.")
+    rows = [{"vote_id": f"{BARNSLEY}:1:10:0", "item_id": f"{BARNSLEY}:1:10", "meeting_id": f"{BARNSLEY}:1",
+             "gss": BARNSLEY, "date": date(2025, 2, 26), "year": 2025, "question": "amendment", "outcome": "carried",
+             "member_id": mid, "name": name, "vote": side, "excerpt": excerpt}
+            for mid, name, side in (("1", "Kitching", "for"), ("2", "Houghton", "against"), ("3", "Franklin", "against"))]
+    store.parquet.write(settings.parquet_dir, "votes", BARNSLEY, rows)
+    block, = Lookup(settings, {BARNSLEY}).vote_blocks(f"{BARNSLEY}:1:10", BARNSLEY, date(2025, 2, 26))
+    assert block.startswith("Named vote recorded in these minutes on the amendment (Amendment 2). The minutes just "
+                            "before it: “The meeting debated the proposal. Amendment 2, moved by Councillor Kitching, "
+                            "was put to the vote.”")
+    assert "carried" not in block
+
+
 def test_councils_stored_under_replaced_codes_can_be_moved(tmp_path):
     import importlib.util
     import sys

@@ -688,9 +688,11 @@ def test_the_answer_caches_key_is_the_same_for_every_question_and_choice(monkeyp
     # party), and to "5" on 21 November 2026 (decision 34: each citation attached to the claim and its quotation),
     # and to "6" on 30 November 2026 (decision 42: a source that is a decision record is reported as that, not as
     # minutes), and to "7" on 7 December 2026 (decision 64: a citation after the whole clause, names and tallies
-    # included; "In brief" decisions and figures only), so no answer written under an earlier version is served again.
-    # With the version the golden file was made with, the keys are as they were.
-    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "7"
+    # included; "In brief" decisions and figures only), and to "8" on 8 December 2026 (decision 69: rule 13, a motion
+    # only proposes; a question's premise said first; a group's heading fits its quotations), so no answer written
+    # under an earlier version is served again. With the version the golden file was made with, the keys are as they
+    # were.
+    assert golden["instructions_version"] == "2" and INSTRUCTIONS_VERSION == "8"
     monkeypatch.setattr(web, "INSTRUCTIONS_VERSION", golden["instructions_version"])
     now = [{"body": body, "stamp": stamp, "key": answer_key(AskBody(**body), stamp, golden["model"])}
            for body in shared.KEY_BODIES for stamp in shared.KEY_STAMPS]
@@ -1253,8 +1255,65 @@ def test_the_real_pipeline_sends_and_writes_what_it_did(tmp_path, monkeypatch):
     # model declined, nor in a saved or cached copy, nor in a cached replay.
     for answer in golden[:-1]:
         answer["events"] = with_checking(answer["events"])
+    # Deliberately changed on 8 December 2026 (decision 69, the research plan's B3): a named vote in a source's card
+    # gives the minutes' words just before it
+    golden = with_vote_words(golden)
     for got, was in zip(now, golden, strict=True):
         assert got == was, was["case"]
+
+
+# Deliberately changed on 8 December 2026 (decision 69; the research plan of 8 December 2026, B3 and B5): what the model
+# is sent gains rule 13 (a motion only proposes), a line on a question's premise, one on a group's heading, and a
+# named vote's words before it; INSTRUCTIONS_VERSION "8".
+_OLD_VOTE = "Named vote recorded in these minutes on the motion, lost. For (1)"
+_NEW_VOTE = ("Named vote recorded in these minutes on the motion, lost. The minutes just before it: “Upon being put "
+             "to the vote the motion was lost.” For (1)")
+_V8 = (
+    ("  Report votes from that list only, with the item and date. A vote on a motion is not a vote on every part of it,",
+     "  Report votes from that list only, with the item and date. Each named vote also gives the minutes' words just\n"
+     "  before it, which say what was put to the vote and who moved it, and its result only where the result agrees with\n"
+     "  the list's counts: report a vote as on what those words say it was on (see rule 13). A vote on a motion is not a\n"
+     "  vote on every part of it,"),
+    ("Never infer a grouping, alliance or motive a title does not state.\n",
+     "Never infer a grouping, alliance or motive a title does not state.\n"
+     "  A group's heading must fit every example and quotation under it: an example its heading doesn't describe goes\n"
+     "  under another group, or the heading says less.\n"),
+    ("  the same sentence. Only headings, bold group labels and the closing note may go uncited.\n",
+     "  the same sentence. Only headings, bold group labels, the line on a question's premise (below) and the closing\n"
+     "  note may go uncited.\n"
+     "- When the question takes for granted something the records supplied don't show (that a council did something, or\n"
+     "  that a party or councillor holds a view), the first line of \"In brief\" says so, before any finding, in a sentence\n"
+     "  that begins \"The records supplied do not show\": never only at the end.\n"),
+    ("Never begin with a remark about the records themselves.\n",
+     "Never begin with a remark about the records themselves, other\n  than the line on a question's premise.\n"),
+    ("   or city mayor); otherwise write \"the Mayor\" as the minutes do, with no party.\n",
+     "   or city mayor); otherwise write \"the Mayor\" as the minutes do, with no party.\n"
+     "13. A motion or an amendment only proposes; a council decides what the minutes record it resolving or agreeing.\n"
+     "   Never say a council resolved, agreed, decided or committed to anything a motion or amendment only proposed, and\n"
+     "   never give a motion's words as the council's decision unless the minutes record it carried or resolved. Report a\n"
+     "   lost motion as proposed and lost, and a vote as on what the words before it say was put to the vote.\n"),
+)
+
+
+def with_vote_words(obj):
+    """Every copy of the made-up record's named vote, with the words before it (above)."""
+    if isinstance(obj, str):
+        return obj.replace(_OLD_VOTE, _NEW_VOTE)
+    if isinstance(obj, list):
+        return [with_vote_words(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: with_vote_words(v) for k, v in obj.items()}
+    return obj
+
+
+def version_8(was: dict) -> dict:
+    """What the model is sent, as decision 69 changed it (above)."""
+    was = with_vote_words(was)
+    for block in was["system"]:
+        for old, new in _V8:
+            assert block["text"].count(old) == 1, old
+            block["text"] = block["text"].replace(old, new)
+    return was
 
 
 def with_checking(events: list) -> list:
@@ -1523,7 +1582,8 @@ def test_the_model_is_sent_what_it_was_sent(tmp_path):
     golden, now = shared.read("requests.json"), shared.requests_made(fake)
     assert len(now["briefings"]) == len(golden["briefings"]) == 5
     for got, was in zip(now["briefings"], golden["briefings"], strict=True):
-        assert got == after_the_clause(reads_decision_records(cites_the_quotation(attributed(deliberately_changed(was)))))
+        assert got == version_8(after_the_clause(reads_decision_records(cites_the_quotation(attributed(
+            deliberately_changed(was))))))
     assert now["questions_read"] == [reads_regions_and_mayors(read_for_scope(was)) for was in golden["questions_read"]]
     assert len(now["questions_read"]) == 2
 

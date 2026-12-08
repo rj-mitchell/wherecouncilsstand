@@ -16,6 +16,8 @@ export const SAID = {
   checked: (n: number) => ` (quotation, found word for word in the minutes of source ${n})`,
   missing: (n: number | undefined) =>
     ` (quotation not found word for word in the minutes cited for it${n ? `, source ${n}` : ""})`,
+  ownWords: (n: number | undefined) =>
+    ` (the briefing's own words: not found word for word in the minutes cited for them${n ? `, source ${n}` : ""})`,
   nosource: " (no source)",
   invalid: " (its citation did not match the minutes and was removed)",
   loaded: " (flagged as a judgemental word)",
@@ -65,7 +67,16 @@ export function Chip({ n, source, seg }: { n: number; source?: SourceCard; seg?:
   );
 }
 
-type Ctx = { missingIds: Set<string>; firstNoSource: number; checking: Checking | null; key: number };
+type Ctx = { missingIds: Set<string>; firstNoSource: number; checking: Checking | null; key: number; inBrief?: boolean };
+
+/** A quotation's words without the quotation marks at either end. */
+function unquoted(inner: ReactNode[]): ReactNode[] {
+  const out = [...inner];
+  if (typeof out[0] === "string") out[0] = out[0].replace(/^["“‘]/, "");
+  const last = out.length - 1;
+  if (typeof out[last] === "string") out[last] = (out[last] as string).replace(/["”’]$/, "");
+  return out;
+}
 
 /** A quotation: the record's own words where the verifier found them in the passage's source, or marked where it
  * did not. One found inside text with no source is left as text: nothing says whose words they are. */
@@ -78,9 +89,11 @@ function quoteNode(q: QuoteAt, seg: Segment, i: number, inner: ReactNode[], ctx:
     ctx.missingIds.add(id);
     return (
       <span key={key} className="wts-quote wts-quote--missing" id={fresh ? id : undefined} data-seg={i}>
-        {inner}
+        {/* in "In brief", shown without quotation marks, as the briefing's own words, still marked (the research
+            plan of 8 December 2026, answer 10); the server does the same (api/checked.py) */}
+        {ctx.inBrief ? unquoted(inner) : inner}
         {q.endsHere && <span className="wts-quote__tick" aria-hidden="true">Not found word for word</span>}
-        {q.endsHere && <span className="wts-vh">{SAID.missing(n)}</span>}
+        {q.endsHere && <span className="wts-vh">{ctx.inBrief ? SAID.ownWords(n) : SAID.missing(n)}</span>}
       </span>
     );
   }
@@ -219,7 +232,9 @@ function blocks(segments: Segment[], sourcesByN: Record<number, SourceCard>, che
       return;
     }
     if (!cites && (/^#{1,4}\s/.test(plain) || /^\*\*[^*]+\*\*:?$/.test(plain))) {
-      out.push({ kind: "h", text: plain.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/:$/, "").trim() });
+      const title = plain.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/:$/, "").trim();
+      out.push({ kind: "h", text: title });
+      ctx.inBrief = /^in brief$/i.test(title);
       list = null;
       return;
     }

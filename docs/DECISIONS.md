@@ -1704,9 +1704,40 @@ about its counts agrees with the names read; anything else is left out and count
   initials the written ones are ("E M Giles"); otherwise none. "MA" is no longer taken for a degree ("McKillop
   MA"). A name matching one member twice on a side no longer drops the second silently: the vote is refused.
 
+- **The result** (K5): `titles.outcome`, which already kept a result that contradicts the counts out of titles,
+  now sets the result everywhere a vote is given (`Data._make_votes`: the vote's page, the council's page, the API,
+  the plain pages and a briefing's sources). "Agreed" and "approved" count as carried, "defeated", "fell" and
+  "rejected" as lost. The live check found 299 such votes.
+
 Re-reading the live site's extracts with the new reader (a sample of about 6,600 of 10,993 votes; the live site's
 extracts are cut, so this undercounts what the full minutes give): about 3% of votes change (mostly sides now read
 that were lost or misplaced), and about 8% are refused, of which "one member twice on one side" is the largest
 group. The owner re-parses on the server and compares before unhiding (docs/OPERATIONS.md, "After a parser fix").
 
 Tests: `tests/test_votes_guard.py` (each from the minutes' own words), `tests/test_ocr.py`.
+
+## 69. A briefing says what a vote was on, never that a council resolved what a motion proposed; loaded questions (the research plan of 8 December 2026, B3, B5 and answer 10)
+
+The live check found a briefing that said Kent "resolved" what a lost motion had proposed (CNL-06). The owner's
+answers (8 December 2026, the plan's B3, B5 and its answer 10):
+
+- **Each named vote in a source** (`rag/sources.py`, `vote_blocks`) is given with what it was on, as its page labels
+  it ("Amendment 2", with its mover where they are a councillor, as on the page), the minutes' own words just
+  before it (at most 300 characters, from a sentence's start, with non-councillors' names removed as everywhere),
+  which say what was put to the vote and who moved it, and its result only where the result agrees with the counts
+  (K5). The page's list of the item's votes shows the same text.
+- **Instructions version 8** (`config.py`, `rag/prompts.py`): rule 13, a motion or an amendment only proposes, and a
+  briefing never says a council resolved, agreed or decided what one only proposed; a vote is reported as on what
+  the words before it say. When a question takes for granted something the records supplied don't show, the first
+  line of "In brief" says so, in a sentence that begins "The records supplied do not show" (which the checks take
+  for a note on the evidence, so it needs no citation), not only at the end. A group's heading must fit every
+  example and quotation under it. Briefings cached under version 7 are not served again.
+- **A quotation not found word for word, in "In brief"** (answer 10) is shown without its quotation marks, as the
+  briefing's own words, still marked "Not found word for word", and a screen reader is told "the briefing's own
+  words: not found word for word in the minutes cited for them". Elsewhere it is shown as before. Both the
+  server's page (`api/checked.py`) and the script (`Briefing.tsx`). The methodology says so.
+
+The implementer's choices: the wording of rule 13 and of the two new lines; the label is left out where it only
+repeats the question ("on the motion (Motion)"). Tests: `tests/test_parity.py` (what the model is sent, set aside
+as deliberately changed), `tests/test_pipeline.py`, `tests/test_checked_briefings.py`,
+`web/src/__tests__/briefing.test.tsx`.

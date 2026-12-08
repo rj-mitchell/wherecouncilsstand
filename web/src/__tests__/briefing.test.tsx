@@ -135,9 +135,23 @@ describe("BriefingText", () => {
     );
     const parts = [...container.querySelectorAll(".wts-quote--missing")].map((e) =>
       [...e.childNodes].filter((n) => !(n instanceof HTMLElement && n.matches(".wts-vh, .wts-quote__tick"))).map((n) => n.textContent).join(""));
-    expect(parts.join("")).toBe('"this budget is balanced and fair"');
+    // in "In brief": shown without its quotation marks, as the briefing's own words, still marked (the research plan
+    // of 8 December 2026, answer 10)
+    expect(parts.join("")).toBe("this budget is balanced and fair");
     expect(container.querySelector("li .wts-quote--missing strong")?.textContent).toBe("balanced");
     expect(container.querySelectorAll(".wts-quote--missing .wts-vh")).toHaveLength(1);
+    expect(container.querySelector(".wts-quote--missing .wts-vh")?.textContent).toBe(
+      " (the briefing's own words: not found word for word in the minutes cited for them, source 2)",
+    );
+  });
+
+  it("keeps the quotation marks of a quotation not found outside \"In brief\"", () => {
+    const text = '**In brief**\n\n- The cabinet was told "this budget is fair" by the leader.\n\n**Councils under Labour control**\n\nThe leader said "we will close every toilet" in June.';
+    const misquotes = [text.indexOf('"this'), text.indexOf('"we')].map((start) => ({ start, end: text.indexOf('"', start + 1) + 1, text: "q" }));
+    const { container } = render(<BriefingText segments={[{ text, sources: [2], status: "cited", misquotes }]} />);
+    const [brief, later] = [...container.querySelectorAll(".wts-quote--missing")].map((e) => e.firstChild?.textContent);
+    expect(brief).toBe("this budget is fair");
+    expect(later).toBe('"we will close every toilet"');
   });
 
   it("shows a quotation found word for word in the record's own words, with its tick and its words", () => {

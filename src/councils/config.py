@@ -31,8 +31,12 @@ STATIC_DIR = REPO_ROOT / "data_static"
 # quotation, never to a date or other words beside them (the charity's review plan, B1). "6" (30 November 2026,
 # decision 42): a source that is a council's decision record, not its minutes, is titled and reported as that. "7" (7
 # December 2026, decision 64): a citation goes after the whole clause it supports, names and tallies included; "In
-# brief" carries decisions and figures only, never one party's charge against another.
-INSTRUCTIONS_VERSION = "7"
+# brief" carries decisions and figures only, never one party's charge against another. "8" (8 December 2026, decision
+# 69; the research plan's B3 and B5): each named vote is given with the minutes' words before it and a result only
+# where it agrees with the counts, and a briefing never says a council resolved what a motion only proposed (rule
+# 13); a question's premise the records don't show is said on the first line of "In brief"; a group's heading fits
+# every quotation under it.
+INSTRUCTIONS_VERSION = "8"
 
 
 def _version() -> str:

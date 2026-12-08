@@ -340,3 +340,21 @@ def test_a_judgemental_word_in_the_ais_own_voice_is_flagged_where_it_stands():
     assert html.count("wts-loaded") == 1 and "shambles" in html
     styles = (ROOT / "web" / "public" / "family" / "briefing.css").read_text(encoding="utf-8")
     assert ".wts-loaded {" in styles
+
+
+def test_a_quotation_not_found_is_shown_in_in_brief_as_the_briefings_own_words():
+    """The research plan of 8 December 2026, answer 10: in "In brief", words given as a quotation that the verifier
+    did not find are shown without quotation marks, as the briefing's own words, still marked; elsewhere as before.
+    The page's script does the same (web/src/components/Briefing.tsx)."""
+    from councils.api import checked
+
+    text = ('**In brief**\n\n- The cabinet was told "this budget is fair" by the leader.\n\n'
+            '**Councils under Labour control**\n\nThe leader said "we will close every toilet" in June.')
+    misquotes = [{"start": (a := text.index(q)), "end": text.index('"', a + 1) + 1, "text": "q"}
+                 for q in ('"this', '"we')]
+    html = checked.briefing_text([{"text": text, "sources": [2], "status": "cited", "misquotes": misquotes}], [])
+    brief, later = re.findall(r'<span class="wts-quote wts-quote--missing"[^>]*>(.*?)<span class="wts-quote__tick"', html)
+    assert brief == "this budget is fair"
+    assert later == "&quot;we will close every toilet&quot;"
+    assert "(the briefing&#x27;s own words: not found word for word in the minutes cited for them, source 2)" in html
+    assert "(quotation not found word for word in the minutes cited for it, source 2)" in html
