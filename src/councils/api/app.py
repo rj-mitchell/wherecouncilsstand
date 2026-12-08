@@ -503,6 +503,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 "joint_committees_loaded": totals.get("joint_committees_loaded", 0)}
                if totals.get("joint_committees") else {}),
             "meetings": totals.get("meetings", 0), "named_votes": totals.get("named_votes", 0),
+            # named votes found and left out (the research plan of 8 December 2026, K2), given only where there are any
+            **({"refused_votes": totals["refused_votes"]} if totals.get("refused_votes") else {}),
             "start": settings.start_date.isoformat(), "latest_meeting": totals.get("to"),
             "last_update": {"finished": last.get("finished"), "councils": last.get("councils"),
                             "changed": last.get("changed"), "new_meetings": last.get("new_meetings"),

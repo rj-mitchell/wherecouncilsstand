@@ -420,6 +420,7 @@ def test_status(client, settings):  # noqa: F811
     assert s["loaded"] == 2 and s["councils"] > 300 and s["meetings"] == 2
     assert s["latest_meeting"] == "2025-03-05" and s["start"] == "2018-05-01"
     assert s["briefings"] == "available" and s["briefings_note"] is None and s["last_update"] is None
+    assert "refused_votes" not in s                 # no vote found in the fixture's minutes was left out
     (cfg.data_dir / "updates.jsonl").write_text(json.dumps(
         {"finished": "2026-10-24T03:40:00", "councils": 2, "changed": 1, "new_meetings": 3, "failed": ["E07000209"],
          "needs_attention": False}) + "\n")

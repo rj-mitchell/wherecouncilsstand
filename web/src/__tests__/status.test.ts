@@ -37,6 +37,14 @@ describe("statusRows", () => {
   });
 });
 
+describe("statusRows and the named votes left out", () => {
+  it("counts the named votes found and left out because their names don't add up, only where there are any", () => {
+    const rows = Object.fromEntries(statusRows({ ...base, refused_votes: 1234 }).map(([t, v]) => [t, v]));
+    expect(rows["Named votes left out"]).toBe("1,234, where the names read don’t add up to the counts in the minutes");
+    expect(Object.fromEntries(statusRows(base))["Named votes left out"]).toBeUndefined();
+  });
+});
+
 describe("statusRows with strategic authorities", () => {
   it("counts them apart from councils", () => {
     const rows = Object.fromEntries(statusRows({ ...base, authorities: 20, authorities_loaded: 13 }).map(([t, v]) => [t, v]));

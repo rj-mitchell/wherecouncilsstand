@@ -421,6 +421,10 @@ class Data:
                 no_minutes[gss][why] = n
         votes = {r[0]: r[1] for r in con.execute(
             "SELECT gss, count(DISTINCT vote_id) FROM votes GROUP BY gss").fetchall()} if "votes" in names else {}
+        # named votes found in the minutes and left out, because their names don't add up to what the minutes print or
+        # couldn't be read with confidence (the research plan of 8 December 2026, K2): counted for the status page
+        refused = {r[0]: r[1] for r in con.execute(
+            "SELECT gss, count(*) FROM refused GROUP BY gss").fetchall()} if "refused" in names else {}
         # members with no id are an authority's appointed members who aren't councillors: no party to record
         attendance: dict[str, tuple[int, int, int]] = {}
         if "attendance" in names:
@@ -446,6 +450,8 @@ class Data:
                 row |= {"meetings": m[0], "council_meetings": m[1], "cabinet_meetings": m[2],
                         "policy_meetings": m[3], "from": _iso(m[4]), "to": _iso(m[5]),
                         "with_minutes": round(float(m[6] or 0), 3), "named_votes": votes.get(c.gss, 0)}
+                if refused.get(c.gss):
+                    row["refused_votes"] = refused[c.gss]                # given only where there are any
                 if c.is_authority:
                     row |= {"board_meetings": m[7], "scrutiny_meetings": m[8], "mayor_meetings": m[9]}
                 if m[10]:
@@ -471,6 +477,8 @@ class Data:
                   "named_votes": sum(r["named_votes"] for r in loaded),
                   "from": min((r["from"] for r in loaded), default=None),
                   "to": max((r["to"] for r in loaded), default=None)}
+        if refused:         # named votes found and left out, given only where there are any
+            totals["refused_votes"] = sum(r.get("refused_votes", 0) for r in loaded)
         if joint:           # Wales's corporate joint committees, counted apart from England's strategic authorities
             totals |= {"joint_committees": len(joint), "joint_committees_loaded": sum(1 for r in joint if r["loaded"])}
         # the party in control now, for the directory: from each council's own timeline; an authority's mayor

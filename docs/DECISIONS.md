@@ -1670,3 +1670,43 @@ stamped `"rules": 3`; the tests that expect the stamp say 3. Saved briefings sta
 as before. The free replay over the kept briefings (`councils eval replay`) was run in the tests, on briefings a
 stand-in model wrote; the real archive's fixtures are on the server only (`docs/EVALUATION.md`), so the owner runs
 it there.
+
+## 68. Named votes that don't add up are never shown, and names go only to the member they fit (the research plan of 8 December 2026, K2 to K4)
+
+The live check of 8 December 2026 found councillors on the wrong side of named votes, or another councillor in
+their place: Portsmouth's "voted in favour Councillor ..." read as a side given after the names, so every name was
+shown abstaining; Manchester's "Voting against -" (no one) taking the abstainers' heading's names; Durham's
+"spoke in favour of the Amendment" read as a vote; Renfrewshire's amendment, listed first, shown as the motion;
+Dundee's "(14);" and "declining to vote"; "Hannah Brent" put on Councillor Ryan Brent; two Newports on one member.
+The owner's answer (the plan, approved 8 December 2026): a vote is published only if everything the minutes print
+about its counts agrees with the names read; anything else is left out and counted.
+
+- **The guard** (`votes.refusal`, run by `extract.py` on every vote read from text): every count of a side the
+  minutes print around the vote must equal the names read on that side: a count beside a heading ("For (43)",
+  "FOR – 71 Members"), at the end of a list ("... and Tolland (14);"), in a sentence ("11 members having voted for
+  the amendment", "31 for, 48 against and one abstention") or "carried by 4 votes to 2" (that pair in either
+  order, as clerks write it both ways). And no member may be on one side twice. Each refused vote, and each vote the
+  reader found but could not read, is stored with its reason in a new `refused` table; `councils parse` prints
+  `refused_votes` per council. The implementer's choices: a vote whose abstainers the minutes count but don't name
+  ("rejected by 47 votes to 7 with 1 abstention") is refused, not shown as partial, since its counts would be
+  wrong; a list count is read only after a name that was read ("Declined to vote (1)" and "Total (36)" are not a
+  list's); tables keep their own checks.
+- **The reader** (`parse/votes.py`): a heading that runs into "Councillor" is a heading, not a side after names
+  (Portsmouth); a dash for a side, after a side with names, is none (Manchester); who spoke is no side (Durham);
+  a Scottish division's amendment is its second side in either order (Renfrewshire); a count closing a list and
+  "declining to vote" (Dundee); a count after a dash ("Watson – 37", East Lindsey); headings in capitals with no
+  colon (East Sussex); "Not in Favour" is against (Newham); "Absent/Did not vote", "Total in favour", "Reason for
+  the decision" and "voting for and against" are no sides (Plymouth, Gosport, Dartford); "(Total: 1)" is no part of
+  a name. The outcome is read only before the next "moved" or "resolved" (K5).
+- **Matching names** (`Matcher.match`, K3): a first name or initials written must fit the member: "Hannah Brent" is
+  never Councillor Ryan Brent, "Dean Cohen" never Philip Cohen; short forms ("Bob" for Robert) and one-letter
+  differences in longer names still fit. Where several members fit, the one whose first name or all of whose
+  initials the written ones are ("E M Giles"); otherwise none. "MA" is no longer taken for a degree ("McKillop
+  MA"). A name matching one member twice on a side no longer drops the second silently: the vote is refused.
+
+Re-reading the live site's extracts with the new reader (a sample of about 6,600 of 10,993 votes; the live site's
+extracts are cut, so this undercounts what the full minutes give): about 3% of votes change (mostly sides now read
+that were lost or misplaced), and about 8% are refused, of which "one member twice on one side" is the largest
+group. The owner re-parses on the server and compares before unhiding (docs/OPERATIONS.md, "After a parser fix").
+
+Tests: `tests/test_votes_guard.py` (each from the minutes' own words), `tests/test_ocr.py`.
