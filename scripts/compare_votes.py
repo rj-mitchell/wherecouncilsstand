@@ -13,7 +13,8 @@ before) and gone (left out now: refused, or not read), council by council; the r
 ``refused``); and each hidden vote: what became of it, with the command to show it again where it now reads
 differently. A hidden vote shown again is one the owner has looked at on its page (as the admin sees it) against
 the minutes. ``--list`` prints every changed, new and gone vote, one per line, with each side's names before and
-after.
+after. Results are compared too (K7): a vote whose sides are the same but whose result as read changed ("carried"
+-> "motion carried"; "" -> "lost on the casting vote") is counted apart and, with ``--list``, listed with both.
 """
 
 from __future__ import annotations
@@ -36,6 +37,15 @@ def votes(folder: Path) -> dict[str, dict[str, list[str]]]:
         for r in pq.read_table(f, columns=["vote_id", "member_id", "name", "vote"]).to_pylist():
             out[r["vote_id"]][r["vote"]].append(f"{r['name']}={r['member_id'] or '?'}")
     return {k: {s: sorted(v[s]) for s in SIDES} for k, v in out.items()}
+
+
+def results(folder: Path) -> dict[str, str]:
+    """Each vote's result as read from the minutes (the store's ``outcome``), "" where none was."""
+    out: dict[str, str] = {}
+    for f in sorted(Path(folder).glob("*.parquet")):
+        for r in pq.read_table(f, columns=["vote_id", "outcome"]).to_pylist():
+            out[r["vote_id"]] = r["outcome"] or ""
+    return out
 
 
 def hidden_votes(text: str) -> list[str]:
@@ -64,6 +74,11 @@ def main(argv: list[str] | None = None) -> int:
     total = Counter(status.values())
     print(f"{len(old)} votes before, {len(new)} after: " + ", ".join(f"{total[k]} {k}" for k in
                                                                        ("same", "changed", "new", "gone")))
+    was, now = results(a.before), results(a.after)
+    moved = {vid for vid, st in status.items() if st in ("same", "changed") and was.get(vid, "") != now.get(vid, "")}
+    kinds = Counter((was.get(vid, ""), now.get(vid, "")) for vid in moved)
+    print(f"{len(moved)} votes with their result read differently" + (": " if moved else "") +
+          ", ".join(f"{n} “{a or 'none'}” -> “{b or 'none'}”" for (a, b), n in kinds.most_common()))
     by_council: dict[str, Counter] = defaultdict(Counter)
     for vid, st in status.items():
         by_council[vid.split(":")[0]][st] += 1
@@ -96,13 +111,15 @@ def main(argv: list[str] | None = None) -> int:
                 line += " (read as before: keep it hidden)"
             print(line)
     if a.list:
-        print("\nEvery vote changed, new or gone:")
-        for vid in sorted(k for k, st in status.items() if st != "same"):
+        print("\nEvery vote changed, new or gone, or with its result read differently:")
+        for vid in sorted(k for k, st in status.items() if st != "same" or k in moved):
             print(f"{vid}\t{status[vid]}")
             for s in SIDES:
-                was, now = (old.get(vid) or {}).get(s, []), (new.get(vid) or {}).get(s, [])
-                if was != now:
-                    print(f"  {s}: -{sorted(set(was) - set(now))} +{sorted(set(now) - set(was))}")
+                before, after = (old.get(vid) or {}).get(s, []), (new.get(vid) or {}).get(s, [])
+                if before != after:
+                    print(f"  {s}: -{sorted(set(before) - set(after))} +{sorted(set(after) - set(before))}")
+            if vid in moved:
+                print(f"  result: “{was.get(vid) or 'none'}” -> “{now.get(vid) or 'none'}”")
     return 0
 
 

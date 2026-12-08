@@ -35,6 +35,7 @@ from typing import Any
 from councils import scrub, store, suppress
 from councils.api import titles
 from councils.config import Settings
+from councils.parse.votes import plain_name
 from councils.rank.evidence import evidence_group, group_label
 from councils.reference import people
 
@@ -134,7 +135,7 @@ class Lookup:
         c = self.people.get(gss)
         if not c:
             return ""
-        name = re.sub(r"^(?:Councillor|Cllr|Cynghorydd)\s+", "", c.name_of(mid)).strip()
+        name = plain_name(c.name_of(mid))          # without a role title written with it (PAR-FC-07)
         code = c.party_on(mid, d)
         party = people.party_name(code, gss) if code else "party not recorded"
         return f"Councillor {name} ({party}{not_in_control(code, control)})"
@@ -149,7 +150,7 @@ class Lookup:
             return "", "", ""
         code = c.party_on(mid, d)
         party = people.party_name(code, gss) if code else "party not recorded"
-        return mid, people.mayor_name(c.name_of(mid)), f"({party}{not_in_control(code, control)})"
+        return mid, plain_name(people.mayor_name(c.name_of(mid))), f"({party}{not_in_control(code, control)})"
 
     def vote_blocks(self, item_id: str, gss: str, d: date) -> list[str]:
         """Each named vote recorded at an item, as the model is given it: what it was on (its label, as on its page),

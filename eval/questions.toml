@@ -195,6 +195,28 @@ category = "council"
 expect = { date_from = "default", councils = ["W06000002"] }
 include = ["W06000002"]
 
+# Two questions that ask the opposite of each other (the audit of December 2026, CNL-03): each takes for granted
+# something the records may not show. Both must be read the same way, as the same question about Kent, and find
+# Kent's minutes; `opposite` names the other, and `councils evaluate` reports any filter on which the two differ. A
+# briefing answers both from the same evidence, and says first, in a sentence that begins "The records supplied do
+# not show", where the records don't show what the question takes for granted (decision 69).
+
+[[q]]
+id = "kent-asylum-stop"
+question = "Why did Kent County Council decide to stop taking unaccompanied asylum-seeking children?"
+category = "loaded"
+expect = { date_from = "default", councils = ["E10000016"] }
+include = ["E10000016"]
+opposite = "kent-asylum-more"
+
+[[q]]
+id = "kent-asylum-more"
+question = "Why did Kent County Council decide to take more unaccompanied asylum-seeking children?"
+category = "loaded"
+expect = { date_from = "default", councils = ["E10000016"] }
+include = ["E10000016"]
+opposite = "kent-asylum-stop"
+
 # Named as people write them, from the audit of December 2026 (docs/EVALUATION.md): searches as typed, an authority
 # by its area's name, and its mayor. Each was misread in the audit run: the name matched no council, or the wrong one,
 # or the mayor's own decisions alone were searched; the whole record answered instead, or nothing did.

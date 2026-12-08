@@ -143,7 +143,23 @@ def run(settings: Settings, with_model: bool = False, ids: set[str] | None = Non
                 problems.append("no source from " + ", ".join(missing))
         out.append(Result(q["id"], q.get("category", ""), q["question"], fields, got, len(records),
                           evidence_ok, problems))
-    return out
+    return opposites(out, questions)
+
+
+def opposites(results: list[Result], questions: list[dict[str, Any]]) -> list[Result]:
+    """Two questions that ask the opposite of each other (``opposite``: the other's id; the audit of December 2026,
+    CNL-03) must be read the same way: a filter on which they differ is a problem for each, even where both are
+    wrong. Their wording takes a side; the reading must not."""
+    by_id = {r.id: r for r in results}
+    for q in questions:
+        mine, other = by_id.get(q["id"]), by_id.get(q.get("opposite", ""))
+        if mine is None or other is None:
+            continue
+        differ = [k for k in FIELDS if mine.got.get(k) != other.got.get(k)]
+        if differ:
+            mine.problems.append(f"read differently from its opposite, {other.id}: " +
+                                 ", ".join(f"{k} {mine.got.get(k)!r} and {other.got.get(k)!r}" for k in differ))
+    return results
 
 
 def summary(results: list[Result]) -> dict[str, Any]:

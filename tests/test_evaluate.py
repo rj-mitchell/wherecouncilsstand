@@ -16,8 +16,15 @@ KNOWN = {*ev.FIELDS, *(f"{k}_any" for k in ev.FIELDS)}
 
 def test_the_test_set_is_well_formed():
     today, qs = ev.load_questions()
-    assert today == date(2026, 11, 6) and 20 <= len(qs) <= 40
+    assert today == date(2026, 11, 6) and 20 <= len(qs) <= 42
     assert len({q["id"] for q in qs}) == len(qs)
+    # a question that asks the opposite of another names it, and is named by it, and both expect the same
+    by_id = {q["id"]: q for q in qs}
+    pairs = [q for q in qs if "opposite" in q]
+    assert pairs
+    for q in pairs:
+        other = by_id[q["opposite"]]
+        assert other["opposite"] == q["id"] and other["expect"] == q["expect"] and other["question"] != q["question"]
     for q in qs:
         assert set(q.get("expect", {})) <= KNOWN, q["id"]
         for gss in q.get("expect", {}).get("councils", []) + q.get("include", []):
@@ -97,6 +104,27 @@ def test_evaluate_scores_questions_and_evidence(settings, tmp_path):  # noqa: F8
     assert s["plans_right"] == 2 and s["evidence_right"] == 2
     saved = ev.save(results, False, tmp_path / "runs")
     assert saved.exists() and '"plans_right": 2' in saved.read_text()
+
+
+def test_two_questions_that_ask_the_opposite_are_read_the_same_way(settings, tmp_path, monkeypatch):  # noqa: F811
+    """CNL-03: the wording of each takes a side; the reading must not. A filter on which the two differ is reported
+    for each, even where the expected reading would mark both right or both wrong."""
+    path = tmp_path / "q.toml"
+    path.write_text('today = "2026-11-06"\n'
+                    '[[q]]\nid = "stop"\nquestion = "Why did Barnsley decide to stop collecting bins weekly?"\n'
+                    f'category = "loaded"\nexpect = {{ date_from = "default", councils = ["{BARNSLEY}"] }}\n'
+                    'opposite = "more"\n'
+                    '[[q]]\nid = "more"\nquestion = "Why did Barnsley decide to collect bins weekly again?"\n'
+                    f'category = "loaded"\nexpect = {{ date_from = "default", councils = ["{BARNSLEY}"] }}\n'
+                    'opposite = "stop"\n')
+    same = ev.run(settings, path=path)
+    assert [r.problems for r in same] == [[], []] and same[0].got == same[1].got
+    reading = ev.parse_offline
+    monkeypatch.setattr(ev, "parse_offline", lambda q, *a: replace(reading(q, *a), wants_votes="again" in q))
+    stop, more = ev.run(settings, path=path)
+    assert stop.problems == ["read differently from its opposite, more: wants_votes False and True"]
+    assert more.problems == ["wants_votes: chose True",
+                             "read differently from its opposite, stop: wants_votes True and False"]
 
 
 def test_a_question_read_as_out_of_scope_is_scored_as_given_no_records(settings, tmp_path, monkeypatch):  # noqa: F811

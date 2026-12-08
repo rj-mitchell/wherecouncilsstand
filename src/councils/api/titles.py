@@ -387,18 +387,30 @@ def short_date(iso: str | None) -> str:
 
 
 def outcome(v: dict[str, Any]) -> str:
-    """The vote's result as the minutes give it ("carried", "lost"), or "" where it isn't given or doesn't agree with
-    the count (a result read from the sentence about another vote)."""
+    """The vote's result as the minutes give it ("carried", "lost", "carried on the casting vote"; for a Scottish
+    division "motion carried" or "amendment carried"), or "" where it isn't given or doesn't agree with the count (a
+    result read from the sentence about another vote), a casting vote is given where the sides weren't equal, or a
+    Scottish division's result doesn't say which of the two was carried."""
     c = v.get("counts") or {}
     said = v.get("outcome") or ""
-    if v.get("partial") or v.get("question") == MOTION_OR_AMENDMENT:
+    if v.get("partial"):
         return said
-    if said.lower() in _PASSED and c.get("for", 0) < c.get("against", 0) or \
-            said.lower() in _FAILED and c.get("for", 0) > c.get("against", 0):
+    word = said.lower().removesuffix(CASTING).strip()
+    if said.lower().endswith(CASTING) and c.get("for", 0) != c.get("against", 0):
+        return ""                                       # a casting vote only decides a tie (PAR-FC-04)
+    if v.get("question") == MOTION_OR_AMENDMENT:
+        # which of the two was carried, where the minutes say; "carried" alone doesn't say which (PAR-FC-10)
+        if word == "motion carried" and c.get("for", 0) >= c.get("against", 0) or \
+                word == "amendment carried" and c.get("against", 0) >= c.get("for", 0):
+            return said
+        return ""
+    if word in _PASSED and c.get("for", 0) < c.get("against", 0) or \
+            word in _FAILED and c.get("for", 0) > c.get("against", 0):
         return ""
     return said
 
 
+CASTING = " on the casting vote"       # "carried on the casting vote": a tie decided by the chair (parse/votes.py)
 # the words for a result the minutes use (parse/votes.py, _OUTCOME), by what they mean
 _PASSED = {"carried", "agreed", "approved"}
 _FAILED = {"lost", "defeated", "fell", "rejected", "not carried", "was not carried"}
@@ -463,8 +475,8 @@ def description(v: dict[str, Any], council: str) -> str:
     if v.get("partial"):
         result = f"{said.capitalize()}; only one side could be read" if said else "Only one side could be read"
     elif v.get("question") == MOTION_OR_AMENDMENT:
-        result = (f"{c.get('for', 0)} for the motion, {c.get('against', 0)} for the amendment, "
-                  f"{c.get('abstain', 0)} abstained")
+        result = (f"{said.capitalize() + ', ' if said else ''}{c.get('for', 0)} for the motion, "
+                  f"{c.get('against', 0)} for the amendment, {c.get('abstain', 0)} abstained")
     else:
         result = (f"{said.capitalize() + ', ' if said else ''}{c.get('for', 0)} for, {c.get('against', 0)} against, "
                   f"{c.get('abstain', 0)} abstained")
