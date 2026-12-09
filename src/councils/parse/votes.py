@@ -84,8 +84,11 @@ _STOP = re.compile(
 )
 _OUTCOME = re.compile(r"\b(carried|lost|defeated|fell|was not carried|not carried|agreed|approved|rejected)\b", re.I)
 # Not "MA", which is as often a member's initials ("McKillop MA", Causeway Coast and Glens) as a degree, nor "Ma"
+# "Alderman" and "Ald" only before a name: "Alderman J Smith", but "Steve Alderman" is a member's whole name
+# (Pembrokeshire; the research plan's K9)
 _HONOURS = re.compile(r"\b(?:(?-i:AM)|BEM|OBE|MBE|CBE|JP|J\.P|DL|KC|QC|MP|MSc|BSc|BA|PhD|FRSA|Dr|Mr|Mrs|Ms|Miss|Cllr|Cllrs|"
-                      r"Councill?ors?|Cynghorydd|Cynghorwyr|Alderm[ae]n|Ald|Sir|Dame|Rev|Revd|Prof)\b\.?", re.I)
+                      r"Councill?ors?|Cynghorydd|Cynghorwyr|Sir|Dame|Rev|Revd|Prof)\b\.?"
+                      r"|\b(?:Alderm[ae]n|Ald)\b\.?(?=\s*(?-i:[A-Z]))", re.I)
 # Letters after a member's full name, as Barnet's list gives them ("Stephen Sowerby MA", "Melvin Cohen LLB", "Dean
 # Cohen BSc (Hons)", "Alex Prager BA (Hons) ACA"): taken off only after two words of a name or more, so that "MA" is
 # never taken from a name it is part of ("McKillop MA", where they are initials: decision 68; the research plan's K8)
@@ -110,6 +113,7 @@ _ROLE_THEN_NAME = re.compile(
     r"\b(?i:(?:(?:his|her)\s+)?(?:worshipful\s+)?(the\s+(?:(?:civic|lord|deputy|worshipful(?:\s+the)?)\s+)*"
     r"(?:mayor|chair(?:man|woman|person)?)(?:\s+of\s+(?:the\s+)?council)?)),?\s+(?i:councill?or|cllr)\.?\s+((?:[A-Z][\w'.-]*\s+){0,3}?[A-Z][\w'-]+)"
     r"(?=\s*(?:,|;|\band\b|&|\(|\.|$))")
+_ROLE_BEFORE_COUNCILLOR = re.compile(r"\b(?:the (?:deputy )?mayor|the (?:vice[- ])?chair(?:man)?),?\s*(?=councillor)", re.I)
 # "the Mayor of Doncaster, Ros Jones": an elected mayor, who isn't a councillor
 _ELECTED_MAYOR = re.compile(r"\b(?i:(the\s+mayor\s+of\s+[a-z]+(?:\s+[a-z]+)?)),\s+([A-Z][a-z'-]+\s+[A-Z][\w'-]+)"
                             r"(?=\s*(?:,|;|\band\b|&|\.|$))")
@@ -362,6 +366,9 @@ _INITIALS = re.compile(r"^(?:[A-Z]\.?\s*){1,4}$|^[A-Z]{2,4}$|^(?:[A-Z][a-z]?\.){
 _TITLE_WORDS = {"bailies", "baillie", "baillies", "convener", "councillor", "leader", "chairman", "chairwoman",
                 "chairperson", "speaker", "cyng", "cynghorydd", "ald", "alderman", "aldermen", "county", "borough",
                 "city", "district", "town"}
+# ... of which these are written only before a name, so that the last word of a name is its surname: "J Baillie"
+# (Southampton has two), "Steve Alderman", "Derek Town"
+_BEFORE_A_NAME = {"baillie", "alderman", "town"}
 
 
 def _given(written: str) -> list[str]:
@@ -375,8 +382,9 @@ def _given(written: str) -> list[str]:
         written = inner.group(1)                    # "The Mayor (Councillor Markham)": the name is in the brackets
     written = re.sub(r"\([^)]*\)?", " ", written)  # "Tony Arbour AM (Deputy Chairman)": a role, not a name
     words = _HONOURS.sub(" ", written).replace(",", " ").split()
-    words = [x for x in words if x.lower().strip(".") not in _ROLE_WORDS | _TITLE_WORDS
-             and x.lower() not in _PARTICLES and re.search(r"[A-Za-z]", x)]
+    words = [x for i, x in enumerate(words) if (x.lower().strip(".") not in _ROLE_WORDS | _TITLE_WORDS
+             or (i == len(words) - 1 and x.lower() in _BEFORE_A_NAME)) and x.lower() not in _PARTICLES
+             and re.search(r"[A-Za-z]", x)]
     return words[:-1] if len(words) >= 2 else []
 
 
@@ -579,12 +587,15 @@ def split_names(segment: str) -> list[str]:
     while s.endswith(")") and s.count("(") < s.count(")"):     # "... Ward and Kohler.)": the minutes' own bracket
         s = s[:-1].rstrip(" .;")
     s = re.sub(r"\)\s+in\s+the\s+chair\b", ")", s, flags=re.I)       # "The Mayor (Councillor Dean Fitzpatrick) in the chair"
-    s = _ROLE_THEN_NAME.sub(lambda m: f"{m.group(1)} (Councillor {m.group(2)})", s)
+    # "Councillor Tim Anderson Councillor Jon Askew ...": each "Councillor" starts a name (Guildford), the comma of a
+    # role before one no separator of the list's ("... Councillor Paul Abbey The Mayor, Councillor Marsha Moseley")
+    each = len(re.findall(r"\bcouncillor\b", s, re.I))
+    per_councillor = each >= 2 and len(re.findall(r",|;|\band\b", _ROLE_BEFORE_COUNCILLOR.sub("", s))) < each - 1
+    if not per_councillor:
+        s = _ROLE_THEN_NAME.sub(lambda m: f"{m.group(1)} (Councillor {m.group(2)})", s)
     s = _ELECTED_MAYOR.sub(lambda m: f"{m.group(1)} ({m.group(2)})", s)
-    if len(re.findall(r"\bcouncillor\b", s, re.I)) >= 2 and len(re.findall(r",|;|\band\b", s)) < \
-            len(re.findall(r"\bcouncillor\b", s, re.I)) - 1:
-        # "Councillor Tim Anderson Councillor Jon Askew ...": each "Councillor" starts a name
-        s = re.sub(r"\b(?:the (?:deputy )?mayor|the (?:vice[- ])?chair(?:man)?),?\s*(?=councillor)", "", s, flags=re.I)
+    if per_councillor:
+        s = _ROLE_BEFORE_COUNCILLOR.sub("", s)
         s = re.sub(r"\bcouncillor\b", ",", s, flags=re.I)
     # "R. Baxter – Payne", "R. Baxter- Payne" (Nuneaton): a double-barrelled name, spaced; not a role after a name
     s = re.sub(r"(?<=[a-z])(?:\s+[-–]\s*|\s*[-–]\s+)(?=[A-Z][a-z]+\b)"
@@ -592,7 +603,8 @@ def split_names(segment: str) -> list[str]:
                "-", s)
     s = re.sub(r"\b(?-i:(Councill?ors?|Cllrs?))(?=[A-Z][a-z])", r"\1 ", s)    # "CouncillorThavathuray Jeyaranjan"
     s = re.sub(r"(?<=[a-z]{3})(?=[A-Z]\.\s)", ", ", s)     # "N. ZammettG. Williams": "G." starts the next name
-    s = re.sub(r"\bcouncill?ors?\b:?|\bcllrs?\b\.?|\balderm[ae]n\b:?", "", s, flags=re.I)    # aldermen: Northern Ireland
+    # aldermen: Northern Ireland, and the City of London; but "Steve Alderman" is a name (Pembrokeshire)
+    s = re.sub(r"\bcouncill?ors?\b:?|\bcllrs?\b\.?|\balderm[ae]n\b:?(?=\s*(?-i:[A-Z]))", "", s, flags=re.I)
     parts = re.split(r",|;|\band\b|&", s)
     if len(parts) == 1 and len(parts[0].split()) > 4 and all(w[0].isupper() for w in parts[0].split()):
         unrun = _unrun(parts[0])
@@ -1320,11 +1332,22 @@ def _for_a_person(flat: str, h, raw: str) -> bool:
 # (Renfrewshire), which is no vote
 _FOR_THE = re.compile(rf"(?-i:for)\s+the\s+(?!{_OBJ}s?\b)", re.I)
 _VOTE_WORD = re.compile(r"(?:\b(?:vot\w*|members?|councill?ors?|cllrs?|those|who|and)|[^\w\s,])\s*$|^\s*$", re.I)
+# ... and "for:" alone, in lower case, after a word that is not about voting: "The growth bid for Council Plan and
+# Change Programme £2.2m be used instead for: 2.1 Domestic Abuse Reserve - £50,000 2.2 ..." (Stratford-on-Avon, whose
+# votes, set out "For the proposal 10 votes (namely, Councillors ...)", it hid; the research plan's K9). After a comma,
+# a colon or the like it is still a heading ("... as follows, for: ...").
+_BARE_FOR = re.compile(r"(?-i:for)\s*:")
+# A count in words before it is a vote's too: "three for :– Councillors Klein, ..." (Hackney).
+_NOT_VOTE_WORD = re.compile(r"\b(?!(?:vot\w*|members?|councill?ors?|cllrs?|those|who|and|were|was|are|is|none|nil|one|two|"
+                            r"three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty)\b)[a-z]{2,}\s+$")
 
 
 def _aside_for(flat: str, h: re.Match) -> bool:
-    """``h`` is "for the ...:" in the middle of a sentence about something else, not a side's heading."""
-    return bool(_FOR_THE.match(h.group(0))) and not _VOTE_WORD.search(flat[max(0, h.start() - 25):h.start()])
+    """``h`` is "for the ...:" or "for:" in the middle of a sentence about something else, not a side's heading."""
+    before = flat[max(0, h.start() - 25):h.start()]
+    if _BARE_FOR.fullmatch(h.group(0).strip()):
+        return bool(_NOT_VOTE_WORD.search(before))
+    return bool(_FOR_THE.match(h.group(0))) and not _VOTE_WORD.search(before)
 
 
 def parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
@@ -1740,6 +1763,46 @@ def _cell(text: str) -> str:
     return " ".join(text.replace("’", "'").split())
 
 
+_COUNCILLOR_LINE = re.compile(r"^\s*councillor\b", re.I | re.M)
+
+
+def _column_cell(raw: str) -> str:
+    """A cell of a table with a column per side, its lines made into one list of names.
+
+    A line of its own is a name of its own ("The Worshipful the Mayor\\nThe Deputy Mayor\\nCllrs: D Ashenden, H
+    Ashenden, ..."), unless the line before ends the list's own way (a comma, "and"), or:
+
+    * the line before is an initial alone, the rest of the name on the next line ("D\\nBagshaw", "L\\nA Ball BEM":
+      Broxtowe), which is one name;
+    * the cell gives "Councillor" before every name, a name sometimes broken over two lines ("Councillor Ramsey\\n
+      Nagaty", "The Deputy\\nMayor,\\nCouncillor Dennis\\nBooth": Guildford): there each "Councillor" begins a name,
+      and the lines are joined as they stand (split_names then splits at each "Councillor"); but a role on a line of
+      its own, with no "Councillor" on the line after it, is a member of its own ("The Mayor"), and is given its own
+      "Councillor" for split_names to split at. Not where a line has separators of its own ("Councillor Smith, Jones
+      and Brown"), but for a role's comma before "Councillor": those lines are read as before."""
+    text = raw.strip()
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
+    if len(_COUNCILLOR_LINE.findall(text)) >= 2 and not any(
+            re.search(r"[,;&]|\band\b", _ROLE_BEFORE_COUNCILLOR.sub("", line).rstrip(" ,")) for line in lines):
+        return _cell(" ".join(f"Councillor {line.strip(' ,')}" if only_role(line.strip(" ,")) and not (
+            i + 1 < len(lines) and _COUNCILLOR_LINE.match(lines[i + 1])) else line for i, line in enumerate(lines)))
+    text = re.sub(r"(?m)^([A-Z]\.?)[ \t]*\n\s*(?=[A-Z])", r"\1 ", text)
+    return _cell(re.sub(r"(?<![,;&])(?<!\band)\s*\n\s*(?=\S)", ", ", text))
+
+
+def _same_member_once(found: list[tuple[str, str]], sums: dict[str, int]) -> list[tuple[str, str]]:
+    """A member listed twice in one column, once with their office beside their name ("Cllr Cullwick" and "Cllr
+    Cullwick (Lord Mayor)": York), counted once, where the table's own totals count them once; else as it was (and a
+    name twice is then refused)."""
+    out = list(found)
+    for side, n in sums.items():
+        names = [name for name, s in found if s == side]
+        extra = [name for name in names if (bare := re.sub(r"\s*\([^()]*\)$", "", name)) != name and bare in names]
+        if extra and len(names) - len(extra) == n:
+            out = [(name, s) for name, s in out if not (s == side and name in extra)]
+    return out
+
+
 def _heading(rows: list[list[str]]) -> tuple[int, list[tuple[int, str]]] | None:
     """The heading row of a table set out by side (its index, and each side's columns), from its first four rows: a
     row with a "For" and an "Against" cell."""
@@ -1892,23 +1955,26 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
         if not side_cells or sum(1 for c in side_cells if _is_mark(c)) < 0.8 * len(side_cells):
             # a column per side, the names listed in its cells
             nested = any("\n" in cell for row in rows[start + 1:] for cell in row)
+            sums: dict[str, int] = {}
             for row in rows[start + 1:]:
                 if nested and len(row) < len(head):
                     continue        # a table inside a cell, its rows repeated after it (found by the 100-vote check)
                 if any(_cell(c) for c in row) and all(any(rx.match(_cell(c)) for rx in _COLUMNS.values())
                                                       for c in row if _cell(c)):
                     continue        # the heading again, after a page break: "For | Against | Abstained" (Test Valley)
+                if any(_cell(c) for c in row) and all(re.fullmatch(r"\d[\d ]*", _cell(c)) for c in row if _cell(c)):
+                    # the totals, under each column: "4 5 | 0 | 1" (York, its "45" set with a space)
+                    sums = {side: int(_cell(row[i]).replace(" ", "")) for i, side in cols
+                            if i < len(row) and _cell(row[i])}
+                    continue
                 for i, side in cols:
                     if i < len(row) and row[i].strip():
-                        # a line of its own is a name of its own ("The Worshipful the Mayor\nThe Deputy Mayor\n
-                        # Cllrs: D Ashenden, H Ashenden, ..."), unless the line before ends the list's own way
-                        cell = re.sub(r"(?<![,;&])(?<!\band)\s*\n\s*(?=\S)", ", ", row[i].strip())
-                        cell = _cell(cell)
+                        cell = _column_cell(row[i])
                         # "ASHTON, Tony": one member written surname first, not two names
                         one = re.fullmatch(r"([A-Z][A-Z'’-]+(?: [A-Z][A-Z'’-]+)?),\s*([A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)", cell)
                         names = [f"{one.group(2)} {one.group(1).title()}"] if one else split_names(cell)
                         found += [(n, side) for n in names]
-            found = list(dict.fromkeys(found))
+            found = _same_member_once(list(dict.fromkeys(found)), sums)
             if len({n for n, _ in found}) < len(found):
                 log.debug("a name in two columns: %s", found)
                 found = []                  # one name in two columns: the table was misread, leave it out
@@ -2078,6 +2144,8 @@ _LIST_COUNT = re.compile(r"[A-Za-z.')]\s*[(\[]\s*(?P<n>\d+)\s*[)\]](?=\s*(?:[;.,
 # outcome and the clerk, so only the pair is checked
 _VOTES_TO = re.compile(rf"\bby\s+(?P<a>{_NUMBER})\s+votes?\s+to\s+(?P<b>{_NUMBER})\b", re.I)
 _MOVES_ON = re.compile(r"\b(?:then|put to|moving to|subsequently|next|moved|resolved)\b", re.I)
+# "Total For: 39", "Total Against: Nil": the count that closes the list before it
+_CLOSING_TOTAL = re.compile(r"\btotal\s*$", re.I)
 
 
 def _side_of(word: str, obj: str | None, scottish: bool) -> str:
@@ -2094,9 +2162,14 @@ def _side_of(word: str, obj: str | None, scottish: bool) -> str:
 def _region(flat: str, block: list[Vote]) -> str:
     """The words of one vote in its extract: from the start of the sentence its first list is in, to the end of the
     sentences after its last name, up to one that moves on to another question."""
+    return _region_at(flat, block)[0]
+
+
+def _region_at(flat: str, block: list[Vote]) -> tuple[str, int]:
+    """``_region``, and where in it the vote's first list starts: its heading, or its first name if it has none."""
     first = next((p for v in block if (p := flat.find(v.name)) >= 0), -1)
     if first < 0:
-        return flat
+        return flat, 0
     last = first
     for v in block:              # each name after the one before it, so that the next vote's names are not this one's
         p = flat.find(v.name, last)
@@ -2114,7 +2187,7 @@ def _region(flat: str, block: list[Vote]) -> str:
             after += sentence[:_MOVES_ON.search(sentence).start()]
             break
         after += sentence + ". "
-    return flat[stop:last] + after
+    return flat[stop:last] + after, max(0, at - stop)
 
 
 def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> list[tuple[str, int, str]]:
@@ -2123,12 +2196,18 @@ def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> l
     amendment", "with 37 in favour and 3 voting against", "31 for, 48 against and one abstention") or before names
     ("For the proposal 19 votes (namely, ...)"): (side, count, the words)."""
     flat = flatten(excerpt).removeprefix("…").removesuffix("…").strip()
-    text = _region(flat, block)
+    text, heading = _region_at(flat, block)
     out: list[tuple[str, int, str]] = []
     taken: list[tuple[int, int]] = []
     for rx in _PRINTED:
         for m in rx.finditer(text):
             if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            if m.end() <= heading and _CLOSING_TOTAL.search(text[max(0, m.start() - 12):m.start()]):
+                # "... and Tom Tyson. Total For: 39 Total Against: Nil ... The recorded vote regarding resolutions (2)
+                # ... was as follows: For: ..." (North Hertfordshire): a total that closes a list before this vote's
+                # first heading is the list's before it, another vote's (the research plan's K9)
+                taken.append((m.start(), m.end()))
                 continue
             taken.append((m.start(), m.end()))
             out.append((_side_of(m.group("side"), m.groupdict().get("obj"), scottish), _number(m.group("n")),
