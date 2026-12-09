@@ -1956,3 +1956,64 @@ carry the rules' number, are drawn again. The tests that expect the stamp say 4 
 decision 67, the free replay was run in the tests on briefings a stand-in model wrote; the real archive's fixtures
 are on the server only (`docs/EVALUATION.md`), so the owner runs `councils eval replay` there. Tests:
 `tests/test_verify.py` (the first three changes through this site's verifier; each fails on 0.4.1).
+
+## 75. The vote parser's third round: page numbers, elections, brackets, tables, results and matching (the research plan of 8 December 2026, K8)
+
+Approved by the owner on 8 December 2026, after the check of the hidden votes (docs/research/unhide-check-2026-12.md).
+Every fix is from minutes the site showed wrongly, with a test from their own words (`tests/test_votes_k8.py`), and
+none may put a named councillor on a side the minutes don't give them (K2): where a layout can't be read safely, the
+vote is left out and counted.
+
+- **Page numbers and lost commas (Nuneaton and Bedworth).** "J. - 73 - Jackson", "K. Wilson - 58 - AGAINST" and a
+  page header run into a list are taken out before a list is read; "T. Venson C. Watkins" is two names; the misspelt
+  "ASTENTIONS" is a heading. A double-barrelled name written with a spaced dash ("R. Baxter – Payne", "Coates-
+  Jarman" as "Coates- Jarman") is one name, everywhere.
+- **Elections between nominees are left out and counted, not read.** A side headed by a person ("The following
+  members voted in favour of Councillor Gemma New", "FOR COUNCILLOR W.J. HANCOX:", "the Chairman voted for
+  Councillor Jordan") is a vote between people, which has no for and against: the whole vote is left out, with the
+  reason "a vote between nominees (an election)", counted once for each election, not for each nominee. Reading them
+  would need a page for a vote with candidates instead of sides; that is a product change, not a fix. A vote on a
+  single nomination ("There were no other nominations ... The following members voted in favour") is still read.
+- **Lists in brackets (Fareham).** "( I Bastable, Mrs S Bayford, ... S D T Woodward voting in favour and Councillor J
+  M Englefield voting against)" is read name by name, with the side after the names.
+- **Tables.** A table vote with one member matched twice on a side is left out like a text vote (Guildford); a
+  table's repeated heading row is not a name (Test Valley); initials on their own are never a name ("A W G A
+  Stockwell" is one member, Broxtowe).
+- **Results.** A vote's result is the one said of its own question: the nearest "motion" or "amendment" before the
+  result word decides which it is (Renfrewshire), "neither the motion nor the amendment ... both fell" is no result,
+  a resolution after an amendment's vote is not the amendment's result, and a result the counts contradict is not
+  shown (`titles.outcome` already hid it; the parser now drops it too).
+- **Matching.** Letters after a full name ("Stephen Sowerby MA", "Dean Cohen BSc (Hons)": Barnet) are taken off, but
+  "MA" after a surname alone stays part of the name ("McKillop MA"), as decision 68 keeps; "CouncillorThavathuray"
+  is "Councillor Thavathuray"; a hyphenated surname matches its parts and a shorter first name (Wigan); "County
+  Councillor" is a title (Pembrokeshire). A surname alone is still never matched where a first name conflicts (K3).
+- **Words that are no side or no name.** What a councillor said they would do is not how they voted ("would not be
+  voting for the proposals": Greenwich's `4672:0` shows the councillor who said it voting for, but its minutes are
+  behind a check this machine can't pass, so whether the fix reads it correctly is for the server's comparison); "for the following related initiatives:" and "drawn for the Appeals Panel as
+  undernoted:-" in a motion's text are no side heading, and "That the United Kingdom abstained on this vote" is no
+  abstainer (Renfrewshire); "(Against: 27, For: 17)" before the lists is a count, not a list (South Ribble). A list
+  ends at "Total For:" (North Hertfordshire), at "As Chair of ..." (Causeway Coast and Glens), at "18 members having
+  voted" and "Interests were declared" (Renfrewshire, Manchester) and at a bracket of prose; it runs on past "in the
+  chair;" (Rotherham), "the Chairman," in lower case and "(G) Hook" (Teignbridge), where it stopped before.
+- **A layout not read:** a list that gives each side only after its names and a dash ("Councillors Hugh Evans and
+  Mark Young – IN FAVOUR Councillor Richard Mainon – AGAINST", Denbighshire) is left out and counted; read as
+  headings, it put Councillor Mainon on the side before his own.
+
+Read again on a development machine, every live vote's excerpt (10,993) with the code before and after: 8,434 read
+the same, 1,127 are tables (checked by their own totals), 135 have their sides changed and 51 only their matches, all
+of them checked as corrections (names recovered or cleaned, the Nuneaton abstainers who were shown voting against,
+Mansfield's and Teignbridge's missing names); 146 more read where the excerpt alone read nothing before, nearly all
+as shown, and the rest corrected (North Devon's nine councillors shown against a motion they voted for, Woking's five
+votes against, missing from a vote shown as 21 to 0); and 29 are now left out (elections, the Denbighshire
+layout, Redbridge's garbled list, and votes whose minutes contradict their own counts). The shown result changes
+for 240, nearly all from none to "carried" or "lost" that the minutes say and the counts agree with, and 40 to none
+where the old result was another question's. Read again in full from 62 councils' stored and newly fetched minutes
+(447 votes before): 365 the same, 49 with their sides changed, 18 with their matches, 71 with their results; 4 new
+and 15 gone (elections, Guildford's table, Redbridge); 139 votes left out where 130 were.
+
+Of the 73 votes hidden or left hidden on 8 December, 36 now read correctly and are shown again by
+`deploy/unhide-2026-12-09.sh` (each checked against the minutes); the rest stay hidden: the elections, which are now
+left out; Guildford and Redbridge, left out; and the votes whose minutes couldn't be fetched here (Canterbury, East
+Hertfordshire, East Lindsey, Newark, Edinburgh, Teignbridge's 13633). The implementer's choices: leaving elections
+and the dash layout out rather than reading them; the wording of the reasons; and the correction of 9 December
+2026 in `config/corrections.toml`.

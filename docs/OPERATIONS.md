@@ -583,6 +583,35 @@ lists those votes; expect about 330, nearly all of them divisions in Scottish co
 or "amendment carried", or no result where the minutes don't say which. Open a few, and every vote whose sides
 changed, against the minutes.
 
+For the third set (docs/DECISIONS.md, 75: page numbers, elections, brackets, tables, results and matching), nothing
+needs hiding first either: every side that changed was checked against the minutes, and each change puts a named
+councillor where the minutes do. Votes between nominees (elections) are now left out, so some live votes go,
+counted on the status page. On the server, in order:
+
+```bash
+cd /opt/wherecouncilsstand/deploy
+docker compose run --rm -T app councils hidden > /opt/wherecouncilsstand/deploy/hidden-before.txt
+bash /opt/wherecouncilsstand/deploy/update.sh            # once the fixes are merged into main
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c \
+  'rm -rf /data/votes-before && cp -a /data/parquet/votes /data/votes-before'
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app councils parse | tee /tmp/parse.jsonl
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro \
+  -v /opt/wherecouncilsstand/deploy:/deploy:ro app \
+  python scripts/compare_votes.py /data/votes-before /data/parquet/votes --hidden /deploy/hidden-before.txt --list \
+  > /tmp/compare-votes.txt
+head -60 /tmp/compare-votes.txt
+```
+
+Expect, from the same reading done on a development machine: about 150 votes with their sides changed (names
+recovered, the Nuneaton abstainers moved off "against"), about 200 with a result where they had none, about 40
+with no result where they had another question's, and some votes gone, nearly all elections (Portsmouth's of 17 May
+2022, North Kesteven, Stoke-on-Trent, Isle of Wight, East Sussex, Warwickshire, North Tyneside). Then check, in the
+comparison's list of hidden votes, that each vote in `unhide-2026-12-09.sh` reads as its comment there says (its
+counts and result), and run it: `bash unhide-2026-12-09.sh` shows again the 36 that now read correctly. Votes
+renumber where an election before them in the same item is now left out: Portsmouth's `4636:19122:0` is now the
+vote on the Vice-Chair of the Licensing Committee (34 for, 6 abstaining), which reads correctly, and its other
+hidden numbers are gone. A line whose vote doesn't read as its comment says is not run; tell the developer.
+
 The dated corrections for the fixes are in `config/corrections.toml` and are on the corrections log once deployed; a
 later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
 votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.

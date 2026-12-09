@@ -163,6 +163,13 @@ councillor: Moses Iyengunmwena  # "Councillor Moses Iyengunmwena" in the Wokingh
 # who voted in its recorded votes, as the minutes list them
 councillor: Sir Albert Bore  # in the City Council's recorded votes of 5 March 2024, listed among the members voting
 councillor: Sir Peter Soulsby  # Leicester's elected City Mayor; its lists of members voting write him "Soulsby (City Mayor)" (tests/test_votes_k7.py)
+councillor: Mr A Fry  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Ms P A Hill  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Mr M E Jenkins  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Mr A A J Adams  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Mr R C Adams  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Ms P Agar  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
+councillor: Mr P Denham  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
 councillor: Mrs A M Rowley  # Wychavon's recorded votes (2023 to 2025), "Councillors ... Mrs A M Rowley", listed among the members voting
 
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
@@ -332,6 +339,7 @@ invented: Mrs White
 invented: Ms Black
 invented: Prof Green
 invented: Rev Jones
+invented: Mrs S Thornbury  # made up for split_names in tests/test_votes_k8.py
 
 # Not names: single words of page furniture and headings. Whatever holds one is not a name
 not-a-name: Agenda
