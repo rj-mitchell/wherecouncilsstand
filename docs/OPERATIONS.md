@@ -612,6 +612,25 @@ renumber where an election before them in the same item is now left out: Portsmo
 vote on the Vice-Chair of the Licensing Committee (34 for, 6 abstaining), which reads correctly, and its other
 hidden numbers are gone. A line whose vote doesn't read as its comment says is not run; tell the developer.
 
+For the fourth set (docs/DECISIONS.md, 76: the votes the third set left out, and surnames that are titles), nothing
+needs hiding first. Every change puts a named councillor where the minutes do. Run the same commands as the third
+set's, `--hidden` included, so hidden votes that now read differently are listed. Expect, from the same reading done
+on a development machine:
+- about 22 new votes (York 2, North Hertfordshire 1, Broxtowe 4, Guildford 7, Stratford-on-Avon 8);
+- about 100 Pembrokeshire votes changed only in how Councillor Steve Alderman is written ("Steve" becomes "Steve
+  Alderman", the same member on the same side);
+- a few fewer votes left out.
+
+docs/research/unhide-check-2026-12.md gives each of the 62 votes the third set's comparison gave as gone, and what
+became of it. Column tables at councils whose minutes the development machine didn't hold were not read again
+there, so open every other vote the comparison gives as changed or new against its minutes. Most likely are tables
+that put an initial on a line of its own (Gravesham, Malvern Hills, Coventry and others, listed in that note). A
+vote that doesn't read as the minutes do: hide it and tell the developer.
+
+Eight of the votes read correctly now are still hidden from 8 December: York's 2 and Guildford's 6. Check in the
+comparison's list of hidden votes that each reads as its comment in `unhide-2026-12-09b.sh` says, then run
+`bash unhide-2026-12-09b.sh`.
+
 The dated corrections for the fixes are in `config/corrections.toml` and are on the corrections log once deployed; a
 later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
 votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.

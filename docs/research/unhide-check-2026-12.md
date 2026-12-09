@@ -180,3 +180,84 @@ parser, from stored minutes and minutes fetched again here, and checked against 
   `6471:minutes:4`; and the 24 whose minutes couldn't be fetched before and couldn't now (Canterbury 8, East
   Hertfordshire 1, East Lindsey 2, Edinburgh 12, Newark 1; the windows fetched for Mid Devon, Stockport and
   Denbighshire were reset by the sites and not retried).
+
+## The votes gone after the third round, and the fixes of 9 December 2026 (docs/DECISIONS.md, 76)
+
+The server's comparison after the third round (decision 75) gave 62 votes as gone. Each was read again here from
+the stored minutes, or from minutes fetched again the way the app fetches them, and its old sides were compared with
+the minutes. "Gone" is not always "left out": votes are numbered within their item, so a vote whose item lost an
+earlier vote (an election, now left out) comes back under the next number down.
+
+- **Read again after the fixes of 9 December (17), each checked name by name against the minutes:**
+  - York `12807:61365:0` (45 for, 1 abstaining) and `12807:61368:0` (43 for, 3 against). Each table lists the Lord
+    Mayor twice in the column for, once by name and once with "(Lord Mayor)", under totals that count him once. The
+    site showed him twice, 46 and 44 for, and the third round left both votes out.
+  - North Hertfordshire `2390:10138:1` (23, 3, 13, as its totals print). "Total For: 39", the end of the vote
+    before, was taken for this vote's count.
+  - Broxtowe `5333:19274:0` and `820:9946:0` (37 for each, nobody against). Each name's initial is on a line of
+    its own in its cell ("D" above "Bagshaw"), and was read as a name. The site showed 53 and 50 for.
+  - Guildford `1262:8515:0` (29 for, 9 abstaining), `1441:10445:0` (30, 0, 7), `1465:11683:0` (13, 13, 11) and
+    `1264:10456:1` (23, 14, 5). Each agrees with the totals the minutes give in words. Each cell gives "Councillor"
+    before every name, with names broken over lines ("Councillor Ramsey" above "Nagaty"). The site showed them
+    garbled (30 and 10, 32 and 9, 17, 15 and 16, 24, 18 and 12), with first names and surnames as separate
+    entries; no councillor was on a side the minutes don't give them. The same item's other three votes,
+    `1264:10456:0` (34, 0, 8), `:2` (40, 0, 2) and `:3` (32, 8, 2), are read for the first time.
+  - Stratford-on-Avon `6421:46973:0`, `:3`, `:4`, `:5`, `:7`, `:8`, `:9` and `:10`, read as before the third round:
+    10, 26, 1; 10, 26, 1; 13, 23, 1; 13, 23, 1; 3, 26, 1; and 26, 10, 0 three times. "be used instead for: 2.1
+    Domestic Abuse Reserve" in the amendment's text was taken for a side's heading. Amendments 2.1, 2.2 and 2.6
+    (blocks 1, 2 and 6) are still left out. That is an older fault (the text read for one vote overlaps the vote
+    before it), and is left for another round.
+- **Still read, under the next number (11):**
+  - Milton Keynes `7256:5218:3` is now `:4` (9, 30, 1), and `:8` is now `:9` (25, 30, 0). The old `:5` (9, 28, 1)
+    was a wrong reading of amendment F; the new `:6` reads its 45 against, as the minutes print.
+  - Hastings `3115:15699:3` is now `:2` (20, 7).
+  - Braintree `817:minutes:3` is now `:2` (42, 0, 3; fetched again).
+  - Warwick `4088:minutes:2` is now `:0` (43 for).
+  - Arun `927:1614:1` is now `:2` (2 abstaining).
+  - Worcestershire `2066:6450:1` is now `:0` (37, 13).
+  - Portsmouth `4636:19122:2` is now `:0` (34 for, 6 abstaining), as decision 75 says.
+  - West Berkshire `7376:83528:2` (24, 10, 4) and Edinburgh `7299:minutes:6` (19, 39) read the same from the
+    excerpts the site showed. Their minutes could not be fetched here, so their new numbers are for the server's
+    comparison to confirm.
+- **Rightly left out (33):**
+  - Elections between nominees (23): Stoke-on-Trent `10187:78883:0` and `:1`, `11312:89288:0` and `:1`,
+    `11312:89289:0` and `:1` (Lord Mayor and Deputy); Portsmouth `4636:19122:3`, `:5`, `:7`, `:9`, `:12` and `:15`;
+    Isle of Wight `1607:6560:0` and `2068:10681:0`; North Kesteven `7410:minutes:0`, `7757:67776:0` and
+    `7757:67778:0`; Preston `6807:48457:0`; East Sussex `6347:40942:0`; Warwickshire `4055:13524:0`; North
+    Tyneside `1879:13395:0`; West Suffolk `5179:30045:0`; Darlington `2883:13194:0` (chair and vice-chair). The
+    Darlington vote is left out without being counted among the votes left out, which is a small gap.
+  - Words read as names (5): Mid Devon `1813:18106:0` ("Further") and `1815:18783:0` ("Palestine"); Salford
+    `2217:minutes:0` ("It": the motion was carried unanimously, and "Against this" begins the next paragraph);
+    Warwick `4248:minutes:0` ("This"); North Lanarkshire `12345:minutes:0` ("Coatbridge").
+  - Denbighshire `5819:14999:0` and `:1`: the layout with each side after its names and a dash, left out by
+    decision 75.
+  - Woking `689:8661:0`: the minutes name three against but print "Total against: 2" and "19 votes to 2".
+  - Wirral `11447:70830:0`: the minutes list Councillor Cherry Povall both against and abstaining.
+  - Redbridge `8436:84957:0`: Zammett twice in a garbled list, as decision 75 says.
+- **Not checked (1):** Dorset `234:2449:0`. The site refused the meeting (403), and the site's last reading was
+  garbled ("J Andrews: J Andrews").
+
+Eight of the votes read again are hidden from 8 December (York's 2 and Guildford's `8515:0`, `10445:0` and
+`10456:0` to `:3`). `deploy/unhide-2026-12-09b.sh` shows them again, once the comparison shows each reads as its
+comment there says.
+
+Sites that refused this time: Dorset (403), Edinburgh's and Salford's minutes documents (403, "refused"), and West
+Berkshire, Coventry and King's Lynn and West Norfolk, which reset the connection twice.
+
+Expected in the comparison after the fixes of 9 December, from the same reading here of the 74 councils stored on
+this machine:
+- **New:** the 17 votes above, Guildford's three new ones, and Broxtowe `5333:19253:0` (6 for, 32 against) and
+  `:1` (29 for, 9 abstaining), whose tables were left out before.
+- **Changed:** about 100 Pembrokeshire votes, where Councillor Steve Alderman is now written "Steve Alderman", not
+  "Steve" (the same member, on the same side). No other live vote's sides change: all 10,993 live excerpts were read
+  again, and only Pembrokeshire's differ.
+- **Votes left out, a few fewer.** Four counted before were not votes ("account for: • The Development Management
+  Grant", "Declarations of Interest were received for: Alderman Duddy"), and Stratford's count changes by one.
+- **Tables outside the 74 councils** were not read again here, because their minutes are not stored. A council
+  whose column tables put an initial on a line of its own may have such votes read whole now, where the site shows
+  the initials as separate names. The live table votes with a lone initial are at Brighton and Hove, High Peak,
+  Gravesham, Sevenoaks, South Holland, South Kesteven, King's Lynn and West Norfolk, Tamworth, Babergh, Ipswich,
+  Malvern Hills and Coventry (54 votes). Check each changed table vote against
+  its minutes. Two of them were fetched here (Gravesham `3150:28287:0` and Malvern Hills `2723:22686:0`), and both
+  read as before. They are still wrong, from other layouts: an initial at the end of a line in a comma list
+  ("J" above "Caller") and an initial after the surname ("Behan" above "B").

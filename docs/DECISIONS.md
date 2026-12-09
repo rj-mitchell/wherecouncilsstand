@@ -2017,3 +2017,55 @@ left out; Guildford and Redbridge, left out; and the votes whose minutes couldn'
 Hertfordshire, East Lindsey, Newark, Edinburgh, Teignbridge's 13633). The implementer's choices: leaving elections
 and the dash layout out rather than reading them; the wording of the reasons; and the correction of 9 December
 2026 in `config/corrections.toml`.
+
+## 76. The votes the third round left out, and surnames that are titles (the research plan of 8 December 2026, K9)
+
+Asked for by the owner on 9 December 2026, after the server's comparison of the third round (decision 75) gave 62
+votes as gone. Each was read again from its minutes (docs/research/unhide-check-2026-12.md, last section): 17 had
+been left out by a fault of the parser or of a check, 11 are still read under the next number in their item, 33 are
+rightly left out (23 of them elections), and 1 could not be fetched. The fixes, each with a test from the minutes'
+own words (`tests/test_votes_k9.py`), none of which puts a named councillor on a side the minutes don't give them:
+
+- **"for:" in a motion's text.** "be used instead for: 2.1 Domestic Abuse Reserve" is not the heading of a side, so
+  Stratford-on-Avon's eight amendment votes are read again. "for:" after an ordinary word is taken as part of the
+  sentence; after a word about voting ("voted", "Members"), after a count ("three for :– Councillors ...", Hackney)
+  or after punctuation, it is still a heading. Text that was wrongly read as a vote and counted as left out
+  ("Declarations of Interest were received for: Alderman Duddy") is no longer counted.
+- **A total that closes the vote before.** A count after "Total" that comes before a vote's first heading belongs
+  to the vote before it. "Total For: 39" at the end of one vote is not the count of the next (North
+  Hertfordshire). Counts after the vote's own headings are checked as before.
+- **Tables with a column per side.**
+  - An initial on a line of its own is part of the name below it ("D" above "Bagshaw": Broxtowe).
+  - Where each name in a cell begins "Councillor", a name broken over two lines is one name ("Councillor Ramsey"
+    above "Nagaty": Guildford). A role before a councillor ("The Mayor, Councillor Marsha Moseley") is dropped and the
+    councillor kept. A role alone ("The Mayor") is its own member. A cell whose lines have their own commas or "and"
+    is read as before.
+  - A member listed twice in one column, once with their office ("Cllr Cullwick" and "Cllr Cullwick (Lord Mayor)":
+    York), counted once, but only where the table's own totals count them once. Otherwise the vote is still left out.
+- **Surnames that are titles.** "Alderman" and "Ald" are taken off a name only before another name ("Alderman J
+  Smith"), so Pembrokeshire's Councillor Steve Alderman is "Steve Alderman", not "Steve". He was matched before only
+  because the same mistake was made on both sides. "S Alderman" and "Councillor Alderman" are now matched too. A
+  surname that is also a title written only before a name keeps its initials ("J Baillie" and "P Baillie":
+  Southampton has two). The councillors whose surname is a title or role word in the lists of councillors
+  (Alderman, Baillie, Lord, Mayor, Provost, Town, Hon and KC) were each tried. "Lord", "Mayor", "Provost", "Town" and
+  "Hon" were already read and matched with a first name, an initial or "Councillor". A name that is only "Mayor" or
+  "Provost" is still the meeting's mayor or provost, as it must be. "KC" is still taken as letters after a name
+  (Rushmoor's Councillor Prabesh KC is matched by his full name only), since most "KC"s are King's Counsel.
+
+Read again on a development machine:
+- Every live vote's excerpt (10,993), before and after: only Pembrokeshire's 98 change, each from "Steve" to "Steve
+  Alderman", the same member on the same side.
+- In full, the 78 councils' stored minutes (310 votes before): 307 the same, 3 with the same name change, 22 new and
+  none gone. The new ones are York 2, North Hertfordshire 1, Broxtowe 4, Guildford 7 and Stratford-on-Avon 8.
+  138 votes are left out where 152 were.
+- Column tables at the other councils were not read again here, so the server's comparison is their check.
+
+York's 2 and 6 of Guildford's votes, hidden on 8 December, read correctly now. `deploy/unhide-2026-12-09b.sh` shows
+them again once the comparison confirms each.
+
+Left for another round: Stratford-on-Avon's amendments 2.1, 2.2 and 2.6, whose text overlaps the vote before;
+column cells with an initial at the end of a line in a comma list (Gravesham) or after the surname (Malvern Hills);
+and the stripping of title words in the councillor lists (`reference/lists.py`) and in document attendance
+(`sources/docsite.py`), which still take "Alderman" and "Mayor" off a surname. The implementer's choices: which
+words before "for:" make it a heading; trusting a table's totals to count a member listed twice once; and the
+correction of 9 December 2026 in `config/corrections.toml`.
