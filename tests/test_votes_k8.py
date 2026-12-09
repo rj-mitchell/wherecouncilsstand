@@ -62,7 +62,7 @@ def test_two_names_with_initials_and_no_comma_are_two_members():
     assert sides(found)["against"] == ["Jill Sheppard", "Tracey Sheppard", "Chris Smith", "Tom Venson",
                                        "Clare Watkins", "Michele Wright"]
     # ... and one member's initials are never split: "J.A. Jackson" is one name
-    assert votes.split_names("J.A. Jackson, Mrs S Walker") == ["J.A. Jackson", "Mrs S Walker"]
+    assert votes.split_names("J.A. Jackson, Mrs S Thornbury") == ["J.A. Jackson", "Mrs S Thornbury"]
 
 
 def test_a_misspelt_abstentions_heading():
