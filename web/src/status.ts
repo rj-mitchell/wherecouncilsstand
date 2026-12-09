@@ -11,7 +11,8 @@ export interface Status {
   joint_committees_loaded?: number;
   meetings: number;
   named_votes: number;
-  /** named votes found in the minutes and left out: their names don't add up to what the minutes print */
+  /** named votes found in the minutes and left out: their names don't add up to what the minutes print, or they
+   *  can't be read as for and against (an election between nominees) */
   refused_votes?: number;
   start: string;
   latest_meeting: string | null;
@@ -48,7 +49,7 @@ export function statusRows(s: Status): [string, string, string?][] {
     ["Meetings", `${number(s.meetings)} since ${longDate(s.start)}`],
     ["Named votes", number(s.named_votes)],
     ...(s.refused_votes
-      ? ([["Named votes left out", `${number(s.refused_votes)}, where the names read don’t add up to the counts in the minutes`]] as [string, string][])
+      ? ([["Named votes left out", `${number(s.refused_votes)}, where the names read don’t add up to the counts in the minutes, or can’t be read as for and against`]] as [string, string][])
       : []),
     ["Most recent meeting", s.latest_meeting ? longDate(s.latest_meeting) : "None loaded yet"],
   ];

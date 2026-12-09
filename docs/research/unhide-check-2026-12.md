@@ -160,3 +160,23 @@ Nuneaton and Worcestershire votes have the other errors above.
   E07000139:7410:minutes:0, E07000139:7757:67778:0, E07000139:7757:67776:0, E09000011:2805:4672:0,
   E07000042:1815:18783:0, S12000050:12345:minutes:0, E07000245:5179:30045:0, E08000007:27096:63796:0,
   W06000004:5819:14999:0 and :1.
+
+## After the fixes of 9 December 2026 (docs/DECISIONS.md, 75)
+
+The 73 votes above (the 37 hidden by `hide-2026-12-08b.sh` and the 36 left hidden) were read again with the fixed
+parser, from stored minutes and minutes fetched again here, and checked against the minutes.
+
+- **Read correctly, shown again by `deploy/unhide-2026-12-09.sh` (36):** all 16 Nuneaton votes; Portsmouth
+  `4636:19122:0` (now the single-nominee vote on the Licensing Committee's Vice-Chair, 34 for and 6 abstaining, since
+  the elections before it are left out), `5327:24099:0` and `:1`, `5848:27074:0`; Fareham's 3; Worcestershire
+  `3152:9645:1`; Renfrewshire `4484:14:0`, `5961:11:0`, `5355:13:0`, `4122:6:0` and `6537:7:0`; Manchester's 2; Test
+  Valley `2944:5303:0`; Broxtowe `3978:13889:1` and `3954:11234:0`; Causeway Coast and Glens `1-20210504:minutes:0`;
+  Stevenage `5741:17628:0`, whose minutes could be fetched this time.
+- **Now left out, so they stay hidden and have no page (11):** the elections, Portsmouth `4636:19122:3`, `:5`, `:7`,
+  `:9`, `:12`, `:15`, Isle of Wight `1607:6560:0` and `2068:10681:0`, East Sussex `6347:40942:0`; Guildford
+  `1264:10456:1` (a member three times on a side of a table); Redbridge `8436:84957:0` (Zammett twice in the garbled
+  list).
+- **Not checked, so still hidden (26):** Teignbridge `3652:13633:0` (no items fetched for the meeting) and Edinburgh
+  `6471:minutes:4`; and the 24 whose minutes couldn't be fetched before and couldn't now (Canterbury 8, East
+  Hertfordshire 1, East Lindsey 2, Edinburgh 12, Newark 1; the windows fetched for Mid Devon, Stockport and
+  Denbighshire were reset by the sites and not retried).
