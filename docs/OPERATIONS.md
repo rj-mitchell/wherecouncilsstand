@@ -612,14 +612,20 @@ renumber where an election before them in the same item is now left out: Portsmo
 vote on the Vice-Chair of the Licensing Committee (34 for, 6 abstaining), which reads correctly, and its other
 hidden numbers are gone. A line whose vote doesn't read as its comment says is not run; tell the developer.
 
-For the fourth set (docs/DECISIONS.md, 76: the votes the third set left out, and surnames that are titles), nothing
-needs hiding first. Every change puts a named councillor where the minutes do. Run the same commands as the third
-set's, `--hidden` included, so hidden votes that now read differently are listed. Expect, from the same reading done
-on a development machine:
-- about 22 new votes (York 2, North Hertfordshire 1, Broxtowe 4, Guildford 7, Stratford-on-Avon 8);
+For the fourth set (docs/DECISIONS.md, 76 and 77: the votes the third set left out, surnames that are titles, and
+their follow-ups), nothing needs hiding first. Every change puts a named councillor where the minutes do. Run the
+same commands as the third set's, `--hidden` included, so hidden votes that now read differently are listed. Expect,
+from the same reading done on a development machine:
+- about 25 new votes (York 2, North Hertfordshire 1, Broxtowe 4, Guildford 7, Stratford-on-Avon 11);
 - about 100 Pembrokeshire votes changed only in how Councillor Steve Alderman is written ("Steve" becomes "Steve
   Alderman", the same member on the same side);
-- a few fewer votes left out.
+- about as many votes left out on the status page as before, a few fewer: Darlington's 14 elections of 2025 are
+  counted now, and the votes read again and the few that were not votes come off (152 became 149 on the
+  development machine).
+
+Attendance is not changed by `councils parse`. `councils parties` fills parties from the lists again, and can
+only find a few more (a councillor written "S Alderman" or "J Baillie" where the record gives no party); running
+it is optional.
 
 docs/research/unhide-check-2026-12.md gives each of the 62 votes the third set's comparison gave as gone, and what
 became of it. Column tables at councils whose minutes the development machine didn't hold were not read again

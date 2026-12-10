@@ -1193,7 +1193,7 @@ def _plain_list(text: str) -> list[Attendee]:
         line = re.sub(r"\(\s*((?:councill?or|cllr)\b[^)]*)\)", r", \1", line, flags=re.I)
         line = _SURNAME_INITIAL.sub(r"\2 \1", re.sub(r"\([^)]*\)", " ", line))      # "Irvine, S" is S Irvine
         for piece in re.split(r"[,;|]|\band\b|\s{3,}", line):
-            name = " ".join(_NAME_TITLES.sub(" ", piece).split()).strip(" .:-")
+            name = " ".join(lists.without_titles(piece.strip(), _NAME_TITLES).split()).strip(" .:-")
             if 2 < len(name) < 40 and re.search(r"[A-Za-z]{2}", name) and not re.search(r"\d", name):
                 out.append(Attendee(name, "", section, ""))
     return out

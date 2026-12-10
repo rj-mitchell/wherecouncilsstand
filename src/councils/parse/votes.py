@@ -1350,7 +1350,40 @@ def _aside_for(flat: str, h: re.Match) -> bool:
     return bool(_FOR_THE.match(h.group(0))) and not _VOTE_WORD.search(before)
 
 
+# Each nominee's supporters after their name and a dash: "Councillor Anderson – Councillors Ali, Allen, ... (26)
+# Councillor Tostevin - Councillors Bartch, ... (18) ... Councillor Anderson was duly elected" (Darlington)
+_NOMINEE_DASH = re.compile(r"\b(?:councill?or|cllr)\.?\s+(?-i:[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3})\s*[-–—]\s*"
+                           r"(?:councill?ors|cllrs)\b", re.I)
+
+
+def _dash_elections(flat: str) -> int:
+    """How many elections a named vote sets out as each nominee's name, a dash and their supporters (Darlington; the
+    research plan's K9): one for each run of such lists, a run ending at the sentence saying who was elected. None
+    unless the text announces a named vote and speaks of an election, and an election has two nominees or more."""
+    if not (_ANNOUNCED.search(flat) and re.search(r"\belect", flat, re.I)):
+        return 0
+    runs: list[int] = []
+    last = None
+    for m in _NOMINEE_DASH.finditer(flat):
+        if last is None or re.search(r"\belected\b", flat[last:m.start()], re.I):
+            runs.append(0)
+        runs[-1] += 1
+        last = m.end()
+    return sum(1 for n in runs if n >= 2)
+
+
 def parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
+    """Every named vote in one agenda item's minutes (``_parse``), and an election set out as nominees and their
+    supporters after a dash, which has no heading to find it by, left out and counted (Darlington)."""
+    refused = refused if refused is not None else []
+    before = refused.count(ELECTION)
+    out = _parse(text, members, strict, refused)
+    if refused.count(ELECTION) == before:
+        refused += [ELECTION] * _dash_elections(flatten(without_page_marks(text)))
+    return out
+
+
+def _parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
     """Every named vote in one agenda item's minutes. ``strict`` is for minutes read by OCR from a scanned document
     (decision 40): a vote is left out unless every count the minutes print equals the names read, every word in its
     lists was read as part of a name, and nothing unread lies between its sides.
@@ -2146,6 +2179,8 @@ _VOTES_TO = re.compile(rf"\bby\s+(?P<a>{_NUMBER})\s+votes?\s+to\s+(?P<b>{_NUMBER
 _MOVES_ON = re.compile(r"\b(?:then|put to|moving to|subsequently|next|moved|resolved)\b", re.I)
 # "Total For: 39", "Total Against: Nil": the count that closes the list before it
 _CLOSING_TOTAL = re.compile(r"\btotal\s*$", re.I)
+# "Abstentions 1 vote (namely, Councillor Bromwich)": a count that heads its own list of names
+_OPENS_NAMELY = re.compile(r"\s*\(\s*namely\b", re.I)
 
 
 def _side_of(word: str, obj: str | None, scottish: bool) -> str:
@@ -2203,10 +2238,14 @@ def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> l
         for m in rx.finditer(text):
             if any(a < m.end() and m.start() < b for a, b in taken):
                 continue
-            if m.end() <= heading and _CLOSING_TOTAL.search(text[max(0, m.start() - 12):m.start()]):
+            if m.end() <= heading and (_CLOSING_TOTAL.search(text[max(0, m.start() - 12):m.start()])
+                                       or _OPENS_NAMELY.match(text, m.end())):
                 # "... and Tom Tyson. Total For: 39 Total Against: Nil ... The recorded vote regarding resolutions (2)
                 # ... was as follows: For: ..." (North Hertfordshire): a total that closes a list before this vote's
-                # first heading is the list's before it, another vote's (the research plan's K9)
+                # first heading is the list's before it, another vote's (the research plan's K9); and so is a count
+                # that heads a list of its own there: "... Rolfe and Skinner) Abstentions 1 vote (namely, Councillor
+                # Bromwich) Amendment 2.1 For the proposal 10 votes (namely, ...": Stratford-on-Avon, whose amendments
+                # follow each other with no full stop between them
                 taken.append((m.start(), m.end()))
                 continue
             taken.append((m.start(), m.end()))

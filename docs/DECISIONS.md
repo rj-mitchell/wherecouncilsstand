@@ -2063,9 +2063,45 @@ Read again on a development machine:
 York's 2 and 6 of Guildford's votes, hidden on 8 December, read correctly now. `deploy/unhide-2026-12-09b.sh` shows
 them again once the comparison confirms each.
 
-Left for another round: Stratford-on-Avon's amendments 2.1, 2.2 and 2.6, whose text overlaps the vote before;
-column cells with an initial at the end of a line in a comma list (Gravesham) or after the surname (Malvern Hills);
-and the stripping of title words in the councillor lists (`reference/lists.py`) and in document attendance
-(`sources/docsite.py`), which still take "Alderman" and "Mayor" off a surname. The implementer's choices: which
-words before "for:" make it a heading; trusting a table's totals to count a member listed twice once; and the
-correction of 9 December 2026 in `config/corrections.toml`.
+Left for another round (the first and the last done the next day, decision 77): Stratford-on-Avon's amendments
+2.1, 2.2 and 2.6, whose text overlaps the vote before; column cells with an initial at the end of a line in a comma
+list (Gravesham) or after the surname (Malvern Hills); and the stripping of title words in the councillor lists
+(`reference/lists.py`) and in document attendance (`sources/docsite.py`), which still take "Alderman" and "Mayor"
+off a surname. The implementer's choices: which words before "for:" make it a heading; trusting a table's totals to
+count a member listed twice once; and the correction of 9 December 2026 in `config/corrections.toml`.
+
+## 77. K9's follow-ups: Stratford-on-Avon's three amendments, Darlington's elections, and titles in the lists
+
+Asked for by the owner on 10 December 2026, before K9 (decision 76) is deployed, so that one `councils parse` covers
+both. Each fix has a test (`tests/test_votes_k9.py`, `tests/test_lists.py`, `tests/test_docsite.py`).
+
+- **A count that heads the vote before's own list.** Stratford-on-Avon's amendments follow each other with no full
+  stop between them, so the text checked for amendment 2.1's counts began in amendment 2.0's, and its "Abstentions
+  1 vote (namely, Councillor Bromwich)" was taken for 2.1's count of 4. A count that comes before a vote's first
+  heading and opens a "(namely, ...)" list of its own belongs to the vote before, as a closing "Total" already did
+  (decision 76). Amendments 2.1 (10, 23, 4), 2.2 (10, 26, 1) and 2.6 (10, 23, 4) are read, each as the minutes
+  print it, name by name. A count after the vote's own heading is checked as before. Where two votes in a row have
+  short lists that are the same, the check can still start in the vote before; that was not found in any minutes
+  here, and such a vote is left out, never shown wrong.
+- **Elections set out as nominees and a dash.** Darlington's annual meeting sets out fourteen elections of chairs and
+  vice chairs as "Councillor Anderson – Councillors Ali, Allen, ... (26) Councillor Tostevin – Councillors Bartch,
+  ... (18) ... Councillor Anderson was duly elected". With no heading, decision 75's rule found none of them, and
+  none was counted. Now, where minutes announce a named vote and speak of an election, each run of two or more
+  nominees' lists, up to the sentence saying who was elected, is one election, left out and counted on the status
+  page (14 there).
+- **Titles in the councillor lists and document attendance.** `reference/lists.py` (matching a name to Open Council
+  Data's lists, for parties and for document attendance) and `sources/docsite.py` (the plain list of those present)
+  follow the vote parser's rule: "Alderman", "Alderwoman" and "Baillie" are titles before a name and the surname as
+  its last word. Six councillors on the lists are affected: Steve Alderman (Pembrokeshire), Chloe Alderman (Central
+  Bedfordshire), Neil Baillie (Aberdeenshire), Siobhan Baillie (Camden), and James and Peter Baillie (Southampton).
+  Their full names matched before too, because both sides lost the surname, and still do. Only an initial or a
+  surname alone ("S Alderman", "Councillor Baillie") is matched now where it was matched to no one. None of the six
+  councils' attendance comes from documents, so the document reader stored nothing differently; parties filled
+  from the lists can only gain a match. "Mayor", "Lord" and "Provost" are still taken off in the lists, which
+  write roles after names ("Paul Michael Mayor", "Cheryl Little - Deputy Mayor"); a surname "Lord" or "Mayor" there
+  matches by full name, as before.
+
+Read again on a development machine: the 78 councils' stored minutes, and two more sets of stored minutes (61 and 41
+councils), before and after. The only changes are Stratford-on-Avon's three amendments (335 votes where 332 were)
+and Darlington's 14 elections counted (149 left out where 138 were, Stratford's three fewer). Every live excerpt
+(10,993) reads the same. Every name on the lists from 2017 to 2026 is matched to itself as before.
