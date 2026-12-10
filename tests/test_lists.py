@@ -118,6 +118,22 @@ def test_a_surname_that_is_a_title_is_the_surname(monkeypatch):
     assert find("Alderman Ann North") == "Ann North"
 
 
+def test_lord_at_the_end_of_a_name_is_the_surname(monkeypatch):
+    """"Lord" is a surname as the last word of a name (Pendle's Dorothy Lord, Lewes's Jim Lord), and a title before a
+    name or a role: "D Lord" in a list of those present lost its surname and was matched to no one."""
+    assert lists.words("Councillor Dora Lord") == ["dora", "lord"]
+    assert lists.words("Lord, Dora") == ["dora", "lord"] and lists.words("Dora Lord OBE") == ["dora", "lord"]
+    assert lists.words("The Lord Mayor, Councillor Ann North") == ["ann", "north"]
+    assert lists.words("Lord Provost Ann North") == ["ann", "north"]
+    assert lists.words("Ann North Lord Mayor") == ["ann", "north"]
+    monkeypatch.setattr(lists, "MIN_ROWS", 1)
+    named = {"Guildford": {"Dora Lord": LABOUR, "Ann North": LABOUR}}
+    held = lists.Lists({2024: lists.read_list(text(2024, named))})
+    find = lambda name: getattr(held.find(GUILDFORD, name, 2024), "name", None)  # noqa: E731
+    assert [find(n) for n in ("Councillor Dora Lord", "D Lord", "Cllr Lord")] == ["Dora Lord"] * 3
+    assert find("The Lord Mayor, Councillor Ann North") == "Ann North"
+
+
 # The rule
 
 def test_the_party_is_the_one_both_lists_either_side_give(held):

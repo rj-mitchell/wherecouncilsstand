@@ -92,8 +92,11 @@ def council_key(name: str) -> str:
 # Titles that are also surnames, and are written only before a name: as the last word of a name, after another word,
 # they are the surname ("Steve Alderman", Pembrokeshire; "J Baillie", Southampton), as the vote parser reads them
 # (parse/votes.py; the research plan of 8 December 2026, K9); before a name, alone or in brackets they are a title
-# ("Alderman J Smith", "Aldermen", "Michael Mainelli (Alderman)")
-_SURNAME_TOO = re.compile(r"(?<=[A-Za-zà-ÿ.])\s+(alderman|alderwoman|baillie)\b"
+# ("Alderman J Smith", "Aldermen", "Michael Mainelli (Alderman)"). "Lord" too: every name in the lists that ends in it
+# is a surname (Pendle's Dorothy Lord, Lewes's Jim and Sylvia Lord), and before a name or a role it is a title ("Lord
+# Provost", "the Lord Mayor"). Not "Mayor" or "Provost", which the lists write after a name as its role ("Paul Michael
+# Mayor", Antrim and Newtownabbey)
+_SURNAME_TOO = re.compile(r"(?<=[A-Za-zà-ÿ.])\s+(alderman|alderwoman|baillie|lord)\b"
                           r"(?=(?:\s*,?\s+(?:mbe|obe|cbe|bem|jp|dl)\b\.?)*\s*$)", re.I)
 
 

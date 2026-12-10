@@ -593,6 +593,9 @@ def test_a_surname_that_is_a_title_is_kept_in_a_list_of_those_present():
     names = lambda text: [a.name for a in docsite._plain_list(text)]             # noqa: E731
     assert names("Present: Councillors G Alderman, Alderman J Brook, Rhona Baillie") == [
         "G Alderman", "J Brook", "Rhona Baillie"]
+    # and "Lord" (Pendle's Dorothy Lord), but not "the Lord Mayor"
+    assert names("Present: The Lord Mayor (Councillor Ann North), Councillors D Lord and P Brook") == [
+        "Ann North", "D Lord", "P Brook"]
 
 
 def test_two_more_councils_are_read_from_pages_of_documents():
