@@ -2097,9 +2097,14 @@ both. Each fix has a test (`tests/test_votes_k9.py`, `tests/test_lists.py`, `tes
   Their full names matched before too, because both sides lost the surname, and still do. Only an initial or a
   surname alone ("S Alderman", "Councillor Baillie") is matched now where it was matched to no one. None of the six
   councils' attendance comes from documents, so the document reader stored nothing differently; parties filled
-  from the lists can only gain a match. "Mayor", "Lord" and "Provost" are still taken off in the lists, which
-  write roles after names ("Paul Michael Mayor", "Cheryl Little - Deputy Mayor"); a surname "Lord" or "Mayor" there
-  matches by full name, as before.
+  from the lists can only gain a match. "Lord" follows the same rule (10 December 2026): every name in the lists
+  of 2017 to 2026 that ends in it is a surname, twelve in all (Pendle's Dorothy Lord, Lewes's Jim and Sylvia Lord,
+  Cambridge's Peter Lord and others), while before a name or a role it is a title ("Lord Provost", "the Lord
+  Mayor"). No other name in the lists is read differently. "Mayor" and "Provost" are still taken off, because the
+  lists write them after a name as its role ("Paul Michael Mayor", Antrim and Newtownabbey's mayor in 2017; "Cheryl
+  Little - Deputy Mayor"); Fenland's Kay Mayor and the like still match by full name, as before. Pendle's attendance
+  comes from its documents: a "D Lord" there was matched to no one and left out, and is matched to Dorothy Lord in
+  meetings read from now on.
 
 Read again on a development machine: the 78 councils' stored minutes, and two more sets of stored minutes (61 and 41
 councils), before and after. The only changes are Stratford-on-Avon's three amendments (335 votes where 332 were)
