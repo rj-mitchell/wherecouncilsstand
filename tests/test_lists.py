@@ -99,6 +99,25 @@ def test_a_name_is_matched_to_the_one_member_it_can_be(held):
     assert find("Councillor Nobody") is None and find("") is None
 
 
+def test_a_surname_that_is_a_title_is_the_surname(monkeypatch):
+    """"Alderman" and "Baillie" are titles before a name and surnames after one, as the vote parser reads them
+    (Pembrokeshire's Steve Alderman, Southampton's two Baillies; docs/DECISIONS.md, 76). Before, "G Alderman" lost
+    its surname and was matched to no one."""
+    assert lists.words("Councillor Gwen Alderman") == ["gwen", "alderman"]
+    assert lists.words("Alderman, Gwen") == ["gwen", "alderman"] and lists.words("Gwen Alderman MBE")[-1] == "alderman"
+    assert lists.words("Councillor Alderman") == ["alderman"]
+    assert lists.words("Alderman J Brook") == ["j", "brook"] and lists.words("Aldermen") == ["aldermen"]
+    assert lists.words("Bailie Rhona Brook") == ["rhona", "brook"]        # Glasgow's title, spelt with one l
+    monkeypatch.setattr(lists, "MIN_ROWS", 1)
+    named = {"Guildford": {"Gwen Alderman": LABOUR, "Owen Baillie": TORY, "Rhona Baillie": LD, "Ann North": LABOUR}}
+    held = lists.Lists({2024: lists.read_list(text(2024, named))})
+    find = lambda name: getattr(held.find(GUILDFORD, name, 2024), "name", None)  # noqa: E731
+    assert [find(n) for n in ("Councillor Gwen Alderman", "G Alderman", "Cllr Alderman")] == ["Gwen Alderman"] * 3
+    assert [find(n) for n in ("O Baillie", "Councillor Rhona Baillie", "Baillie")] == ["Owen Baillie", "Rhona Baillie",
+                                                                                       None]
+    assert find("Alderman Ann North") == "Ann North"
+
+
 # The rule
 
 def test_the_party_is_the_one_both_lists_either_side_give(held):

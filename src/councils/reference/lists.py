@@ -89,14 +89,31 @@ def council_key(name: str) -> str:
     return re.sub(r"[^a-z]", "", n)
 
 
+# Titles that are also surnames, and are written only before a name: as the last word of a name, after another word,
+# they are the surname ("Steve Alderman", Pembrokeshire; "J Baillie", Southampton), as the vote parser reads them
+# (parse/votes.py; the research plan of 8 December 2026, K9); before a name, alone or in brackets they are a title
+# ("Alderman J Smith", "Aldermen", "Michael Mainelli (Alderman)")
+_SURNAME_TOO = re.compile(r"(?<=[A-Za-zà-ÿ.])\s+(alderman|alderwoman|baillie)\b"
+                          r"(?=(?:\s*,?\s+(?:mbe|obe|cbe|bem|jp|dl)\b\.?)*\s*$)", re.I)
+
+
+def without_titles(name: str, titles: re.Pattern[str]) -> str:
+    """``name`` with each of ``titles`` taken out, but for a title that is the name's surname (``_SURNAME_TOO``)."""
+    kept = _SURNAME_TOO.search(name)
+    if not kept:
+        return titles.sub(" ", name)
+    return f"{titles.sub(' ', name[:kept.start()])} {kept.group(1)} {titles.sub(' ', name[kept.end():])}"
+
+
 def words(name: str) -> list[str]:
     """A person's name as lower-case words, without titles and honours: "Councillor Dave Leech MBE" ->
-    ["dave", "leech"]; "Leech, D." -> ["d", "leech"]; "County Councillor D Leech" (Powys) the same."""
+    ["dave", "leech"]; "Leech, D." -> ["d", "leech"]; "County Councillor D Leech" (Powys) the same; "Councillor Steve
+    Alderman" -> ["steve", "alderman"]."""
     name = name.strip()
     if "," in name:                         # "Leech, Dave": surname first
         last, _, first = name.partition(",")
         name = f"{first} {last}"
-    name = _TITLES.sub(" ", name.replace("’", "'"))
+    name = without_titles(name.replace("’", "'").strip(), _TITLES)
     return [w for w in re.sub(r"[^a-zà-ÿ' -]", " ", name.lower()).split() if w.strip("'-")]
 
 

@@ -4,6 +4,8 @@ text is the minutes' own words, from the council's own document or the extract t
 shortened, its printed counts are shortened with it. None of them may put a councillor on a side the minutes don't
 (K2)."""
 
+import re
+
 from councils.parse import votes
 from councils.parse.votes import Matcher, Member
 
@@ -145,3 +147,78 @@ def test_a_surname_that_is_a_title_word_keeps_its_initials():
                  Member("3", "Councillor Ann Lee", "Mayor")])
     assert (m.match("D Town"), m.match("K Mayor"), m.match("Councillor Mayor"), m.match("The Mayor")) == \
         ("1", "2", "2", "3")
+
+
+# 5. A count that heads the vote before's own list (the follow-up to K9)
+
+# the minutes' list against amendment 2.1, shortened: long enough that the vote before's list for is not in the extract
+AGAINST = ("Alcock, Adam, Coles, Cowcher, Curtis, Gist, Grocott, Harding, Harmer, Holmes, Johnston, Juned, Keighley, "
+           "Ostrander, Padgham and Skinner")
+
+def test_the_abstentions_that_close_the_vote_before_are_not_this_votes_stratford_on_avon():
+    # E07000221:6421:46973, amendments 2.1, 2.2 and 2.6: the amendments follow each other with no full stop between
+    # them, so each vote's excerpt began inside the one before, and the "Abstentions 1 vote (namely, Councillor
+    # Bromwich)" that closed it was taken for this vote's count of 4. The lists are shortened, and their counts with
+    # them; the abstentions are the minutes' own
+    def amendment(n: str, against: str, abstain: str) -> str:
+        return (f"Amendment {n}\nFor the proposal\n2 votes\n(namely, Councillors Crump and Fleming)\nAgainst the "
+                f"proposal {against}\n(namely, Councillors {AGAINST})\nAbstentions\n{abstain}\n")
+    text = ("Thereafter a recorded vote was taken individually on the Liberal Democrat amendments, resulting as "
+            "follows:\n" + amendment("2.0", "16\nvotes", "1 vote\n(namely, Councillor Bromwich)")
+            + amendment("2.1", "16\nvotes", "4 votes\n(namely, Councillors Bromwich, Hatch, Parker and Passingham)")
+            + amendment("2.2", "16\nvotes", "1 vote\n(namely, Councillor Bromwich)")
+            + "The amendments therefore fell.\n")
+    found = votes.parse(text, members("Crump", "Fleming", "Bromwich", "Hatch", "Parker", "Passingham",
+                                      *re.split(r", | and ", AGAINST)))
+    blocks: dict[int, list] = {}
+    for v in found:
+        blocks.setdefault(v.block, []).append(v)
+    assert [sides(b)["abstain"] for b in blocks.values()] == [
+        ["Bromwich"], ["Bromwich", "Hatch", "Parker", "Passingham"], ["Bromwich"]]
+    assert [votes.refusal(b) for b in blocks.values()] == [None, None, None]
+
+
+def test_a_count_that_heads_its_own_list_after_this_votes_heading_is_still_checked():
+    # the same layout with a count that is wrong: printed after the vote's own heading, it is this vote's, and the
+    # vote is left out
+    text = ("A recorded vote was taken, resulting as follows:\nFor the proposal\n2 votes\n(namely, Councillors Crump "
+            "and Fleming)\nAgainst the proposal 2\nvotes\n(namely, Councillors Alcock and Adam)\nAbstentions\n2 votes"
+            "\n(namely, Councillor Bromwich)\n")
+    found = votes.parse(text, members("Crump", "Fleming", "Alcock", "Adam", "Bromwich"))
+    assert votes.refusal(found) and "Abstentions 2 votes" in votes.refusal(found)
+
+
+# 6. An election set out as each nominee, a dash and their supporters
+
+DARLINGTON = (
+    "At the request of 5 Members, a\nnamed vote took place for the Chair/Vice Chair election of the\nfollowing "
+    "Committees:\nChair\nof Adults Scrutiny Committee:\nCouncillor\nAnderson – Councillors Ali, Allen,\nAnderson, "
+    "Baker. (4)\nCouncillor Tostevin -\nCouncillors Bartch, Crudass, Tostevin. (3)\n-\nCouncillor Dillon was not "
+    "present at this time and\ntherefore did not cast a vote.\nCouncillor\nAnderson was duly elected as Chair of the\n"
+    "Adults Scrutiny Committee for the Municipal Year 2025/2026 by 4\nvotes to 3.\nVice\nChair of Adults Scrutiny "
+    "Committee:\nCouncillor Michael\nNicholson – Councillors Ali, Allen, Anderson, Baker. (4)\nCouncillor Mammolotti\n"
+    "- Councillors Bartch, Crudass, Tostevin. (3)\nCouncillor Michael\nNicholson was duly elected as Vice Chair\nof "
+    "the Adults Scrutiny Committee for the Municipal Year 2025/2026\nby 4 votes to 3.\n")
+
+
+def test_an_election_of_nominees_after_a_dash_is_left_out_and_counted_darlington():
+    # E06000005:2883:13194: fourteen elections of chairs and vice chairs, each set out as the nominees, a dash and
+    # their supporters; none has a heading, so none was found, and none was counted on the status page. Shortened
+    # to two elections, with their counts
+    refused: list[str] = []
+    assert votes.parse(DARLINGTON, members("Ali", "Allen", "Anderson", "Baker", "Bartch", "Crudass", "Tostevin"),
+                       refused=refused) == []
+    assert refused == [votes.ELECTION, votes.ELECTION]
+
+
+def test_a_councillor_and_a_dash_is_no_election_without_a_named_vote_or_one_nominee():
+    # minutes that name councillors after a dash and elect no one by a named vote count nothing
+    plain = "Apologies were received from Councillor Anderson - Councillors Ali and Baker attended in his place.\n"
+    refused: list[str] = []
+    votes.parse(plain, members("Ali", "Baker", "Anderson"), refused=refused)
+    assert refused == []
+    # ... nor does an election with one nominee's supporters only
+    one = ("A named vote took place for the election of the Chair:\nCouncillor Anderson – Councillors Ali, Allen. "
+           "(2)\nCouncillor Anderson was duly elected.\n")
+    votes.parse(one, members("Ali", "Allen", "Anderson"), refused=refused)
+    assert refused == []

@@ -587,6 +587,14 @@ def test_a_surname_then_an_initial_is_one_member_and_initials_first_are_not_run_
     assert names("Councillors Brown and Smith left the meeting.") == []
 
 
+def test_a_surname_that_is_a_title_is_kept_in_a_list_of_those_present():
+    # "Alderman" and "Baillie" are surnames after a name, titles before one (docs/DECISIONS.md, 76): "G Alderman" lost
+    # its surname and was matched to no member of the council's list
+    names = lambda text: [a.name for a in docsite._plain_list(text)]             # noqa: E731
+    assert names("Present: Councillors G Alderman, Alderman J Brook, Rhona Baillie") == [
+        "G Alderman", "J Brook", "Rhona Baillie"]
+
+
 def test_two_more_councils_are_read_from_pages_of_documents():
     for gss, kinds in (("N09000010", ["council", "policy"]), ("N09000011", ["council", "policy"])):
         c = councils()[gss]

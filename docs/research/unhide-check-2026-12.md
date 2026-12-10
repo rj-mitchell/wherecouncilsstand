@@ -205,8 +205,8 @@ earlier vote (an election, now left out) comes back under the next number down.
   - Stratford-on-Avon `6421:46973:0`, `:3`, `:4`, `:5`, `:7`, `:8`, `:9` and `:10`, read as before the third round:
     10, 26, 1; 10, 26, 1; 13, 23, 1; 13, 23, 1; 3, 26, 1; and 26, 10, 0 three times. "be used instead for: 2.1
     Domestic Abuse Reserve" in the amendment's text was taken for a side's heading. Amendments 2.1, 2.2 and 2.6
-    (blocks 1, 2 and 6) are still left out. That is an older fault (the text read for one vote overlaps the vote
-    before it), and is left for another round.
+    (blocks 1, 2 and 6) were still left out, by an older fault (the text read for one vote overlaps the vote
+    before it); they are read since 10 December (below).
 - **Still read, under the next number (11):**
   - Milton Keynes `7256:5218:3` is now `:4` (9, 30, 1), and `:8` is now `:9` (25, 30, 0). The old `:5` (9, 28, 1)
     was a wrong reading of amendment F; the new `:6` reads its 45 against, as the minutes print.
@@ -225,7 +225,8 @@ earlier vote (an election, now left out) comes back under the next number down.
     Isle of Wight `1607:6560:0` and `2068:10681:0`; North Kesteven `7410:minutes:0`, `7757:67776:0` and
     `7757:67778:0`; Preston `6807:48457:0`; East Sussex `6347:40942:0`; Warwickshire `4055:13524:0`; North
     Tyneside `1879:13395:0`; West Suffolk `5179:30045:0`; Darlington `2883:13194:0` (chair and vice-chair). The
-    Darlington vote is left out without being counted among the votes left out, which is a small gap.
+    Darlington vote was left out without being counted among the votes left out; since 10 December its 14
+    elections are counted (below).
   - Words read as names (5): Mid Devon `1813:18106:0` ("Further") and `1815:18783:0` ("Palestine"); Salford
     `2217:minutes:0` ("It": the motion was carried unanimously, and "Against this" begins the next paragraph);
     Warwick `4248:minutes:0` ("This"); North Lanarkshire `12345:minutes:0` ("Coatbridge").
@@ -261,3 +262,26 @@ this machine:
   its minutes. Two of them were fetched here (Gravesham `3150:28287:0` and Malvern Hills `2723:22686:0`), and both
   read as before. They are still wrong, from other layouts: an initial at the end of a line in a comma list
   ("J" above "Caller") and an initial after the surname ("Behan" above "B").
+
+## K9's follow-ups, 10 December 2026 (docs/DECISIONS.md, 77)
+
+- **Stratford-on-Avon `6421:46973:1`, `:2` and `:6`** (amendments 2.1, 2.2 and 2.6) are read, each checked name by
+  name against the minutes and the counts they print: 2.1 is 10 for, 23 against and 4 abstaining (Bromwich, Hatch,
+  Parker and Passingham); 2.2 is 10, 26 and 1 (Bromwich); 2.6 is 10, 23 and 4 (the same four), "The proposal
+  therefore fell". Each had been left out because "Abstentions 1 vote (namely, Councillor Bromwich)", or "4 votes",
+  closing the amendment before was taken for its own count. The item's other eight votes read as before. Its
+  Council Tax resolution (`6421:46976:0`) is still left out: the minutes never close the bracket of the list
+  against ("(namely, Councillors Bromwich, ... and Whalley-Hoggins." then "Abstentions"), so no names are read for
+  that side.
+- **Darlington `2883:13194`**: its 14 elections of chairs and vice chairs ("was duly elected as ...", 14 times in the
+  minutes) are counted on the status page among the elections left out.
+- **The lists' and document attendance's titles**: the six councillors on Open Council Data's lists whose surname is
+  "Alderman" or "Baillie" keep it as their surname. Every name on the lists for 2017 to 2026 was matched to itself
+  before and after, and the 8,989 attendance rows stored here (78 councils, Pembrokeshire's "Cynghorydd Sir Steve
+  Alderman" among them) match the same members before and after. None of the six councils is read from documents.
+
+Expected in the comparison after the fixes of 9 and 10 December, deployed together:
+- **New:** about 25 votes, the 22 above and Stratford-on-Avon's three.
+- **Changed:** about 100 Pembrokeshire votes, in how Councillor Steve Alderman is written, and nothing else.
+- **Votes left out:** Darlington's 14 elections added to the count, Stratford's three taken off it, and the few
+  fewer of 9 December.
