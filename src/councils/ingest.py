@@ -97,6 +97,7 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
     except ModgovError as e:
         res.error = str(e)
         return res
+    held = _stored_by_committee(settings.parquet_dir, council.gss) if update else {}
     for cid, (title, kind) in sorted(res.committees.items()):
         refs = None
         for attempt in (1, 2):
@@ -114,6 +115,13 @@ def _load_modgov(settings: Settings, client: Client, council: Council, start: da
             # Not a council with a committee missing (East Hampshire's council meetings were lost so,
             # November 2026): nothing is stored, so the next load or update tries again.
             res.error = f"committee {title}: {error}"
+            return res
+        listed = sum(1 for r in refs if start <= r.date <= end)
+        if listed * 2 < held.get(cid, 0):
+            # A list that has lost most of what is stored is a site answering wrongly, not a council deleting its
+            # meetings: about fifty councils' were taken out of the record so on 11 December 2026 (decision 78).
+            # Nothing is written, and the next update asks again.
+            res.error = f"committee {title}: listed {listed} meetings where {held[cid]} are stored"
             return res
         for ref in refs:
             if ref.date > end or ref.date < start:
@@ -206,6 +214,15 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     store.parquet.write(root, "attendance", council.gss, attendance)
     res.meetings = len(meetings)
     return res
+
+
+def _stored_by_committee(root: Path, gss: str) -> dict[int, int]:
+    """How many meetings are stored of each of a council's committees."""
+    counts: dict[int, int] = defaultdict(int)
+    for m in store.parquet.read(root, "meetings", gss):
+        if m.get("committee_id") is not None:
+            counts[int(m["committee_id"])] += 1
+    return dict(counts)
 
 
 def _keep_stored(root: Path, gss: str, res: Result, meetings: list[dict], items: list[dict],

@@ -2110,3 +2110,25 @@ Read again on a development machine: the 78 councils' stored minutes, and two mo
 councils), before and after. The only changes are Stratford-on-Avon's three amendments (335 votes where 332 were)
 and Darlington's 14 elections counted (149 left out where 138 were, Stratford's three fewer). Every live excerpt
 (10,993) reads the same. Every name on the lists from 2017 to 2026 is matched to itself as before.
+
+## 78. An update never takes a committee's meetings away on a wrong answer
+
+The nightly update of 11 December 2026 left 4,729 fewer meetings in the record: 47 councils lost meetings, and 27 of
+them (Sunderland, Hampshire, Hertfordshire, Croydon, Hackney, Portsmouth and others) were left with none. No council
+reported an error. Guildford, whose committee list timed out and was read from the cache, kept its Executive and lost
+its full council meetings, and with them every named vote (its six votes to show again, decision 76, can't be).
+741 named votes went with them.
+
+The update stores what a committee's listing gives. A listing that the site answered with something other than the
+web service's XML (a firewall's challenge, a maintenance page, an error served as a success) was read with the
+forgiving parser as a committee with no meetings, cached as if it were the listing, and written over what was
+stored. Two guards now stand in the way:
+
+- **Only the web service's XML is an answer** (`sources/modgov.answer`). Anything else is a failed request: it is not
+  cached, and the cached listing is read in its place, as for a server that is down.
+- **A listing that has lost most of a committee's stored meetings writes nothing** (`ingest._load_modgov`). Where a
+  committee lists fewer than half the meetings stored of it, the council is reported with an error, nothing of it is
+  written, and the next update asks again. A council that takes down one meeting still has it taken out.
+
+The meetings themselves are still in the cache, one file each, so they come back once the sites list them again:
+the next update, or `councils update <council>` under the update lock.

@@ -292,3 +292,57 @@ def test_timeouts_are_recognised_through_the_readers_errors():
         assert is_timeout(e)
     assert is_timeout(RuntimeError("E07000072: ConnectTimeout: https://example.org/x"))   # how CMIS names it
     assert not is_timeout(ModgovError("502 Bad Gateway"))
+
+
+def test_a_web_page_in_place_of_the_service_answer_is_not_cached_or_read_as_no_meetings(env, monkeypatch):
+    """About fifty councils' meetings were taken out of the record on 11 December 2026 (decision 78): their sites
+    answered a listing with something that wasn't the web service's XML, read as a committee with no meetings."""
+    s, fake = env
+    council = get(GUILDFORD)
+    ingest.load(s, council)
+    assert stored(s) == [f"{GUILDFORD}:101"]
+    real = fake.get
+
+    def page(client, op, **params):
+        if op == "GetMeetings":
+            return "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>Checking</body></html>"
+        return real(client, op, **params)
+
+    monkeypatch.setattr(modgov.Client, "_get", lambda self, op, **p: page(self, op, **p))
+    old = time.time() - 2 * 86_400
+    for p in (s.raw_dir / "modgov" / GUILDFORD / "meetings").iterdir():
+        os.utime(p, (old, old))
+    lines = list(load.update(s, [council], workers=1))
+    assert not lines[0]["changed"] and stored(s) == [f"{GUILDFORD}:101"]
+    with modgov.Client(s, GUILDFORD, "https://example.org") as c:       # the cached listing is still the real one
+        assert [m.id for m in c.meetings(1, s.start_date, date.today())] == [101]
+
+
+def test_an_update_whose_listing_has_lost_most_stored_meetings_writes_nothing(env):
+    """A listing in the service's own form that has lost most of a committee's stored meetings is a site answering
+    wrongly: nothing is written, and the next update asks again (decision 78)."""
+    s, fake = env
+    council = get(GUILDFORD)
+    fake.meetings = [(101, date(2019, 3, 1)), (102, date(2019, 6, 1)), (103, date(2020, 1, 1))]
+    ingest.load(s, council)
+    assert len(stored(s)) == 3
+    old = time.time() - 2 * 86_400
+
+    fake.meetings = []                       # an empty listing
+    for p in (s.raw_dir / "modgov" / GUILDFORD / "meetings").iterdir():
+        os.utime(p, (old, old))
+    lines = list(load.update(s, [council], workers=1))
+    assert "listed 0 meetings where 3 are stored" in lines[0]["error"] and len(stored(s)) == 3
+
+    fake.meetings = [(101, date(2019, 3, 1)), (102, date(2019, 6, 1))]   # one meeting gone: taken out as before
+    for p in (s.raw_dir / "modgov" / GUILDFORD / "meetings").iterdir():
+        os.utime(p, (old, old))
+    lines = list(load.update(s, [council], workers=1))
+    assert not lines[0].get("error") and stored(s) == [f"{GUILDFORD}:101", f"{GUILDFORD}:102"]
+
+
+def test_only_the_web_services_xml_counts_as_an_answer():
+    modgov.answer("<getmeetings><committee/></getmeetings>")
+    for bad in ("<html><body>Service unavailable</body></html>", "", "Service unavailable"):
+        with pytest.raises(ModgovError):
+            modgov.answer(bad)
