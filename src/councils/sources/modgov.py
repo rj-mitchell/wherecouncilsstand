@@ -89,6 +89,19 @@ def xml(text: str) -> etree._Element:
     return root
 
 
+def answer(text: str) -> None:
+    """Raise ModgovError unless a response is the web service's XML. A site that answers with a web page (a
+    firewall's challenge, a maintenance notice, an error page served as 200) mustn't be cached, nor read as a
+    committee with no meetings: so, about fifty councils' meetings were taken out of the record on
+    11 December 2026 (decision 78)."""
+    try:
+        tag = xml(text).tag
+    except (ModgovError, etree.XMLSyntaxError, ValueError) as e:
+        raise ModgovError(f"not a web service response: {e}") from e
+    if not isinstance(tag, str) or tag.lower().rpartition("}")[2] in ("html", "body", "head"):
+        raise ModgovError("not a web service response: a web page")
+
+
 def _t(el: etree._Element, path: str) -> str:
     found = el.find(path)
     return (found.text or "").strip() if found is not None and found.text else ""
@@ -185,6 +198,7 @@ class Client:
             return read_cached(path)
         try:
             text = self._get(op, **params)
+            answer(text)
         except Refused:
             raise                            # forbidden now: what was cached isn't read in its place
         except ModgovError as e:
