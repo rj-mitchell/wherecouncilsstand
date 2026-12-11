@@ -206,6 +206,17 @@ def _load_other(settings: Settings, council: Council, start: date, end: date, up
     if res.error:
         return res
     root = settings.parquet_dir
+    if update:
+        # as on Modern.gov: a committee that has lost most of its stored meetings is a site answering wrongly
+        # (Sunderland lost all 159 so on 10 December 2026, decision 78)
+        listed: dict[int, int] = defaultdict(int)
+        for m in meetings:
+            if m.get("committee_id") is not None:
+                listed[int(m["committee_id"])] += 1
+        for cid, n in _stored_by_committee(root, council.gss).items():
+            if listed[cid] * 2 < n:
+                res.error = f"committee {cid}: {listed[cid]} meetings read where {n} are stored"
+                return res
     if update and res.failed:
         meetings, items, attendance = _keep_stored(root, council.gss, res, meetings, items, attendance)
     lists.fill(attendance, council.gss, lists.load(settings))      # decision 37, as on Modern.gov

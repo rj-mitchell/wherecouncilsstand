@@ -2130,5 +2130,11 @@ stored. Two guards now stand in the way:
   committee lists fewer than half the meetings stored of it, the council is reported with an error, nothing of it is
   written, and the next update asks again. A council that takes down one meeting still has it taken out.
 
+What the sites sent, seen on the server: Guildford's full council listing was the service's own XML, saying
+`<meetingscount> 0</meetingscount>`; Hackney's site, asked the same that afternoon, listed its council's 55
+meetings. So the sites answered wrongly for a night, in their own form; the second guard is the one that holds.
+It holds for councils on other systems too (CMIS, CoINS: `ingest._load_other`): Sunderland, on CMIS, lost all 159
+of its meetings so on 10 December.
+
 The meetings themselves are still in the cache, one file each, so they come back once the sites list them again:
 the next update, or `councils update <council>` under the update lock.

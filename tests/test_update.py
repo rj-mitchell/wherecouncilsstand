@@ -346,3 +346,26 @@ def test_only_the_web_services_xml_counts_as_an_answer():
     for bad in ("<html><body>Service unavailable</body></html>", "", "Service unavailable"):
         with pytest.raises(ModgovError):
             modgov.answer(bad)
+
+
+def test_a_council_on_another_system_that_reads_most_stored_meetings_lost_writes_nothing(env, monkeypatch):
+    """Sunderland, on CMIS, lost all 159 of its meetings in the update of 10 December 2026 (decision 78)."""
+    from councils.sources import cmis
+
+    s, fake = env
+    fake.meetings = [(101, date(2019, 3, 1)), (102, date(2019, 6, 1)), (103, date(2020, 1, 1))]
+    ingest.load(s, get(GUILDFORD))
+    rows = {t: store.parquet.read(s.parquet_dir, t, GUILDFORD) for t in ("meetings", "items", "attendance")}
+    council = replace(get(GUILDFORD), system="cmis")
+    read = {"meetings": []}
+
+    def fetch(settings, c, start, end, update):
+        return ingest.Result(c.gss), read["meetings"], [], []
+
+    monkeypatch.setattr(cmis, "fetch", fetch)
+    res = ingest.load(s, council, update=True)
+    assert "0 meetings read where 3 are stored" in res.error and len(stored(s)) == 3
+
+    read["meetings"] = rows["meetings"][:2]          # one meeting gone: taken out as before
+    res = ingest.load(s, council, update=True)
+    assert res.error == "" and len(stored(s)) == 2
