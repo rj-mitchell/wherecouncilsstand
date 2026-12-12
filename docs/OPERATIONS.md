@@ -299,6 +299,7 @@ flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c 
 | `councils reports`, `councils withdraw` | Reports, takedown requests and complaints about how information is handled, and withdrawn briefings |
 | `councils statements` | Statements under the right of reply |
 | `councils hide`, `unhide`, `hidden` | Hide a page while a concern about it is decided |
+| `councils caution`, `uncaution`, `cautions` | Show named votes read slightly wrongly behind a health warning ("A named vote read wrongly: caution or hide") |
 | `councils suppress add`, `suppress list` | Remove a name or phrase the automatic rules missed (the suppression list) |
 | `councils waiting`, `would-lapse` | What is waiting for a decision, and what the next tidy would lapse |
 | `councils stats`, `weekly-report`, `propose-questions` | How briefings went, and test questions proposed from readers' own |
@@ -531,6 +532,32 @@ hidden vote among its sources shows that page's note in its place until the page
 is still named, with a link that leads to the note, on the pages of strategic authorities it belongs to, and it
 still counts in the totals. Hiding is not withdrawal: a withdrawn briefing stays withdrawn. `councils waiting`
 counts what is hidden, so nothing is left hidden by oversight.
+
+### A named vote read wrongly: caution or hide
+
+Check the vote against the minutes it links to, then (docs/DECISIONS.md, 81):
+
+- **Slightly wrong: caution it.** A count one off the minutes' own total, or one name split in two or two run
+  together. Its page shows a warning in place of its names and counts, which readers can click through, with a link
+  to the minutes; lists mark it "may be misread". The warning is the same for every vote: nothing says what is wrong
+  with this one, so the note is for you alone.
+- **Beyond saving: hide it.** Sides swapped, columns misread, or most of the names missing. `councils hide` still
+  needs a note, and readers see it. While the site isn't widely announced a general one is fine: "Hidden while we
+  check it against the council's minutes."
+
+```bash
+docker compose run --rm -T app councils caution /votes/E08000016:5021:71234:0 /votes/E08000016:5021:71234:1 --note "one name split; report 41"
+docker compose run --rm -T app councils cautions                # every cautioned vote, the longest cautioned first
+docker compose run --rm -T app councils uncaution /votes/E08000016:5021:71234:0
+docker compose run --rm -T app councils hide /votes/E08000016:5021:71240:0 --note "Hidden while we check it against the council's minutes."
+```
+
+Give all the votes in one command: each start of the container takes seconds. A vote is given by its address (a path or
+a full address) or its id. A caution shows at once and is kept by the vote's id, so it outlives `councils parse` and
+the nightly update. A vote the site has no page for now is cautioned all the same, with a warning, and `councils
+cautions` says so; the caution applies again if a later parse brings the vote back. Once a parser fix reads a
+cautioned vote as the minutes do, check it and run `councils uncaution`. A cautioned vote is still a source of
+briefings, as before.
 
 ### After a parser fix
 
@@ -850,9 +877,9 @@ visitors' codes and no visitor secret (wts-core 0.3.2), for as long as that back
 `data/state.db` is the one thing that can't be rebuilt. It is kept by the shared package, wts-core, in tables whose
 names start `wts_`: `wts_spending` (each model call's cost), `wts_answer_cache`, `wts_briefings` (saved
 briefings), `wts_briefing_log` (the record of each briefing), `wts_reports`, `wts_statements` and
-`wts_statement_log`, `wts_hidden`, and `wts_schema` (which changes to the tables have been made). Two tables are the
-site's own: `topic_versions`, which saved briefing is each topic's current one (decision 35), and `topic_checks`, what
-the last weekly run did with each topic.
+`wts_statement_log`, `wts_hidden`, and `wts_schema` (which changes to the tables have been made). Three tables are
+the site's own: `topic_versions`, which saved briefing is each topic's current one (decision 35), `topic_checks`, what
+the last weekly run did with each topic, and `cautions`, the named votes shown behind a health warning (decision 81).
 
 It is backed up every night ([`DEPLOY.md`](DEPLOY.md), "Backups").
 

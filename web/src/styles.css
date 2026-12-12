@@ -1384,6 +1384,36 @@ td:last-child {
   font-size: var(--step--1);
 }
 
+/* a named vote shown behind a health warning (decision 81; vote.tsx, components/VoteLinks.tsx, and the server's
+   readable text, api/plaintext.py): the kit's warning note in place of its names and counts, with the button (or,
+   without scripts, the summary) that shows them, and a mark in words beside it wherever a list links to it */
+.caution .wts-button {
+  margin-block-start: var(--space-xs);
+}
+
+.caution-record > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  inline-size: fit-content;
+  min-block-size: var(--target-min);
+  padding-block: 0.15em;
+}
+
+.caution-mark {
+  display: inline-block;
+  margin-inline-start: 0.15em;
+  border: 1px solid var(--wts-warn);
+  border-radius: var(--wts-radius);
+  padding: 0 0.4em;
+  color: var(--wts-warn);
+  font-family: var(--wts-sans);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .vote-steps ul {
   display: grid;
   gap: var(--space-xs);

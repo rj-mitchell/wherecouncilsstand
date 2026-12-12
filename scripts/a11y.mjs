@@ -13,6 +13,9 @@ const base = process.argv[2] ?? "http://127.0.0.1:8000";
 const VOTE = "/votes/E08000038:1:10:0";
 // a named vote hidden while a concern is decided (the made-up record hides Cardiff's): the note in its place
 const HIDDEN = "/votes/W06000015:3:30:0";
+// a named vote shown behind a health warning (decision 81; the made-up record cautions Guildford's): the warning in
+// place of its names and counts, and its button
+const CAUTIONED = "/votes/E07000209:2:20:0";
 // E47000002: South Yorkshire's strategic authority; E12000007: the GLA, not covered; E10000011: East Sussex, withheld
 // the topic briefings (decision 35): the list, a topic the made-up record has a briefing for (written by the site's
 // own weekly command, scripts/fixture_site.py), and one not written yet
@@ -22,7 +25,8 @@ const pages = ["/", "/councils", "/councils/E08000038", "/councils/W06000015", "
   "/topics", TOPIC, "/topics/adult-social-care",
   "/methodology", "/corrections", "/corrections?kind=statement", "/named", "/small-print", "/privacy", "/use-it", "/data",
   "/status", "/no-such-page",
-  "/councils/E99999999", "/councils/E47000002", "/councils/E12000007", "/councils/E10000011", HIDDEN,
+  "/councils/E99999999", "/councils/E47000002", "/councils/E12000007", "/councils/E10000011", HIDDEN, CAUTIONED,
+  "/councils/E07000209",
   // the postcode box, as it is after a postcode found two councils, and after one found none (decision 70)
   POSTCODE_FOUND, POSTCODE_NONE];
 // a saved briefing, made up here and served in place of the API's answer, with each kind of point the family's checked
@@ -71,6 +75,7 @@ pages.push(`/b/${SAMPLE}`, SAVED);
 const ready = { "/": ".wts-ask__kind", "/councils": "table", [POSTCODE_FOUND]: "table", [POSTCODE_NONE]: "table", "/councils/E08000038": ".statements", "/councils/W06000015": ".facts",
   "/councils/E47000002": ".facts", "/corrections?kind=statement": "#st-text",
   [VOTE]: ".statement", "/status": ".status-list", "/corrections": ".corrections-log", [HIDDEN]: ".wts-note",
+  [CAUTIONED]: "button[aria-controls=vote-record]", "/councils/E07000209": ".facts",
   [`/b/${SAMPLE}`]: ".wts-check", [SAVED]: ".wts-check", "/topics": ".topic-list", [TOPIC]: ".wts-check" };
 
 const browser = await chromium.launch();
@@ -113,6 +118,21 @@ for (const scheme of ["light", "dark"]) {
           window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
         for (const v of hinted.violations.filter((v) => v.impact === "serious" || v.impact === "critical")) {
           fail(`${scheme} ${width}px ${path} (asked with nothing typed): ${v.id} (${v.impact}) ${v.help}`);
+        }
+      }
+      if (path === CAUTIONED) {
+        // the warning stands in place of the names and counts until its button is pressed, and the page passes with
+        // them shown as well
+        const hiddenBefore = await page.evaluate(() => document.getElementById("vote-record")?.hidden === true);
+        await page.click("button[aria-controls=vote-record]");
+        const shownAfter = await page.evaluate(() =>
+          document.getElementById("vote-record")?.hidden === false && !!document.querySelector("#vote-record .vote-side"));
+        if (!hiddenBefore || !shownAfter) fail(`${scheme} ${width}px ${path}: the button does not show the vote's names`);
+        await page.addScriptTag({ content: axe });
+        const opened = await page.evaluate(async () =>
+          window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
+        for (const v of opened.violations.filter((v) => v.impact === "serious" || v.impact === "critical")) {
+          fail(`${scheme} ${width}px ${path} (the vote shown): ${v.id} (${v.impact}) ${v.help}`);
         }
       }
       if (path === `/b/${SAMPLE}`) {
@@ -179,6 +199,7 @@ const plain = [["/", "Council decisions, from the minutes"], ["/", "Asking a que
   ["/councils/E08000038", "Members by party"], [VOTE, "Against"], [VOTE, "Not checked or endorsed by Where Councils Stand"],
   ["/councils/E47000002", "Constituent councils"], ["/corrections", "Briefing withdrawn"],
   ["/corrections", "A made-up correction"], [HIDDEN, "This page is hidden while a concern about it is decided."],
+  [CAUTIONED, "This vote may be misread"], ["/councils/E07000209", "may be misread"],
   ["/topics", "Council tax and budgets"], [TOPIC, "Checked against the council minutes"], [TOPIC, "word for word"],
   ["/", "Every topic, with the question each one asks"]];
 for (const scheme of ["light", "dark"]) {

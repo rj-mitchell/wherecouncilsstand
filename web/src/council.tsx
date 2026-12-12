@@ -6,7 +6,7 @@ import { drawWhenLoaded } from "./draw";
 import { getCouncil, type CouncilPage } from "./api";
 import { SISTERS, SisterLinks, Spine } from "./components/Sister";
 import { Statements } from "./components/Statements";
-import { byYear, VoteLinks, voteAnchor, voteHref } from "./components/VoteLinks";
+import { byYear, CautionMark, VoteLinks, voteAnchor, voteHref } from "./components/VoteLinks";
 import { Tally } from "./components/VoteMarks";
 import {
   KIND_LABEL,
@@ -81,6 +81,7 @@ function LatestVotes({ c }: { c: CouncilPage }) {
           <div>
             <h3>
               <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>
+              <CautionMark v={v} />
             </h3>
             <p className="meta">
               {KIND_LABEL[v.kind] || v.committee}, {longDate(v.date)}

@@ -3,9 +3,9 @@ its backups are called.
 
 It is a small SQLite file opened through the Where They Stand sites' shared package (wts-core,
 ``wts_core.state``; its docs/adr/0005). The minutes themselves are in Parquet and the search index; nothing here is
-needed to rebuild them. Every table in it but two is the shared package's own, named ``wts_…``, and only the package
-reads or writes them, with one exception: when a name is put on the suppression list, ``councils suppress add``
-rewrites the saved and cached briefings, and a saved one's question in the record of briefings, without it
+needed to rebuild them. Every table in it but three is the shared package's own, named ``wts_…``, and only the
+package reads or writes them, with one exception: when a name is put on the suppression list, ``councils suppress
+add`` rewrites the saved and cached briefings, and a saved one's question in the record of briefings, without it
 (``scrub.stored_briefings``):
 
 * spending against the caps, the answer cache and saved briefings (``wts_spending``, ``wts_answer_cache``,
@@ -15,8 +15,9 @@ rewrites the saved and cached briefings, and a saved one's question in the recor
 * the record of each briefing (``wts_briefing_log`` and the tables beside it; ``wts_core.observe``);
 * the day's secret that a visitor's code is made with (``wts_kv``).
 
-The two that are the site's own say which saved briefing is each topic briefing's current one, and what the last
-weekly run did with each topic (``topic_versions``, ``topic_checks``; src/councils/topics.py, decision 35).
+The site's own tables say which saved briefing is each topic briefing's current one, and what the last weekly run
+did with each topic (``topic_versions``, ``topic_checks``; src/councils/topics.py, decision 35), and which named
+votes are shown behind a health warning (``cautions``; src/councils/cautions.py, decision 81).
 
 No address of a visitor is stored. A visitor is a code made from their network and a secret that changes every
 day; the code is kept on the day's spending rows, for the daily limit, and forgotten after its day.
@@ -85,7 +86,8 @@ BACKUP_ALERTS = AlertWording(
 
 
 # The site's own tables, beside the package's (a table without the ``wts_`` prefix is the site's, and the package
-# never reads or writes it): which saved briefing is each topic's current one (src/councils/topics.py, decision 35).
+# never reads or writes it): which saved briefing is each topic's current one (src/councils/topics.py, decision 35),
+# and the named votes shown behind a health warning (src/councils/cautions.py, decision 81).
 # Numbered well clear of the package's own migrations.
 SITE_MIGRATIONS = (Migration(1000, "councils_topic_versions", (
     # each briefing written for a topic; the newest that is not withdrawn is current
@@ -95,6 +97,11 @@ SITE_MIGRATIONS = (Migration(1000, "councils_topic_versions", (
     # what the last run did with each topic, for `councils topics list`
     "CREATE TABLE IF NOT EXISTS topic_checks (slug TEXT PRIMARY KEY, checked_at TEXT NOT NULL, "
     "outcome TEXT NOT NULL)",
+)), Migration(1001, "councils_cautions", (
+    # named votes shown behind a health warning (src/councils/cautions.py, decision 81): the vote's id, when it was
+    # cautioned, and a note for the owner that is never shown. Kept by id, not by the store, so a caution outlives
+    # `councils parse` and the nightly update, and applies again to a vote that comes back after one
+    "CREATE TABLE IF NOT EXISTS cautions (vote_id TEXT PRIMARY KEY, at TEXT NOT NULL, note TEXT)",
 )),)
 
 

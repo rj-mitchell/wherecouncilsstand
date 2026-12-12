@@ -133,6 +133,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/councils/E47000002 | grep -q "Constituent councils"
           curl -fsS http://127.0.0.1:8000/sitemap.xml | grep -o "/sitemaps/[^<]*" | while read -r p; do curl -fsS "http://127.0.0.1:8000$p"; done | grep -q "/votes/E08000038:1:10:0"
           curl -fsS http://127.0.0.1:8000/corrections | grep -q "Briefing withdrawn"
+          curl -fsS http://127.0.0.1:8000/votes/E07000209:2:20:0 | grep -q "This vote may be misread"
           curl -fsS http://127.0.0.1:8000/topics/council-tax-and-budgets | grep -q "Checked against the council minutes"
           curl -fsS http://127.0.0.1:8000/sitemaps/topics.xml | grep -q "/topics/council-tax-and-budgets"
           curl -fsS http://127.0.0.1:8000/.well-known/security.txt | grep -q "^Contact: mailto:admin@wherecouncilsstand.com"

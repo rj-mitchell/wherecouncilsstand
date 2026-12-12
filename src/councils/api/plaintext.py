@@ -16,7 +16,7 @@ from urllib.parse import quote
 from wts_core.dates import long_date
 from wts_core.replies import safe_link
 
-from councils import ombudsman, sisters
+from councils import cautions, ombudsman, sisters
 from councils.api import titles
 from councils.api.data import MINUTES_GAP
 
@@ -118,6 +118,12 @@ def with_card(page: str, image: str, alt: str) -> str:
 
 def _link(href: str | None, text: str) -> str:
     return f'<a href="{e(href)}">{e(text)}</a>' if href else e(text)
+
+
+def caution_mark(v: dict[str, Any]) -> str:
+    """Beside a named vote shown behind a health warning (decision 81), wherever a list links to it: "may be
+    misread". Nothing beside any other vote."""
+    return f' <span class="caution-mark">{e(cautions.MARK)}</span>' if v.get("caution") else ""
 
 
 def _plural(n: int, one: str, many: str | None = None) -> str:
@@ -435,7 +441,7 @@ def vote_anchor(vote_id: str) -> str:
 def _vote_links(votes: list[dict[str, Any]], anchored: set[str] | frozenset[str] = frozenset()) -> str:
     return '<ul class="vote-links">' + "".join(
         (f'<li id="{vote_anchor(v["vote_id"])}">' if v["vote_id"] in anchored else "<li>")
-        + f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
+        + f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}{caution_mark(v)}: "
         f"{e(KIND_LABEL.get(v.get('kind', ''), v.get('committee') or ''))}, {e(long_date(v.get('date')))}; "
         f"{e(_short_tally(v))}.</li>" for v in votes) + "</ul>"
 
@@ -467,7 +473,8 @@ def latest_votes(votes: list[dict[str, Any]]) -> str:
     for v in votes[:LATEST]:
         what = KIND_LABEL.get(v.get("kind", ""), v.get("committee") or "")
         parts.append(f'<li id="{vote_anchor(v["vote_id"])}">'
-                     f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}: "
+                     f"{_link(vote_path(v['vote_id']), v.get('heading') or v.get('item') or 'Named vote')}"
+                     f"{caution_mark(v)}: "
                      f"{e(what)}, {e(long_date(v.get('date')))}, a named vote{e(vote_on(v.get('question')))}"
                      f"{', ' + e(v['outcome']) if v.get('outcome') else ''}. "
                      f"{e(counts_text(v))}.</li>")
@@ -619,6 +626,15 @@ def vote_title(v: dict[str, Any]) -> str:
 
 
 def vote_description(v: dict[str, Any]) -> str:
+    """A vote's page description. One shown behind a health warning (decision 81) says so first, since a search
+    engine shows the description with the counts in it."""
+    if v.get("caution"):
+        return titles.shorten(f"This vote may be misread from the minutes. {_vote_description(v)}",
+                              titles.DESCRIPTION_MAX)
+    return _vote_description(v)
+
+
+def _vote_description(v: dict[str, Any]) -> str:
     if v.get("description"):
         return v["description"]
     what = KIND_LABEL.get(v.get("kind", ""), v.get("committee") or "A meeting")
@@ -711,28 +727,38 @@ def vote_text(v: dict[str, Any]) -> str:
     parts = [f'<p class="meta">{_link(council_path(v["gss"]), v["council"])}</p>',
              f"<h1>{e(v.get('heading') or v.get('item') or 'Named vote')}</h1>",
              f"<p>{e(what)}, {e(long_date(v.get('date')))}: a named vote{e(vote_on(v.get('question')))}"
-             f"{', ' + e(v['outcome']) if v.get('outcome') else ''}.</p>",
-             f"<p>{e(counts_text(v))}.</p>",
-             ("<p>No single party controls a corporate joint committee. Each member’s party is the one their home "
-              "council recorded for them at the time, where the site has it.</p>" if v.get("joint") else
-              f"<p>The authority’s mayor on the date: {e((v.get('control') or 'not recorded').removeprefix('Mayor: '))}"
-              " (a strategic authority isn’t run by a party). Each member’s party is the one their home council "
-              "recorded for them at the time, where the site has it.</p>" if v.get("is_authority") else
-              f"<p>Party in overall control of the council on the date: {e(v.get('control') or 'not recorded')}. "
-              + ("Each councillor’s party is the one the council recorded for them at the time or, where its record "
-                 "gives none, the one Open Council Data lists for them that year.</p>" if v.get("party_from_lists")
-                 else "Each councillor’s party is the one the council recorded for them at the time.</p>"))]
+             f"{', ' + e(v['outcome']) if v.get('outcome') else ''}.</p>"]
+    decision = bool(v.get("decision_record"))       # read from the published decisions, not minutes (decision 42)
+    source = "The item on the council’s own site" if decision else "The item in the council’s own minutes"
+    record = [f"<p>{e(counts_text(v))}.</p>",
+              ("<p>No single party controls a corporate joint committee. Each member’s party is the one their home "
+               "council recorded for them at the time, where the site has it.</p>" if v.get("joint") else
+               f"<p>The authority’s mayor on the date: {e((v.get('control') or 'not recorded').removeprefix('Mayor: '))}"
+               " (a strategic authority isn’t run by a party). Each member’s party is the one their home council "
+               "recorded for them at the time, where the site has it.</p>" if v.get("is_authority") else
+               f"<p>Party in overall control of the council on the date: {e(v.get('control') or 'not recorded')}. "
+               + ("Each councillor’s party is the one the council recorded for them at the time or, where its record "
+                  "gives none, the one Open Council Data lists for them that year.</p>" if v.get("party_from_lists")
+                  else "Each councillor’s party is the one the council recorded for them at the time.</p>"))]
     if v.get("partial"):
-        parts.append("<p>Only one side of this vote could be read from the minutes. The others may be recorded in a "
-                     "form that couldn’t be read, or not at all.</p>")
+        record.append("<p>Only one side of this vote could be read from the minutes. The others may be recorded in a "
+                      "form that couldn’t be read, or not at all.</p>")
     for side in SIDES:
         members = [m for m in v.get("members") or [] if m.get("side") == side]
         if not members:
             continue
-        parts.append(f"<h2>{e(side_label(side, v.get('question')))} ({len(members)})</h2><ul>" + "".join(
+        record.append(f"<h2>{e(side_label(side, v.get('question')))} ({len(members)})</h2><ul>" + "".join(
             f"<li>{e(m['name'])} ({e(m['party']) if m.get('party') else 'not matched to a member'})</li>"
             for m in members) + "</ul>")
-    decision = bool(v.get("decision_record"))       # read from the published decisions, not minutes (decision 42)
+    if v.get("caution"):
+        # shown behind a health warning (decision 81): the same warning for every such vote, and the counts and
+        # names behind it, which a reader opens (the app's button; here, with or without scripts, a details)
+        parts.append(f'<div class="wts-note wts-note--warn caution"><p class="wts-note__title">{e(cautions.TITLE)}</p>'
+                     f"<p>{e(cautions.WARNING)}</p><p>{_link(v.get('url'), source)}</p></div>"
+                     f'<details class="caution-record"><summary>{e(cautions.SHOW)}</summary>{"".join(record)}'
+                     "</details>")
+    else:
+        parts += record
     parts.append(f"<h2>From the {'decision record' if decision else 'minutes'}</h2>")
     if v.get("from_table"):
         parts.append(f"<p>The {'decision record sets' if decision else 'minutes set'} this vote out as a table, "
@@ -743,7 +769,6 @@ def vote_text(v: dict[str, Any]) -> str:
         parts.append(f'<p class="small scanned">{e(SCANNED_VOTE)}</p>')
     if decision:
         parts.append(f'<p class="small decision-record">{e(DECISION_VOTE)}</p>')
-    source = "The item on the council’s own site" if decision else "The item in the council’s own minutes"
     parts.append(f"<p>{_link(v.get('url'), source)}. Names are matched to the "
                  "councillors listed at the meeting. The names of people who aren’t councillors are removed.</p>")
     parts.append(nearby_text(v))
@@ -762,7 +787,7 @@ def nearby_text(v: dict[str, Any]) -> str:
              (f"Later named vote at {v['council']}", v.get("later"))]
     if any(x for _, x in steps):
         parts.append('<nav class="vote-steps" aria-label="Named votes before and after this one"><ul>' + "".join(
-            f"<li>{e(what)}: {_link(vote_path(x['vote_id']), x.get('heading') or 'Named vote')}, "
+            f"<li>{e(what)}: {_link(vote_path(x['vote_id']), x.get('heading') or 'Named vote')}{caution_mark(x)}, "
             f"{e(long_date(x.get('date')))}</li>" for what, x in steps if x) + "</ul></nav>")
     return "".join(parts)
 
@@ -891,7 +916,7 @@ def latest_votes_text(votes: list[dict[str, Any]]) -> str:
         return ""
     items = "".join(
         f'<li class="wts-keep"><a href="{e(vote_path(v["vote_id"]))}">'
-        f'{e(v.get("heading") or v.get("item") or "Named vote")}</a>'
+        f'{e(v.get("heading") or v.get("item") or "Named vote")}</a>{caution_mark(v)}'
         f'<p class="meta">{e(v["council"])}, <time datetime="{e(v.get("date") or "")}">{e(long_date(v.get("date")))}'
         f'</time></p><p class="latest-result">{e(latest_result(v))}</p></li>' for v in votes)
     # what the list is (decision 56): where every vote in it has a full count and a title that says what it was
@@ -930,10 +955,10 @@ def live_vote(votes: list[dict[str, Any]]) -> dict[str, Any] | None:
     """The vote for the live strip. Of the newest ``LIVE_FROM`` votes in the home page's list (newest first), those
     with every side's count and a title that says what was voted on (``titles.well_named``), a result the minutes
     give that agrees with the count, and a plain for and against (not a Scottish choice between a motion and an
-    amendment): the one with the smallest margin, the newest of those where two are as close, if it was close
+    amendment), and not shown behind a health warning (decision 81): the one with the smallest margin, the newest of those where two are as close, if it was close
     (``is_close``); otherwise the newest of them. None if there is none."""
     few = [v for v in votes[:LIVE_FROM]
-           if titles.well_named(v) and v.get("question") != MOTION_OR_AMENDMENT and titles.outcome(v)
+           if not v.get("caution") and titles.well_named(v) and v.get("question") != MOTION_OR_AMENDMENT and titles.outcome(v)
            and sum(_for_against(v)) > 0]
     if not few:
         return None
