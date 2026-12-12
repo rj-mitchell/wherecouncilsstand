@@ -2138,3 +2138,74 @@ of its meetings so on 10 December.
 
 The meetings themselves are still in the cache, one file each, so they come back once the sites list them again:
 the next update, or `councils update <council>` under the update lock.
+
+## 79. The fifth round: names wrapped over lines, a table's own totals, columns with no heading, notes in square brackets and votes written as words (the research plan of 8 December 2026, K10)
+
+Asked for by the owner on 12 December 2026, after 67 live votes were hidden on 11 December (`deploy/hide-2026-12-11.sh`,
+33 found in the server's comparison of the fourth round, and `deploy/hide-2026-12-11b.sh`, 34 found outside it). Each
+fix has a test from the minutes' own words (`tests/test_votes_k10.py`), and none puts a named councillor on a side the
+minutes don't give them:
+
+- **Names wrapped over lines of a cell.** A table's cells are read with the line breaks of the page's own wrapping,
+  so one name can come as two lines. Decision 76 joined only an initial alone on its line. Now a line goes on into the
+  next when it is initials, with or without a title ("B C" above "Carr", "AS" above "Khan", "Cllr D" above "Taylor"),
+  ends in a particle ("M de" above "Whalley"), is a role alone ("Lord" above "Mayor (Cllr Orrell)"), ends in a hyphen,
+  or leaves a bracket open. A cell that begins with "Cllr" or "Councillor" once, with no commas or "and", is one name
+  ("Cllr Kallum" above "Taylor"). Surnames in capitals alone ("COX" above "DAY") stay two names. A double-barrelled
+  surname broken where its hyphen was ("T Roberts" above "Thomson") is joined only where a member of the council has
+  that surname (Broxtowe, King's Lynn and West Norfolk, York, Coventry).
+- **A table's own totals.** A table with a column per side is checked against its own row of totals, whether it
+  begins "Total" ("Total 30 0 1", or "Total" above the first count) or is numbers alone. A table whose names don't
+  add up to it is left out and counted on the status page ("the table's names don't add up to its own totals"). The
+  word "Total" is no longer read as a councillor (Ipswich). A table of marks whose totals disagree was left out
+  before but not counted; it is counted now.
+- **Headings over two columns, and columns with no heading.** `minutes.tables` sets a side's heading over each column
+  it spans ("For" over two columns: Coventry), and follows any other cell that spans columns with empty cells, so that
+  the rows line up with the heading. A column with no heading after a side's column is read as that side only where
+  the table's own totals confirm it; otherwise the table is left out ("a side's names run on into a column of the
+  table with no heading"). A table whose rows don't fit its heading (most rows longer than it, names past its last
+  cell, or names only in rows shorter than it) is left out ("the table's rows don't line up with its heading"). That
+  is how a table stored before this change, with a heading over two columns kept as one cell, is now read.
+- **Notes in square brackets.** "... Jacob Williams and Michael Williams [22] [Councillors Di Clements and Sam Kurtz
+  were not present ...]": a note in square brackets is no name, and a count in square brackets ends the list
+  (Pembrokeshire).
+- **A count printed after a list.** Up to now the check looked at the text up to a name's last letter, not including
+  it, so no count printed after a list ("Anderson, Black and Tolland (3);") was ever checked against the names read.
+  It is checked now, except where the list's own heading gives its count, as in "Abstain (4) Mr J Burden, ... Dr L
+  Sullivan (33) RESOLVED that", where the "(33)" is the next paragraph's number (Kent).
+- **Votes written as words.** "Name | For | Against | Abstain", with "Coates | | Against |" under it: the name is the
+  nearest cell to the left that isn't a vote, the heading row ("Name", "Councillor") is no member, a TOTAL row is
+  checked, and a word under another side's heading leaves the table out (King's Lynn and West Norfolk).
+- A table left out keeps its number, so the votes after it in the same item keep theirs. A table left out is not
+  read again from the item's text.
+
+Read again on a development machine:
+- **The hidden votes' minutes.** York's 14 meetings and Broxtowe's of 298:3084 were fetched again on 12 December,
+  and the rest were read from the copies of 11 December. 38 of the 67 read as the minutes give them. Every count
+  agrees with the table's row of totals, or, where there is none (Broxtowe 446:4931 and 298:3084), with the names in
+  the minutes. 7 are left out, because their tables list a name fewer than their own totals, or the same name twice:
+  York 12808:62018 (4), 11122:54701:3 and 12628:58216:2, and King's Lynn 3854:22782:1. Coventry's 21 and Ipswich's 1
+  could not be checked: their sites refuse the development machine.
+- **The other votes in the same minutes.** These read as before, with five exceptions:
+  - York 11122:54701:0, 12628:58216:0 and 13092:58940:0 are now left out. Their tables list a name fewer than their
+    printed totals, so the site shows each a vote short.
+  - York 54701:2's Lord Mayor is now matched.
+  - Broxtowe 298:3084:1, shown as 1, 1 and 1, is left out while the stored table has its heading over two columns
+    as one cell. It reads as the minutes give it (22, 17, 1) once the meeting is read again.
+- **The three sets of stored minutes (78, 61 and 41 councils).** Only one vote changes: York 12807:61366:2 (K Taylor
+  joined; 26, 19, 1). One more is left out: Dundee's S12000042:2-20260302:minutes:1, whose minutes print "(8)" for
+  the amendment while the reader put the three members declining to vote with them, 11. The site shows it so.
+
+The new reading of headings over two columns reaches a council's stored tables only when its meetings are read again
+from the cache, as the nightly update does (docs/OPERATIONS.md, "After a parser fix"). Until then, Coventry's
+13534:46061:0 and Broxtowe's 298:3084:1 are left out. It was checked on the 62 pages of minutes fetched here. Among
+them, only Broxtowe's 298:3084:1 reads differently, and it reads as the minutes give it.
+
+`deploy/unhide-2026-12-12.sh` shows the 38 again once the comparison confirms each. Coventry's 21 and Ipswich's 1 stay
+hidden until someone checks them against their minutes.
+
+Left for another round: the line wraps themselves. `minutes.tables` could keep a cell's paragraphs and drop the
+page's wrapping, but that changes every stored table. The implementer's choices: which lines go on into the next;
+joining a double-barrelled surname only for a member who has it; trusting a column with no heading only where the
+totals confirm it; passing over a count after a list whose heading gives one; and the correction of 12 December
+2026 in `config/corrections.toml`.

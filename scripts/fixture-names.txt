@@ -171,6 +171,11 @@ councillor: Mr R C Adams  # Worcestershire County Council's recorded votes (E100
 councillor: Ms P Agar  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
 councillor: Mr P Denham  # Worcestershire County Council's recorded votes (E10000034), listed among the members voting (tests/test_votes_k8.py)
 councillor: Mrs A M Rowley  # Wychavon's recorded votes (2023 to 2025), "Councillors ... Mrs A M Rowley", listed among the members voting
+councillor: Mr R Bird  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
+councillor: Mr I Chittenden  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
+councillor: Mr D Daley  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
+councillor: Mr J Burden  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
+councillor: Dr L Sullivan  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
 
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #

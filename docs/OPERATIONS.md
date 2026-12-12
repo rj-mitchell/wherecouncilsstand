@@ -637,6 +637,59 @@ Eight of the votes read correctly now are still hidden from 8 December: York's 2
 comparison's list of hidden votes that each reads as its comment in `unhide-2026-12-09b.sh` says, then run
 `bash unhide-2026-12-09b.sh`.
 
+For the fifth set (docs/DECISIONS.md, 79: names wrapped over lines, a table's own totals, columns with no heading,
+notes in square brackets and votes written as words), the votes it was written for are already hidden: the 67 of
+11 December (`hide-2026-12-11.sh` and `hide-2026-12-11b.sh`, run then as one-liners). On the server, in order:
+
+```bash
+cd /opt/wherecouncilsstand/deploy
+docker compose run --rm -T app councils hidden > /opt/wherecouncilsstand/deploy/hidden-before.txt
+bash /opt/wherecouncilsstand/deploy/update.sh            # once the fixes are merged into main
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c \
+  'rm -rf /data/votes-before && cp -a /data/parquet/votes /data/votes-before'
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app councils parse | tee /tmp/parse.jsonl
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro \
+  -v /opt/wherecouncilsstand/deploy:/deploy:ro app \
+  python scripts/compare_votes.py /data/votes-before /data/parquet/votes --hidden /deploy/hidden-before.txt --list \
+  > /tmp/compare-votes.txt
+head -60 /tmp/compare-votes.txt
+```
+
+Expect, from the same reading done on a development machine:
+- the hidden votes of York, Broxtowe, King's Lynn and West Norfolk and Pembrokeshire changed, each to the counts in
+  its comment in `unhide-2026-12-12.sh`;
+- 7 hidden votes gone (York's 12808:62018 four, 11122:54701:3 and 12628:58216:2, and King's Lynn's 3854:22782:1);
+- a few live votes gone: York's 11122:54701:0, 12628:58216:0 and 13092:58940:0, Broxtowe's 298:3084:1 and Dundee's
+  2-20260302:minutes:1, each wrong on the site;
+- more votes left out on the status page, under the new reasons about tables' totals, columns and headings.
+
+Coventry's and Ipswich's sites refuse the development machine, so their votes were not read there. Open each of
+their votes that the comparison gives as changed, new or gone against its minutes. A Coventry table that runs a side
+on into a column with no heading is now left out, unless its totals confirm the names. Ipswich's 2035:13287:0 should
+no longer have "Total" among those for (30 for, where 31 were shown). Hidden votes of theirs that read as the
+minutes give them can be shown again with their own `councils unhide` lines. Then check in the comparison's list of
+hidden votes that each vote in `unhide-2026-12-12.sh` reads as its comment says, and run `bash unhide-2026-12-12.sh`
+(38 votes).
+
+The fifth set also changes how `vote_tables` are made (a heading over two columns is set over both), and that
+reaches the store only at the next nightly update, which reads each council's meetings again from the cache and
+reads the votes of those whose stored tables change. So, after this comparison is checked and before that update,
+keep a second copy, and compare again after it:
+
+```bash
+flock /var/lock/wheretheystand-update.lock docker compose run --rm -T app sh -c \
+  'rm -rf /data/votes-before-tables && cp -a /data/parquet/votes /data/votes-before-tables'
+# after the next nightly update:
+docker compose run --rm --no-deps -T -v /opt/wherecouncilsstand/scripts:/app/scripts:ro \
+  -v /opt/wherecouncilsstand/deploy:/deploy:ro app \
+  python scripts/compare_votes.py /data/votes-before-tables /data/parquet/votes --list > /tmp/compare-tables.txt
+```
+
+Expect Broxtowe's 298:3084:1 back as 22, 17, 1 and Coventry's 13534:46061:0 back with "For" over both its columns,
+besides the night's new meetings. Every other vote that changes there changed because of the headings over two
+columns. That was checked only on the 62 pages of minutes the development machine holds, so open each such vote
+against its minutes, and hide it if it doesn't read as they do.
+
 The dated corrections for the fixes are in `config/corrections.toml` and are on the corrections log once deployed; a
 later parser fix that changes what the site said about named councillors gets one of its own. To go back to the
 votes as they were, with the update lock held, copy `/data/votes-before` over `/data/parquet/votes`.
