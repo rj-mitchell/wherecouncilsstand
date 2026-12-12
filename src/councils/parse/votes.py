@@ -569,9 +569,10 @@ def split_names(segment: str) -> list[str]:
     # a count in brackets after the last name ends the list: "... White and Young (11) With no Councillors voting"
     segment = re.sub(r"(?<=[A-Za-z.])\s*[(\[]\s*\d+\s*[)\]]\s+(?=[A-Z][a-z]+(?:\s+[a-z]|\s*$)).*$", "", segment)
     # ... and so does a bracket of prose: "... McCullough and Power (During the debate on the motion the Lord Mayor
-    # adjourned the meeting ...)" (Manchester), never a role ("Smith (Deputy Mayor)"); a bracket the list's end cut
+    # adjourned the meeting ...)" (Manchester), "... and Michael Williams [22] [Councillors Di Clements and Sam Kurtz
+    # were not present ...]" (Pembrokeshire), never a role ("Smith (Deputy Mayor)"); a bracket the list's end cut
     # short ("Power (During the debate on") needs fewer words to be prose
-    for bracket in re.finditer(r"\s*\(([^()]*)(\)|$)", segment):
+    for bracket in re.finditer(r"\s*[(\[]([^()\[\]]*)([)\]]|$)", segment):
         prose = [w for w in re.findall(r"\b[a-z]{2,}\b", bracket.group(1)) if w not in _PARTICLES and w != "and"]
         if len(prose) >= (4 if bracket.group(2) else 2):
             segment = segment[:bracket.start()]
@@ -1797,6 +1798,29 @@ def _cell(text: str) -> str:
 
 
 _COUNCILLOR_LINE = re.compile(r"^\s*councillor\b", re.I | re.M)
+# A line of a cell that can't end a member's name, so the name goes on on the next line, as the minutes' own HTML
+# wraps it (the research plan's K10): initials alone, after a title or not ("B C" above "Carr", "D D" above
+# "Pringle": Broxtowe; "AS" above "Khan": Coventry; "Cllr D" above "Taylor": York), a particle ("M de" or "De" above
+# "Whalley": King's Lynn), the first word of a role ("Lord" above "Mayor (Cllr Orrell)": York, Coventry) and a hyphen
+# at the end ("Roberts-" above "Thomson")
+_GOES_ON = re.compile(
+    r"(?:(?:cllr|councillor|mr|mrs|ms|miss|dr)\.?\s+)?(?-i:(?:[A-Z]\.?\s*){1,4}|[A-Z]{2,3})"
+    r"|(?:.*\s)?(?:de|da|van|von|der|le|la|du|di|del)"
+    r"|(?:the\s+)?(?:(?:lord|lady|deputy|vice|civic|worshipful)\s*)+"
+    r"|.*[A-Za-z]-", re.I)
+_ONE_COUNCILLOR = re.compile(r"^\s*(?:councillor|cllr)\b\.?\s+\S", re.I)
+
+
+def _goes_on(line: str, after: str) -> bool:
+    """Whether a member's name on one line of a cell goes on on the next (``_GOES_ON``); not before a line that begins
+    in lower case, nor after letters after a name ("MBE"). A bracket left open goes on, and a bracket on the next line
+    is the name's: "Cllr Looker (Lord" above "Mayor)", "Lord\\nMayor" above "(Cllr\\nCullwick)" (York)."""
+    if line.count("(") > line.count(")") or after.startswith("("):
+        return True
+    if re.fullmatch(r"[A-Z]{2,3}", line) and not re.search(r"[a-z]", after):
+        return False            # "COX" above "DAY": two surnames in capitals, not initials and a surname
+    return bool(_GOES_ON.fullmatch(line) and re.match(r"[A-Z]", after)
+                and not re.fullmatch(rf"(?:{_LETTERS})", line))
 
 
 def _column_cell(raw: str) -> str:
@@ -1805,22 +1829,35 @@ def _column_cell(raw: str) -> str:
     A line of its own is a name of its own ("The Worshipful the Mayor\\nThe Deputy Mayor\\nCllrs: D Ashenden, H
     Ashenden, ..."), unless the line before ends the list's own way (a comma, "and"), or:
 
-    * the line before is an initial alone, the rest of the name on the next line ("D\\nBagshaw", "L\\nA Ball BEM":
-      Broxtowe), which is one name;
+    * the line before can't end a name (``_goes_on``): initials alone, after a title or not ("D\\nBagshaw", "B C\\n
+      Carr": Broxtowe; "Cllr D\\nTaylor": York), a particle ("M de\\nWhalley"), a role's first word ("Lord\\nMayor
+      (Cllr Orrell)"), an open bracket or a hyphen, which with the next line are one name;
     * the cell gives "Councillor" before every name, a name sometimes broken over two lines ("Councillor Ramsey\\n
       Nagaty", "The Deputy\\nMayor,\\nCouncillor Dennis\\nBooth": Guildford): there each "Councillor" begins a name,
       and the lines are joined as they stand (split_names then splits at each "Councillor"); but a role on a line of
       its own, with no "Councillor" on the line after it, is a member of its own ("The Mayor"), and is given its own
       "Councillor" for split_names to split at. Not where a line has separators of its own ("Councillor Smith, Jones
-      and Brown"), but for a role's comma before "Councillor": those lines are read as before."""
+      and Brown"), but for a role's comma before "Councillor": those lines are read as before;
+    * the cell begins "Cllr" or "Councillor", says it nowhere else, and has no separators and no line beginning
+      "The": it is one member, however many lines it takes ("Cllr Kallum\\nTaylor", "Cllr Looker\\n(Lord\\nMayor)":
+      York)."""
     text = raw.strip()
     lines = [line.strip() for line in text.split("\n") if line.strip()]
     if len(_COUNCILLOR_LINE.findall(text)) >= 2 and not any(
             re.search(r"[,;&]|\band\b", _ROLE_BEFORE_COUNCILLOR.sub("", line).rstrip(" ,")) for line in lines):
         return _cell(" ".join(f"Councillor {line.strip(' ,')}" if only_role(line.strip(" ,")) and not (
             i + 1 < len(lines) and _COUNCILLOR_LINE.match(lines[i + 1])) else line for i, line in enumerate(lines)))
-    text = re.sub(r"(?m)^([A-Z]\.?)[ \t]*\n\s*(?=[A-Z])", r"\1 ", text)
-    return _cell(re.sub(r"(?<![,;&])(?<!\band)\s*\n\s*(?=\S)", ", ", text))
+    if _ONE_COUNCILLOR.match(text) and len(re.findall(r"\b(?:councill?ors?|cllrs?)\b", text, re.I)) == 1 and not any(
+            re.search(r"[,;&:]|\band\b", line) for line in lines) and not any(
+            re.match(r"the\b", line, re.I) for line in lines[1:]):
+        return _cell(" ".join(lines))
+    joined: list[str] = []
+    for line in lines:
+        if joined and _goes_on(joined[-1], line):
+            joined[-1] += line if joined[-1].endswith("-") else f" {line}"
+        else:
+            joined.append(line)
+    return _cell(re.sub(r"(?<![,;&])(?<!\band)\s*\n\s*(?=\S)", ", ", "\n".join(joined)))
 
 
 def _same_member_once(found: list[tuple[str, str]], sums: dict[str, int]) -> list[tuple[str, str]]:
@@ -1861,7 +1898,8 @@ def _groups(head: list[str], cols: list[tuple[int, str]]) -> list[tuple[list[int
     """A heading row's groups of a member's name and their side columns: one group usually; two where the members
     are set out in two halves side by side ("Name | For | Against | Abstain | Name | For | Against | Abstain": Mid
     Sussex). Each is (the cells of the name, the side columns)."""
-    starts = [i for i, side in cols if side == "for"]
+    # a heading over two columns is in both ("For | For": ``minutes.tables``), one group's
+    starts = [i for i, side in cols if side == "for" and (i - 1, "for") not in cols]
     out = []
     for g, f in enumerate(starts):
         end = starts[g + 1] if g + 1 < len(starts) else len(head)
@@ -1934,8 +1972,60 @@ def continues(table: list[list[str]], rows: list[list[str]]) -> bool:
     return len(marked) >= 3
 
 
+def _totals(row: list[str], cols: list[tuple[int, str]]) -> dict[str, int] | None:
+    """A table's row of totals, as each side's count, or None: numbers alone under the columns ("4 5 | 0 | 1": York,
+    its "45" set with a space), or with "Total" before them ("Total\\n30 | 11 | 2": Ipswich; "TOTAL | 35 | 12 |":
+    King's Lynn)."""
+    cells = [_cell(c) for c in row]
+    filled = [c for c in cells if c]
+    if not filled or not any(re.search(r"\d", c) for c in filled) or not all(_TOTALS_CELL.fullmatch(c) for c in filled):
+        return None
+    if any(re.match(r"(?:sub[- ]?)?total", c, re.I) for c in filled[1:]):
+        return None
+    out: dict[str, int] = {}
+    for i, side in cols:        # a side over two columns may give a count under each
+        if i < len(cells) and re.search(r"\d", cells[i]):
+            out[side] = out.get(side, 0) + int(re.sub(r"\D", "", cells[i]))
+    return out
+
+
+_TOTALS_CELL = re.compile(r"(?:(?:sub[- ]?)?totals?\b\s*[:=-]?\s*)?(?:\d[\d ]*)?", re.I)
+# the heading of a table's column of names: "Name", "Councillor" (King's Lynn), or none
+_NAME_LABEL = re.compile(r"(?:(?:member|councill?or|cllr|surname)s?\.?|names?|)\s*:?", re.I)
+# Why a table's vote is left out, for the status page to count (the research plan's K10)
+TABLE_TOTALS = "the table’s names don’t add up to its own totals"
+TABLE_BLANK_COLUMN = "a side’s names run on into a column of the table with no heading"
+TABLE_COLUMNS = "the table’s rows don’t line up with its heading"
+TABLE_WORD_COLUMN = "a vote written under another side’s heading in the table"
+
+
+def _double_barrelled(names: list[str], surnames: set[str]) -> list[str]:
+    """A double-barrelled surname wrapped over two lines of a cell without its hyphen ("T Roberts" above "Thomson":
+    Broxtowe) is one name, where a member's surname is the two words joined: one of ``surnames``, the hyphenated
+    surnames of the members the vote is matched to."""
+    out: list[str] = []
+    for n in names:
+        if out and re.fullmatch(r"[A-Z][\w'’]+", n) and f"{out[-1].split()[-1]}-{n}".lower() in surnames:
+            out[-1] = f"{out[-1]}-{n}"
+        else:
+            out.append(n)
+    return out
+
+
+def _head_excerpt(head: list[str]) -> str:
+    """A table's heading row for a vote's excerpt, a heading over two columns written once ("For | For": a cell
+    spanning both, ``minutes.tables``)."""
+    return " | ".join(c for i, c in enumerate(head) if not (i and c and c == head[i - 1]))
+
+
+def is_side_heading(cell: str) -> bool:
+    """Whether a table's cell is the heading of a side ("For", "Against the motion", "Abstained")."""
+    return any(rx.match(_cell(cell)) for rx in _COLUMNS.values())
+
+
 def parse_tables(tables: list[list[list[str]]], members: list[Member], first_block: int = 0,
-                 context: str = "", text: str = "") -> list[Vote]:
+                 context: str = "", text: str = "", refused: list[str] | None = None,
+                 pool: list[Member] | None = None) -> list[Vote]:
     """Named votes set out as a table:
 
     * a heading row "Name | For | Against | Abstain | Absent" and a row per member with a mark (a tick, often lost as
@@ -1943,11 +2033,18 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
       may be set out in two halves side by side (Mid Sussex);
     * a column per side, the names listed in its cells ("For the motion | Against the motion": Gravesham);
     * a member's name and their vote as a word beside it, with no heading ("Mayor Lutfur Rahman | Against": Tower
-      Hamlets), two members to a row (Oldham).
+      Hamlets), two members to a row (Oldham), or under the heading of its side ("Name | For | Against | Abstain",
+      "Coates |  | Against |": King's Lynn).
 
-    A row of totals, where the table has one, must agree with the marks read, or the table is left out; and so must
-    the totals the item's minutes (``text``) give in words, where they give any."""
+    A row of totals, where the table has one, must agree with the names or marks read, or the table is left out; and
+    so must the totals the item's minutes (``text``) give in words, where they give any. ``refused``, where given,
+    gets a reason for each table left out because its own totals or its layout can't be read with confidence
+    (the research plan's K10), for the status page to count. ``pool``, where given, is everyone the names may be
+    matched to in the end (the meeting's members and those of the year around it), whose double-barrelled surnames
+    are known to be one name each."""
+    refused = refused if refused is not None else []
     matcher = Matcher(members)
+    surnames = {w.lower() for m in (pool or members) for w in _HONOURS.sub(" ", m.name).split()[-1:] if "-" in w}
     tallies = _tallies(text)
     out: list[Vote] = []
     block = first_block
@@ -1958,13 +2055,34 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
         words = _word_columns(rows)
         heading = None if words else _heading(rows)
         if heading is None:
+            # a heading row over the words ("Name | For | Against | Abstain": King's Lynn) is no member, and its
+            # side's column is where each word must be; a row of totals under it is checked
+            over = _heading(rows) if words else None
+            if over and not all(_NAME_LABEL.fullmatch(_cell(c)) for i, c in enumerate(rows[over[0]])
+                                if i not in dict(over[1])):
+                over = None                     # a member's row that looks like one ("Al-Hamdani Sam | FOR | ...")
+            head_sides = dict(over[1]) if over else {}
+            sums: dict[str, int] = {}
+            wrong_column = False
             for j in words:
-                for row in rows:
-                    if j >= len(row) or not (word := _cell(row[j])):
+                # the member's name: the cell before the row's words ("Coates |  | Against": the name, not the
+                # empty "For" cell)
+                k = j - 1
+                while k >= 0 and k in words:
+                    k -= 1
+                for r, row in enumerate(rows):
+                    if over and r == over[0]:
+                        continue
+                    if over and k >= 0 and k < len(row) and _TOTAL_ROW.match(_cell(row[k])):
+                        sums = _totals(row, over[1]) or sums
+                        continue
+                    if j >= len(row) or not (word := _cell(row[j])) or k < 0 or k >= len(row):
                         continue
                     side = next((s for s, rx in _WORD_SIDES.items() if rx.match(word)), None)
-                    name = _row_name([row[j - 1]])
+                    name = _row_name([row[k]])
                     if side and side != "none" and name and not re.search(r"\d", name) and looks_like_name(name):
+                        if head_sides.get(j, side) != side:
+                            wrong_column = True
                         found.append((name, side))
             if len({n for n, _ in found}) < len(found):
                 log.debug("a name with two votes in one table: %s", found)
@@ -1972,6 +2090,15 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
             if found and not _agrees(found, tallies):
                 log.debug("no total in the minutes agrees with the table: %s", tallies)
                 found = []
+            counts = {side: sum(1 for _, s in found if s == side) for side in ("for", "against", "abstain")}
+            why = TABLE_WORD_COLUMN if found and wrong_column else TABLE_TOTALS if found and any(
+                counts[side] != n for side, n in sums.items()) else ""
+            if why:
+                # left out, and counted; its number is kept, so that the votes after it keep theirs
+                log.debug("%s: totals %s, words read %s", why, sums, counts)
+                refused.append(why)
+                block += 1
+                continue
             if found:
                 outcome = _outcome(context)
                 excerpt = "Name | Vote … (" + str(len(found)) + " members)"
@@ -1988,25 +2115,47 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
         if not side_cells or sum(1 for c in side_cells if _is_mark(c)) < 0.8 * len(side_cells):
             # a column per side, the names listed in its cells
             nested = any("\n" in cell for row in rows[start + 1:] for cell in row)
-            sums: dict[str, int] = {}
+            sums = {}
+            # a column with no heading after a side's: that side's names run on into it (Coventry), where the
+            # table's own totals show so; columns before the first side's are not read
+            first = min(i for i, _ in cols)
+            run_on: dict[int, str] = {}
+            for k in range(first + 1, len(head)):
+                if not head[k] and k not in dict(cols):
+                    left = run_on.get(k - 1) or dict(cols).get(k - 1)
+                    if left:
+                        run_on[k] = left
+            carried = False
+            short: list[str] = []
+            past = False                # names in a cell past the heading's last
+            longer = rows_read = 0      # rows with more cells than the heading, of the rows read
             for row in rows[start + 1:]:
                 if nested and len(row) < len(head):
-                    continue        # a table inside a cell, its rows repeated after it (found by the 100-vote check)
+                    # a table inside a cell, its rows repeated after it (found by the 100-vote check); names in them
+                    # that are read nowhere else are rows the heading doesn't fit (Broxtowe, cells over two columns)
+                    short += [n for c in row if c.strip() and _totals([c], [(0, "for")]) is None
+                              for n in split_names(_column_cell(c))]
+                    continue
                 if any(_cell(c) for c in row) and all(any(rx.match(_cell(c)) for rx in _COLUMNS.values())
                                                       for c in row if _cell(c)):
                     continue        # the heading again, after a page break: "For | Against | Abstained" (Test Valley)
-                if any(_cell(c) for c in row) and all(re.fullmatch(r"\d[\d ]*", _cell(c)) for c in row if _cell(c)):
+                if (totals := _totals(row, cols + sorted(run_on.items()))) is not None:
                     # the totals, under each column: "4 5 | 0 | 1" (York, its "45" set with a space)
-                    sums = {side: int(_cell(row[i]).replace(" ", "")) for i, side in cols
-                            if i < len(row) and _cell(row[i])}
+                    sums = totals
                     continue
-                for i, side in cols:
+                if any(_cell(c) for c in row):
+                    rows_read += 1
+                    longer += len(row) > len(head)
+                    past = past or any(_cell(c) for c in row[len(head):])
+                for i, side in cols + sorted(run_on.items()):
                     if i < len(row) and row[i].strip():
                         cell = _column_cell(row[i])
                         # "ASHTON, Tony": one member written surname first, not two names
                         one = re.fullmatch(r"([A-Z][A-Z'’-]+(?: [A-Z][A-Z'’-]+)?),\s*([A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)", cell)
-                        names = [f"{one.group(2)} {one.group(1).title()}"] if one else split_names(cell)
+                        names = [f"{one.group(2)} {one.group(1).title()}"] if one else \
+                            _double_barrelled(split_names(cell), surnames)
                         found += [(n, side) for n in names]
+                        carried = carried or (i in run_on and bool(names))
             found = _same_member_once(list(dict.fromkeys(found)), sums)
             if len({n for n, _ in found}) < len(found):
                 log.debug("a name in two columns: %s", found)
@@ -2014,9 +2163,23 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
             if found and not _agrees(found, tallies):
                 log.debug("no total in the minutes agrees with the table: %s", tallies)
                 found = []
+            counts = {side: sum(1 for _, s in found if s == side) for side in ("for", "against", "abstain")}
+            agree = bool(sums) and all(counts[side] == n for side, n in sums.items())
+            # rows the heading doesn't fit: names past its last cell, most rows longer than it (a heading cell over
+            # two columns, stored before ``minutes.tables`` set it over both: Coventry), or names only in rows
+            # shorter than it
+            wide = past or longer * 2 > rows_read or bool(set(short) - {n for n, _ in found})
+            why = "" if not found else TABLE_COLUMNS if wide else TABLE_BLANK_COLUMN if carried and not (
+                agree and set(run_on.values()) <= set(sums)) else TABLE_TOTALS if sums and not agree else ""
+            if why:
+                # left out, and counted; its number is kept, so that the votes after it keep theirs
+                log.debug("%s: totals %s, names read %s", why, sums, counts)
+                refused.append(why)
+                block += 1
+                continue
             if found:
                 outcome = _outcome(context)
-                excerpt = " | ".join(head) + " … (" + str(len(found)) + " members)"
+                excerpt = _head_excerpt(head) + " … (" + str(len(found)) + " members)"
                 for name, side in found:
                     out.append(Vote(block, side, name, matcher.match(name), outcome, "", excerpt))
                 block += 1
@@ -2024,29 +2187,35 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
         totals: dict[str, int] = {}
         for row in body:
             shift = _shift(row, head)
+            gap = len(head) - len(row)
+            if gap > 0 and row and _TOTAL_ROW.match(_cell(row[0])) and not any(_cell(c) for c in head[1:1 + gap]):
+                # a row of totals whose first cell is narrower than the heading's, which spans the name's cells and
+                # is set over each of them (``minutes.tables``: "Councillor" over four, "Total" over one: Barnet)
+                shift = -gap
             for names, sides in _groups(head, cols):
                 if names and names[0] == 0:
                     cells = row[:names[-1] + shift + 1]      # the heading's first cell spans the name's cells
                 else:
                     cells = [row[i + shift] for i in names if i + shift < len(row)]
                 name = _row_name(cells)
-                marks = {side: _cell(row[i + shift]) for i, side in sides if i + shift < len(row)}
+                marks = [(side, _cell(row[i + shift])) for i, side in sides if i + shift < len(row)]
                 if _TOTAL_ROW.match(name):
-                    for side, mark in marks.items():
+                    for side, mark in marks:
                         if mark.isdigit():
                             totals[side] = totals.get(side, 0) + int(mark)
                     continue
                 written = " ".join(_HONOURS.sub(" ", name).split())
                 if not written or re.search(r"\d", written) or not looks_like_name(written):
                     continue
-                marked = [side for side, mark in marks.items() if mark]
+                marked = {side for side, mark in marks if mark}
                 if len(marked) == 1:
-                    found.append((written, marked[0]))
+                    found.append((written, marked.pop()))
         if not found:
             continue
         counts = {side: sum(1 for _, s in found if s == side) for side in ("for", "against", "abstain")}
         if any(counts[side] != n for side, n in totals.items()):
             log.debug("totals %s, marks read %s", totals, counts)
+            refused.append(TABLE_TOTALS)
             continue                        # the marks read differ from the table's own totals: misread
         if len({n for n, _ in found}) < len(found):
             log.debug("a name marked twice: %s", found)
@@ -2055,7 +2224,7 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
             log.debug("no total in the minutes agrees with the table: %s", tallies)
             continue
         outcome = _outcome(context)
-        excerpt = " | ".join(head) + " … (" + str(len(found)) + " members)"
+        excerpt = _head_excerpt(head) + " … (" + str(len(found)) + " members)"
         for written, side in found:
             out.append(Vote(block, side, written, matcher.match(written), outcome, "", excerpt))
         block += 1
@@ -2171,8 +2340,9 @@ _PRINTED = (
     re.compile(rf"\b{_SIDE_W}{_OBJ_W}\s+(?P<n>{_NUMBER})\s+votes?\b", re.I),
 )
 # a count in brackets at the end of a list, the side named by the heading before it: "for the amendment - ... Smith
-# and Tolland (14);" (Dundee)
-_LIST_COUNT = re.compile(r"[A-Za-z.')]\s*[(\[]\s*(?P<n>\d+)\s*[)\]](?=\s*(?:[;.,]|[-–—]\s|\band\b|$))")
+# and Tolland (14);" (Dundee); "... and Michael Williams [22] [Councillors Di Clements and Sam Kurtz were not present
+# ...]" (Pembrokeshire), a note in brackets after it
+_LIST_COUNT = re.compile(r"[A-Za-z.')]\s*[(\[]\s*(?P<n>\d+)\s*[)\]](?=\s*(?:[;.,]|[-–—]\s|\band\b|[(\[]|$))")
 # "carried by 4 votes to 2", "rejected by 47 votes to 7": the two sides' counts, in an order that varies with the
 # outcome and the clerk, so only the pair is checked
 _VOTES_TO = re.compile(rf"\bby\s+(?P<a>{_NUMBER})\s+votes?\s+to\s+(?P<b>{_NUMBER})\b", re.I)
@@ -2261,8 +2431,12 @@ def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> l
         h = before[-1]
         if re.search(r"[(\[]\s*\d+\s*[)\]]|\d", text[before[-1].end():m.start()]):
             continue             # another count between the heading and this one: not this list's
-        if not any(text[:m.start()].rstrip().endswith(v.name) for v in block):
-            continue             # not after a name read: "Declined to vote (1)", "Total (36)"
+        if re.search(r"\d", h.group(0)):
+            continue             # the heading gives the count: "Abstain (4) ... Dr L Sullivan (33)", a paragraph's number
+        if not any(text[:m.start() + 1].rstrip().endswith(v.name) for v in block):
+            # not after a name read: "Declined to vote (1)", "Total (36)". (Up to K10 this looked at the text before
+            # the name's last letter, so that no count after a list was ever checked: the research plan's K10)
+            continue
         side = _side_of(h.lastgroup or "for", h.group(0) if _is_amendment(h.group(0)) else None, scottish)
         out.append((side, int(m.group("n")), f"{h.group(0).strip()} … ({m.group('n')})"))
     return out

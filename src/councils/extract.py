@@ -82,9 +82,17 @@ def run(settings: Settings, gss: str) -> dict:
         members = None
         scan = it.get("minutes_source") == SCAN     # read by OCR: read strictly, and kept under the stricter rule
         refused: list[tuple[int, str, str]] = []    # (block, why, extract) for each vote found and left out
-        # A vote set out as a table is read from the table; the same names in the text have lost their columns.
-        found = votes.parse_tables(json.loads(it["vote_tables"]), here, text=text) if it.get("vote_tables") else []
-        if not found:
+        # A vote set out as a table is read from the table; the same names in the text have lost their columns, so a
+        # table left out (its own totals disagree with it, or its layout can't be read) is not read from the text.
+        tables_left_out: list[str] = []
+        if it.get("vote_tables"):
+            members = _around(everyone, it["date"], here)
+            found = votes.parse_tables(json.loads(it["vote_tables"]), here, text=text, refused=tables_left_out,
+                                       pool=members)
+        else:
+            found = []
+        refused += [(-1, why, "") for why in tables_left_out]
+        if not found and not tables_left_out:
             reasons: list[str] = []
             found = votes.parse(text, here, strict=scan, refused=reasons)
             refused += [(-1, why, "") for why in reasons]

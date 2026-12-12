@@ -47,7 +47,11 @@ def to_text(fragment: str | None) -> str:
 
 def tables(fragment: str | None) -> list[list[list[str]]]:
     """Every table in an HTML fragment, as rows of cell texts. Empty cells are kept as "", so a mark's column is
-    known."""
+    known. A cell over several columns (``colspan``) takes each of them, so that the cells below line up with it:
+    a side's heading is repeated over its columns ("For | For | Against": Coventry, the research plan's K10), and any
+    other cell is followed by empty ones."""
+    from councils.parse.votes import is_side_heading
+
     if not fragment or "<t" not in fragment.lower() and "&lt;t" not in fragment.lower():
         return []
     raw = html.unescape(fragment) if "&lt;" in fragment else fragment
@@ -59,8 +63,14 @@ def tables(fragment: str | None) -> list[list[list[str]]]:
     for table in root.iter("table"):
         rows = []
         for tr in table.iter("tr"):
-            cells = [_SPACE.sub(" ", td.text_content()).strip() for td in tr if isinstance(td.tag, str)
-                     and td.tag.lower() in ("td", "th")]
+            cells = []
+            for td in tr:
+                if not isinstance(td.tag, str) or td.tag.lower() not in ("td", "th"):
+                    continue
+                text = _SPACE.sub(" ", td.text_content()).strip()
+                span = td.get("colspan") or "1"
+                span = min(int(span), 20) if span.strip().isdigit() and int(span) > 1 else 1
+                cells += [text] + [text if is_side_heading(text) else ""] * (span - 1)
             if any(cells):
                 rows.append(cells)
         if rows:
