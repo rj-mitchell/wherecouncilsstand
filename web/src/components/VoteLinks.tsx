@@ -2,7 +2,7 @@
  * council's page, its budget votes and every vote by year; on a vote's page, the votes near it. Every named vote can
  * be reached by a plain link, for readers and search engines alike. */
 import type { VoteLink } from "../api";
-import { KIND_LABEL, longDate, sideLabel } from "../format";
+import { CAUTION_MARK, KIND_LABEL, longDate, sideLabel } from "../format";
 
 /** The result as the minutes give it, or nothing where it doesn't agree with the count (api/titles.py, outcome). */
 export function shownOutcome(v: Pick<VoteLink, "outcome" | "counts" | "partial" | "question">): string {
@@ -44,12 +44,24 @@ export function voteAnchor(id: string): string {
   return `vote-${id.replace(/[^A-Za-z0-9-]/g, "-")}`;
 }
 
+/** Beside a named vote shown behind a health warning (decision 81), wherever a list links to it; nothing beside any
+ * other (api/plaintext.py, caution_mark). */
+export function CautionMark({ v }: { v: Pick<VoteLink, "caution"> }) {
+  return v.caution ? (
+    <>
+      {" "}
+      <span className="caution-mark">{CAUTION_MARK}</span>
+    </>
+  ) : null;
+}
+
 export function VoteLinks({ votes, anchored }: { votes: VoteLink[]; anchored?: Set<string> }) {
   return (
     <ul className="vote-links">
       {votes.map((v) => (
         <li key={v.vote_id} id={anchored?.has(v.vote_id) ? voteAnchor(v.vote_id) : undefined}>
-          <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>: {KIND_LABEL[v.kind] || ""},{" "}
+          <a href={voteHref(v.vote_id)}>{v.heading || v.item || "Named vote"}</a>
+          <CautionMark v={v} />: {KIND_LABEL[v.kind] || ""},{" "}
           {longDate(v.date)}; {shortTally(v)}.
         </li>
       ))}

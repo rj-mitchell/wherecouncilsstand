@@ -56,7 +56,7 @@ from wts_core.settings import Messages, require
 from wts_core.state import StateDB
 from wts_core.usage import cache_key, visitor_code
 
-from councils import cards, restored, scrub, suppress
+from councils import cards, cautions, restored, scrub, suppress
 from councils import replies as right_of_reply
 from councils import state as state_database
 from councils import topics as topic_briefings
@@ -418,6 +418,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         so hiding and showing again take effect at once."""
         return right_of_reply.hidden_now(replies)
 
+    def cautioned_now() -> frozenset[str]:
+        """The named votes shown behind a health warning (decision 81; cautions.py): asked on each request, as what is
+        hidden is, so a caution and taking one off show at once. Nothing kept of a council's pages is made from it."""
+        return cautions.cautioned(site_parts.db)
+
     def not_hidden(address: str, now: right_of_reply.Hidden | None = None) -> None:
         """Stop with the note that stands in a hidden page's place (403: it is there, and not shown for now)."""
         instead = (now or hidden()).instead(address)
@@ -633,11 +638,13 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             return directory
         return {**directory, "councils": [r for r in directory["councils"] if r["gss"] not in now.councils]}
 
-    def shown_council(c: dict[str, Any], now: right_of_reply.Hidden) -> dict[str, Any]:
-        """A council's page, without any of its named votes that is hidden."""
-        if not now.votes:
+    def shown_council(c: dict[str, Any], now: right_of_reply.Hidden, careful: frozenset[str]) -> dict[str, Any]:
+        """A council's page, without any of its named votes that is hidden, and with each that is ``careful``
+        (cautioned) marked."""
+        if not now.votes and not careful:
             return c
-        return {**c, "votes": [v for v in c.get("votes") or [] if v["vote_id"] not in now.votes]}
+        votes = [v for v in c.get("votes") or [] if v["vote_id"] not in now.votes]
+        return {**c, "votes": cautions.marked(votes, careful)}
 
     @app.get("/api/councils")
     def council_list():
@@ -650,7 +657,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             raise HTTPException(404, "There is no council with this code.")
         now = hidden()
         not_hidden(plaintext.council_path(c["gss"]), now)
-        return shown_council(c, now)
+        return shown_council(c, now, cautioned_now())
 
     @app.get("/api/votes/{vote_id}")
     def vote(vote_id: str):
@@ -659,7 +666,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         if v is None:
             raise HTTPException(404, "There is no named vote at this address.")
         not_hidden(plaintext.vote_path(vote_id), now)
-        return v
+        # a vote shown behind a health warning (decision 81) has "caution": true, here and wherever it is linked to
+        return cautions.marked_vote(v, cautioned_now())
 
     @app.get("/api/corrections")
     def corrections_log():
@@ -803,8 +811,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 html = topic_pages.with_home_topics(html, all_topics(now))
             except Exception:  # noqa: BLE001 - the votes below are made all the same
                 log.exception("the topics were not written into the home page")
-            votes = data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes),
-                                      per_council=LATEST_PER_COUNCIL)
+            votes = cautions.marked(data.latest_votes(LATEST_VOTES, now.vote_hidden, frozenset(now.notes),
+                                                      per_council=LATEST_PER_COUNCIL), cautioned_now())
             try:
                 html = plaintext.with_live_vote(html, votes)
             except Exception:  # noqa: BLE001 - the list below is made all the same
@@ -1037,7 +1045,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             if instead is not None:     # hidden while a concern is decided: the note, and nothing of the record
                 return (403, "Council | Where Councils Stand", right_of_reply.HIDDEN_LEAD, url, None,
                         plaintext.hidden_text("Council", instead))
-            c = shown_council(c, now)
+            c = shown_council(c, now, cautioned_now())
             # statements are shown after the record, never in its description or structured data (decision 22)
             return (200, f"{plaintext.council_title(c)} | Where Councils Stand", plaintext.council_description(c), url,
                     plaintext.council_data(c, url, base), plaintext.council_text(c) + plaintext.statements_text(
@@ -1063,6 +1071,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             if instead is not None:     # hidden while a concern is decided: the note, and nothing of the record
                 return (403, "Named vote | Where Councils Stand", right_of_reply.HIDDEN_LEAD, url, None,
                         plaintext.hidden_text("Named vote", instead))
+            v = cautions.marked_vote(v, cautioned_now())     # behind a health warning (decision 81), if cautioned
             mine = right_of_reply.published(replies, items.resolve(plaintext.vote_path(vote_id)))
             return (200, f"{plaintext.vote_title(v)} | Where Councils Stand", plaintext.vote_description(v), url,
                     plaintext.vote_data(v, url, base),

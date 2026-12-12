@@ -2243,3 +2243,46 @@ Read again on a development machine:
 
 The implementer's choices: joining a first name to a surname only on the members' own names, and only where the
 whole cell pairs up so.
+
+## 81. A named vote read slightly wrongly is shown behind a health warning, not hidden
+
+The owner's decision of 12 December 2026. Until now a named vote found wrong was hidden (`councils hide`, the right
+of reply's hiding, decision 24) until the parser was fixed and the vote checked against its minutes, however small
+the mistake, so a vote with one count off left a hole in the record for as long as that took.
+
+- **Slightly wrong is shown, behind a warning.** A vote the parser has read slightly wrongly (a count one off the
+  minutes' own total, one name split in two or two names run together) is cautioned: its page shows a warning in
+  place of its names and counts, with a link to the minutes, and a button, "Show the vote", that shows them. Readers
+  without scripts, and search engines, get the same warning, with the names and counts under a "Show the vote" they
+  can open. The page's description begins "This vote may be misread from the minutes." Every list that links to it
+  (its council's page, the votes near it on another vote's page, the home page's latest named votes) marks it "may
+  be misread". The home page's live strip never picks a cautioned vote.
+- **Wrong beyond saving is hidden, as before.** A vote with its sides swapped, its columns misread or most of its
+  names missing is hidden with `councils hide`, with a note. Hiding is the shared package's (wts-core), and has not
+  changed. A vote both cautioned and hidden is hidden.
+- **One warning for every such vote.** "We may have read this vote wrongly from the council’s minutes. The names or
+  counts below may not match the minutes exactly. Check the minutes before relying on it." No page says what is
+  wrong with a particular vote.
+- **The store.** The state database's own table `cautions` (src/councils/state.py, src/councils/cautions.py): the
+  vote's id, when it was cautioned, and a note for the owner that is never shown. It is kept by the vote's id, apart
+  from the record, so a caution outlives `councils parse` and the nightly update, and a vote that a parse takes away
+  and a later one brings back is cautioned again. It is backed up with the rest of the database.
+- **The commands.** `councils caution /votes/<id> [/votes/<id> ...] [--note "..."]` takes any number of votes at
+  once, since each start of the container costs seconds on the server; `councils uncaution` takes the warning off;
+  `councils cautions` lists them, with the notes and any vote the site has no page for now. A vote is given by its
+  address, a full address or its id. One the site has no page for is cautioned all the same, with a warning.
+- **The API.** A cautioned vote's `/api/votes/<id>` is served as before, with `"caution": true`; so is each cautioned
+  vote in its council's `/api/councils/<code>` and among the votes a vote's page links to. The flag is given only
+  when true, so nothing else changes.
+- **At once, and nothing kept is made again.** The site keeps what it has made of each council (its page, its named
+  votes and each vote's page) until that council's own files or the suppression list change (api/data.py). Cautions
+  are not part of what is kept: like what is hidden, they are read from the database on each request and laid over
+  what is kept, so a caution, and taking one off, show at once and make nothing again.
+- **Briefings are unchanged.** The search, the sources of a briefing and the answers to questions still use a
+  cautioned vote as they did before. A briefing that cites one does not say it is cautioned. The topic pages list no
+  named votes of their own; their briefings' sources are briefings' sources.
+
+The implementer's choices: the warning's heading ("This vote may be misread"), the words of the description, the
+button that also hides the vote again ("Hide the vote"), leaving cautioned votes out of the live strip, keeping them
+in the sitemaps, a second caution of a vote keeping its first date (a note given replaces the note), and a vote
+written wrongly among several refusing the whole command.

@@ -305,6 +305,11 @@ def build(folder: Path) -> None:
     write_topics(settings)
     replies.hide(f"/votes/{CARDIFF}:3:30:0", "A made-up note, for testing the site: we are checking a report that "
                                              "the sides of this vote were read the wrong way round.")
+    # and one named vote shown behind a health warning (decision 81): Guildford's, so its page and the lists that link
+    # to it can be checked as a reader would meet them
+    from councils import cautions
+
+    cautions.add(db, [f"{GUILDFORD}:2:20:0"], "A made-up caution, for testing the site.")
     (folder / "updates.jsonl").write_text(json.dumps(
         {"finished": "2025-10-16T03:41:00", "minutes": 21.5, "councils": 3, "changed": 1, "new_meetings": 1,
          "failed": [], "needs_attention": False}) + "\n")

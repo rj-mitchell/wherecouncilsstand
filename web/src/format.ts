@@ -33,6 +33,15 @@ export const DECISION_VOTE =
 export const DECISION_PASSAGE =
   "From the decision record published for this meeting, not from minutes: the site has no minutes of it to read.";
 export const NO_MINUTES_BUT_DECISIONS = "no minutes; its published decisions are read";
+/** A named vote shown behind a health warning (decision 81): the same words for every such vote, on its page in place
+ * of its names and counts until the reader asks for them, and a mark beside it wherever a list links to it. The
+ * server writes the same words (src/councils/cautions.py). */
+export const CAUTION_TITLE = "This vote may be misread";
+export const CAUTION_WARNING =
+  "We may have read this vote wrongly from the council’s minutes. The names or counts below may not match the " +
+  "minutes exactly. Check the minutes before relying on it.";
+export const CAUTION_SHOW = "Show the vote";
+export const CAUTION_MARK = "may be misread";
 /** Why a meeting in a council's latest meetings has no minutes, as `councils gaps` finds it: "minutes not published
  * yet" only for a meeting in the last 120 days. The server says the same (src/councils/api/data.py, MINUTES_GAP). */
 export const MINUTES_GAP: Record<string, string> = {

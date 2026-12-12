@@ -201,12 +201,15 @@ export type VoteSummary = {
   scanned?: boolean;
   /** read from the meeting's published decisions, not minutes (decision 42). Given only when true. */
   decision_record?: boolean;
+  /** shown behind a health warning: it may have been read slightly wrongly from the minutes (decision 81). Given only
+   * when true. */
+  caution?: boolean;
 };
 
 /** A named vote as another page links to it. */
 export type VoteLink = Pick<
   VoteSummary,
-  "vote_id" | "date" | "heading" | "label" | "outcome" | "counts" | "partial" | "question" | "kind" | "item"
+  "vote_id" | "date" | "heading" | "label" | "outcome" | "counts" | "partial" | "question" | "kind" | "item" | "caution"
 >;
 
 export type CouncilPage = CouncilRow & {

@@ -18,6 +18,8 @@
     councils statements list                  # statements under the right of reply, waiting and published
     councils statements publish 3 --checked "..."   # show it, once its author is confirmed (decision 22)
     councils hide /votes/<id> --note "..."    # hide an item while a concern is decided; unhide shows it again
+    councils caution /votes/<id> [...]        # show named votes behind a health warning (decision 81); uncaution
+    councils cautions                         # the named votes shown behind a health warning
     councils suppress add <council> "<name>"  # remove a name or phrase that slipped through (the suppression list)
     councils waiting                          # what is waiting for a decision, and for how long
     councils would-lapse                      # what the next tidy would decline or delete as undecided (changes nothing)
@@ -817,6 +819,74 @@ def suppress_list() -> None:
     for e in suppress.load(load_settings().data_dir).entries:
         name = councils()[e.council].name if e.council in councils() else e.council
         typer.echo("\t".join([e.added, name, e.item or "(whole council)", e.text] + ([e.note] if e.note else [])))
+
+
+# Named votes shown behind a health warning (decision 81; src/councils/cautions.py)
+
+
+def _vote_ids(typed: list[str]) -> list[str]:
+    """Each named vote's id, from its address or its id, in the order given and once each; nothing done if any isn't
+    a named vote."""
+    from councils import cautions
+
+    try:
+        return list(dict.fromkeys(cautions.vote_id(t) for t in typed))
+    except ValueError as exc:
+        typer.echo(f"error: {exc}. Nothing was changed.")
+        raise typer.Exit(1) from None
+
+
+@app.command()
+def caution(votes: list[str] = typer.Argument(..., help="named votes: each one's address (/votes/<id>, or a full "
+                                                        "address) or its id"),
+            note: str = typer.Option("", help="why, for you (a report's number, say); never shown")) -> None:
+    """Show named votes behind a health warning: each vote's page puts a warning that it may be misread in place of
+    its names and counts, which the reader can click through, and lists mark it. For a vote read slightly wrongly (a
+    count one off, a name split or run together); one that can't be salvaged is hidden instead (councils hide). Takes
+    any number of votes at once. A vote the site has no page for now is cautioned all the same, so that the caution
+    holds if a parse brings it back."""
+    from councils import cautions
+
+    ids = _vote_ids(votes)
+    s = load_settings()
+    gone = cautions.missing(s, ids)
+    for vote, new in cautions.add(_state(), ids, note or None, CLOCK).items():
+        if new:
+            typer.echo(f"cautioned: {cautions.path(vote)}")
+        else:
+            typer.echo(f"already cautioned: {cautions.path(vote)}" + (" (its note replaced)" if note else ""))
+        if vote in gone:
+            typer.echo(f"warning: there is no named vote at {cautions.path(vote)} now. The caution is kept, and "
+                       "applies if the vote comes back.")
+
+
+@app.command()
+def uncaution(votes: list[str] = typer.Argument(..., help="named votes: each one's address or its id")) -> None:
+    """Take the health warning off named votes: their pages show their names and counts again. Exits 1 if none of
+    them was cautioned."""
+    from councils import cautions
+
+    done = cautions.remove(_state(), _vote_ids(votes))
+    for vote, had in done.items():
+        typer.echo(f"{'caution taken off' if had else 'not cautioned'}: {cautions.path(vote)}")
+    if not any(done.values()):
+        raise typer.Exit(1)
+
+
+@app.command("cautions")
+def cautions_list() -> None:
+    """The named votes shown behind a health warning, the longest cautioned first, with the note given (never
+    shown), and any the site has no page for now."""
+    from councils import cautions
+
+    rows = cautions.listing(_state())
+    gone = cautions.missing(load_settings(), [r["vote_id"] for r in rows])
+    for r in rows:
+        typer.echo(f"{cautions.path(r['vote_id'])}  cautioned since {r['at'][:10]}"
+                   + ("  (no such named vote now)" if r["vote_id"] in gone else ""))
+        if r["note"]:
+            typer.echo(f"    {r['note']}")
+    typer.echo(f"{len(rows)} named vote{'' if len(rows) == 1 else 's'} cautioned")
 
 
 @app.command()
