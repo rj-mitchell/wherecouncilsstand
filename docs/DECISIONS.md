@@ -2209,3 +2209,37 @@ page's wrapping, but that changes every stored table. The implementer's choices:
 joining a double-barrelled surname only for a member who has it; trusting a column with no heading only where the
 totals confirm it; passing over a count after a list whose heading gives one; and the correction of 12 December
 2026 in `config/corrections.toml`.
+
+## 80. The sixth round: a count after a full stop, two members of one surname, first names above surnames and "Total:" in every cell (the research plan of 8 December 2026, K11)
+
+Asked for by the owner on 12 December 2026, after live votes were checked against their minutes. Each fix has a test
+from the minutes' own words (`tests/test_votes_k11.py`), and none puts a named councillor on a side the minutes don't
+give them:
+
+- **A count after a list that ends in a full stop.** "..., Toms, Wallis. (23)": the count began at the full stop, so
+  decision 79's check never saw it after a name. It is checked now. Darlington E06000005:3024:13812:0 (22 named against,
+  (23) printed), Tunbridge Wells E07000116:5380:36499:0 (44 named, (45)) and Worcestershire E10000034:7515:30200:0 (38
+  named, (37)) are left out, the minutes disagreeing with themselves. A count after a list whose heading gives one is
+  still passed over (Kent).
+- **Two members of one surname with nothing between them.** "Black (Matthew) Black (Phillip)" is two names
+  (Lancaster E07000121:8481:53074:0: 21 abstentions, as printed, where 20 were read).
+- **A first name above a surname in a table's cell.** "Patrick" above "O’Leary" is one name where each line of the
+  cell is one word, in pairs, and each pair is a member's name, or a word that is no member's surname above one that
+  is, among the members the vote may be matched to (as K10's double-barrelled surnames). "COX" above "DAY", or two
+  members' surnames, stay two names.
+- **"Total:" in every cell of a row of totals.** "Total: 23 | Total: 7 | Total: 0" is read, so K10's check of a
+  table's totals applies to it.
+
+Read again on a development machine:
+- **The minutes fetched for K10 and K9** (both sets, pages and meeting records): Darlington, Tunbridge Wells and
+  Worcestershire are left out; Vale of White Horse E07000180:2847:32873:0 reads 7 and 23 (24 against before),
+  32873:1 23 and 7 (40 and 12 before, with first names and surnames apart) and 32874:0 25 and 5 (30 and 9 before),
+  each as its table's totals. Those two read so only where Ben Mabbett, missing from the meeting's attendance, is in
+  the year's around it; otherwise they are left out. Every other vote reads as before. Lancaster's site refuses the
+  development machine; its excerpt reads 35, 0 and 21.
+- **Every live excerpt** (10,976): only these four votes' checks change. Read again from the excerpts, only
+  Lancaster's names change.
+- **The three sets of stored minutes** (987 votes): none changes.
+
+The implementer's choices: joining a first name to a surname only on the members' own names, and only where the
+whole cell pairs up so.
