@@ -606,6 +606,9 @@ def split_names(segment: str) -> list[str]:
     s = re.sub(r"(?<=[a-z]{3})(?=[A-Z]\.\s)", ", ", s)     # "N. ZammettG. Williams": "G." starts the next name
     # aldermen: Northern Ireland, and the City of London; but "Steve Alderman" is a name (Pembrokeshire)
     s = re.sub(r"\bcouncill?ors?\b:?|\bcllrs?\b\.?|\balderm[ae]n\b:?(?=\s*(?-i:[A-Z]))", "", s, flags=re.I)
+    # "Black (Matthew) Black (Phillip)": two members of one surname, told apart by their first names in brackets, the
+    # separator between them left out (Lancaster; the research plan's K11)
+    s = re.sub(r"\)\s+(?=[A-Z][\w'’-]+\s*\()", "), ", s)
     parts = re.split(r",|;|\band\b|&", s)
     if len(parts) == 1 and len(parts[0].split()) > 4 and all(w[0].isupper() for w in parts[0].split()):
         unrun = _unrun(parts[0])
@@ -1823,7 +1826,24 @@ def _goes_on(line: str, after: str) -> bool:
                 and not re.fullmatch(rf"(?:{_LETTERS})", line))
 
 
-def _column_cell(raw: str) -> str:
+_ONE_WORD = re.compile(r"[A-Z][\w'’-]+")
+
+
+def _first_names_above(lines: list[str], names: set[str]) -> bool:
+    """Whether a cell's lines are each a member's first name above their surname, the page's own wrapping having
+    broken every name in two ("Cheryl" above "Briggs", "Patrick" above "O'Leary": Vale of White Horse; the research
+    plan's K11): every line a single word, in pairs, each pair a member's name as ``names`` (the members the vote may
+    be matched to, without titles, in lower case) give it, or a word that is no member's surname above one that is.
+    Two surnames one above the other ("COX" above "DAY") are not; with no ``names``, no cell is."""
+    if not names or len(lines) < 2 or len(lines) % 2 or not all(_ONE_WORD.fullmatch(line) for line in lines):
+        return False
+    surnames = {n.split()[-1] for n in names}
+    low = [line.lower().replace("’", "'") for line in lines]
+    return all(not written.isupper() and (f"{first} {last}" in names or (first not in surnames and last in surnames))
+               for written, first, last in zip(lines[::2], low[::2], low[1::2], strict=True))
+
+
+def _column_cell(raw: str, names: set[str] | None = None) -> str:
     """A cell of a table with a column per side, its lines made into one list of names.
 
     A line of its own is a name of its own ("The Worshipful the Mayor\\nThe Deputy Mayor\\nCllrs: D Ashenden, H
@@ -1840,9 +1860,13 @@ def _column_cell(raw: str) -> str:
       and Brown"), but for a role's comma before "Councillor": those lines are read as before;
     * the cell begins "Cllr" or "Councillor", says it nowhere else, and has no separators and no line beginning
       "The": it is one member, however many lines it takes ("Cllr Kallum\\nTaylor", "Cllr Looker\\n(Lord\\nMayor)":
-      York)."""
+      York);
+    * each line is a single word, a member's first name above their surname (``_first_names_above``, from ``names``,
+      the members the vote may be matched to): "Patrick\\nO'Leary" (Vale of White Horse)."""
     text = raw.strip()
     lines = [line.strip() for line in text.split("\n") if line.strip()]
+    if _first_names_above(lines, names or set()):
+        return _cell(", ".join(f"{first} {last}" for first, last in zip(lines[::2], lines[1::2], strict=True)))
     if len(_COUNCILLOR_LINE.findall(text)) >= 2 and not any(
             re.search(r"[,;&]|\band\b", _ROLE_BEFORE_COUNCILLOR.sub("", line).rstrip(" ,")) for line in lines):
         return _cell(" ".join(f"Councillor {line.strip(' ,')}" if only_role(line.strip(" ,")) and not (
@@ -1980,8 +2004,9 @@ def _totals(row: list[str], cols: list[tuple[int, str]]) -> dict[str, int] | Non
     filled = [c for c in cells if c]
     if not filled or not any(re.search(r"\d", c) for c in filled) or not all(_TOTALS_CELL.fullmatch(c) for c in filled):
         return None
-    if any(re.match(r"(?:sub[- ]?)?total", c, re.I) for c in filled[1:]):
-        return None
+    if any(re.match(r"(?:sub[- ]?)?total", c, re.I) for c in filled[1:]) and not all(
+            re.fullmatch(r"total\s*:?\s*\d[\d ]*", c, re.I) for c in filled):
+        return None         # but "Total: 23 | Total: 7 | Total: 0", the word in every cell, is one (Vale of White Horse)
     out: dict[str, int] = {}
     for i, side in cols:        # a side over two columns may give a count under each
         if i < len(cells) and re.search(r"\d", cells[i]):
@@ -2045,6 +2070,8 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
     refused = refused if refused is not None else []
     matcher = Matcher(members)
     surnames = {w.lower() for m in (pool or members) for w in _HONOURS.sub(" ", m.name).split()[-1:] if "-" in w}
+    # each member's name without titles, for a first name above a surname in a cell (``_first_names_above``)
+    full = {" ".join(_HONOURS.sub(" ", m.name).replace("’", "'").split()).lower() for m in (pool or members)} - {""}
     tallies = _tallies(text)
     out: list[Vote] = []
     block = first_block
@@ -2134,7 +2161,7 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
                     # a table inside a cell, its rows repeated after it (found by the 100-vote check); names in them
                     # that are read nowhere else are rows the heading doesn't fit (Broxtowe, cells over two columns)
                     short += [n for c in row if c.strip() and _totals([c], [(0, "for")]) is None
-                              for n in split_names(_column_cell(c))]
+                              for n in split_names(_column_cell(c, full))]
                     continue
                 if any(_cell(c) for c in row) and all(any(rx.match(_cell(c)) for rx in _COLUMNS.values())
                                                       for c in row if _cell(c)):
@@ -2149,7 +2176,7 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
                     past = past or any(_cell(c) for c in row[len(head):])
                 for i, side in cols + sorted(run_on.items()):
                     if i < len(row) and row[i].strip():
-                        cell = _column_cell(row[i])
+                        cell = _column_cell(row[i], full)
                         # "ASHTON, Tony": one member written surname first, not two names
                         one = re.fullmatch(r"([A-Z][A-Z'’-]+(?: [A-Z][A-Z'’-]+)?),\s*([A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)", cell)
                         names = [f"{one.group(2)} {one.group(1).title()}"] if one else \
@@ -2433,9 +2460,10 @@ def printed_counts(excerpt: str, block: list[Vote], scottish: bool = False) -> l
             continue             # another count between the heading and this one: not this list's
         if re.search(r"\d", h.group(0)):
             continue             # the heading gives the count: "Abstain (4) ... Dr L Sullivan (33)", a paragraph's number
-        if not any(text[:m.start() + 1].rstrip().endswith(v.name) for v in block):
+        if not any(text[:m.start() + 1].rstrip(" .").endswith(v.name) for v in block):
             # not after a name read: "Declined to vote (1)", "Total (36)". (Up to K10 this looked at the text before
-            # the name's last letter, so that no count after a list was ever checked: the research plan's K10)
+            # the name's last letter, so that no count after a list was ever checked: the research plan's K10; up to
+            # K11 a full stop between the name and the count did the same: "..., Toms, Wallis. (23)", Darlington)
             continue
         side = _side_of(h.lastgroup or "for", h.group(0) if _is_amendment(h.group(0)) else None, scottish)
         out.append((side, int(m.group("n")), f"{h.group(0).strip()} … ({m.group('n')})"))
