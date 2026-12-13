@@ -2324,3 +2324,26 @@ comparison.
 
 The implementer's choices: settling a mark across two headings by its place in the row, not by which heading it lies
 more under; leaving the whole table out where that fails; and taking a table of counts only from straight after.
+
+**Its second part, 13 December 2026.** The nightly update run with the fixes above took 16 of Ashfield's votes away,
+one of Brighton and Hove's and one of the Cambridgeshire and Peterborough Combined Authority's (Barnet's came out as
+above). Each was a table set out wrongly by the new step, now fixed, with tests on each layout:
+
+- **A heading row holds nothing but headings.** Ashfield gives two members to a row, each vote as a word ("John Baird
+  | For | David Martin | For"), so its first member's row was taken for the heading, and the title "Councillor:" over
+  two columns above it could not be set out under it: every table was left out. A row with a side's heading in two
+  cells is the heading row only where its other cells are empty, headings for members who didn't vote, or the label
+  of the names' column.
+- **Only the rows under the heading are set out by it.** "RECOMMENDATION F" over the "For | Against | Abstain" of one
+  vote and "RECOMMENDATION H" over the next (Cambridgeshire and Peterborough) is a title, not a member's row. A table
+  with no heading of its own is set out under the last one only where every row can be, and otherwise read as before.
+- **"Not present" across the sides' columns is no vote.** Brighton and Hove writes "Not present" over a member's For,
+  Against and Abstain cells. Read by its first column it was a vote for: E06000043:9562:75779:0 showed 20 for, where
+  the minutes give 14 (and 32 and 2, as now read), and 10157:76350:0, read again after decision 79's tables, showed
+  Councillors Brennan and Grimshaw voting for, where the minutes have them not present. It now reads 36 for and 14
+  against, as its marks give, where the total printed under it says 38 for; that total is in a row the parser doesn't
+  take for one, so the vote is shown, behind the health warning (decision 81).
+
+Read again on a development machine with this part: the minutes of every vote the update took away (from the
+server's cache, which Ashfield's site, refusing the development machine, could not give) read as before but for
+Brighton's two; the minutes fetched for K9 and every Barnet meeting with a vote read as with the first part.

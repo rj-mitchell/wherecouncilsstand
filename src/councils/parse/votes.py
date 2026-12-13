@@ -2043,6 +2043,18 @@ def _head_excerpt(head: list[str]) -> str:
     return " | ".join(c for i, c in enumerate(head) if not (i and c and c == head[i - 1]))
 
 
+def is_heading_cell(cell: str) -> bool:
+    """Whether a table's cell could be in its heading row: empty, a side's heading, a heading for members who didn't
+    vote, or the label of the column of names ("Councillor", "Name")."""
+    c = _cell(cell)
+    return not c or is_side_heading(c) or bool(_NOT_VOTING_COLUMN.match(c.rstrip(":"))) or bool(_NAME_LABEL.fullmatch(c))
+
+
+def is_no_vote(cell: str) -> bool:
+    """Whether a cell says a member cast no vote: "Not present", "Apologies", "Absent", "Did not vote"."""
+    return bool(_WORD_SIDES["none"].match(_cell(cell).rstrip(".:")))
+
+
 def count_label(cell: str) -> str | None:
     """The side a table of counts gives a row to ("For | 22"): "for", "against" or "abstain"; "other" for absent
     members, those not voting and the total; None for any other word."""

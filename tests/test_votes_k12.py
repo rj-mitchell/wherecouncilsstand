@@ -101,3 +101,43 @@ def test_a_table_of_counts_is_not_read_after_any_other_table():
             "<table><tr><td>For</td><td>2</td></tr><tr><td>Against</td><td>3</td></tr></table>")
     assert vote_tables(html) == []
     assert votes.count_label("Not Voting:") == "other" and votes.count_label("Councillor") is None
+
+
+# Found when the nightly update read every council again with the fixes above (K12's second part): each layout is
+# the council's own, shortened, with made-up members
+
+def test_a_members_row_with_two_votes_as_words_is_no_heading_ashfield():
+    # E07000170:3876:7927:0: "John Baird | For | David Martin | For" has two sides' words, but names too: it is no
+    # heading row, so the title "Councillor:" over two columns above it is not set out under it, and the table is read
+    # as before, not left out
+    html = ('<table><tr><td colspan="4">Voting Results</td></tr>'
+            '<tr><td colspan="2">Councillor:</td><td colspan="2">Councillor:</td></tr>'
+            "<tr><td>Ann Archer</td><td>For</td><td>Ben Baker</td><td>For</td></tr>"
+            "<tr><td>Cara Cotter</td><td>For</td><td>Dev Dunmore</td><td>Against</td></tr>"
+            "<tr><td>Eve Elmhurst</td><td>For</td><td>Finn Fairley</td><td>Absent</td></tr></table>")
+    found = votes.parse_tables(vote_tables(html), [])
+    assert {s: len(n) for s, n in sides(found).items()} == {"for": 4, "against": 1}
+
+
+def test_a_title_over_a_headings_columns_is_left_as_it_is_cambridgeshire_and_peterborough():
+    # E47000008:148:658: "RECOMMENDATION F" over "For | Against | Abstain" is above the heading row, not under it
+    html = ('<table><tr><td></td><td colspan="3">RECOMMENDATION F</td></tr>'
+            "<tr><td></td><td>For</td><td>Against</td><td>Abstain</td></tr>"
+            "<tr><td>Councillor Ann Archer</td><td>X</td><td></td><td></td></tr>"
+            "<tr><td>Councillor Ben Baker</td><td></td><td>X</td><td></td></tr>"
+            "<tr><td>Councillor Cara Cotter</td><td>X</td><td></td><td></td></tr></table>")
+    assert len(tables(html)) == 1
+    assert sides(votes.parse_tables(vote_tables(html), [])) == {"for": ["Archer", "Cotter"], "against": ["Baker"]}
+
+
+def test_not_present_across_the_sides_columns_is_no_vote_brighton_and_hove():
+    # E06000043:9562:75779:0: "Not present" over For, Against and Abstain was read as a vote for, under the first of
+    # them: 20 for where the minutes give 14. It is no vote, and the rest of the row is read
+    head = "<tr><td></td><td></td><td>For</td><td>Against</td><td>Abstain</td></tr>"
+    rows = ("<tr><td>1</td><td>Archer</td><td>x</td><td></td><td></td></tr>"
+            '<tr><td>2</td><td>Baker</td><td colspan="3">Not present</td></tr>'
+            "<tr><td>3</td><td>Cotter</td><td></td><td>x</td><td></td></tr>"
+            '<tr><td>4</td><td>Dunmore</td><td colspan="3">Apologies</td></tr>')
+    found = votes.parse_tables(vote_tables("<table>" + head + rows + "</table>"), [])
+    assert sides(found) == {"for": ["Archer"], "against": ["Cotter"]}
+    assert votes.is_no_vote("Not Present") and not votes.is_no_vote("x")
