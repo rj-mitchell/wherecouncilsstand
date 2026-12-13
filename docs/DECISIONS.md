@@ -2286,3 +2286,41 @@ The implementer's choices: the warning's heading ("This vote may be misread"), t
 button that also hides the vote again ("Hide the vote"), leaving cautioned votes out of the live strip, keeping them
 in the sitemaps, a second caution of a vote keeping its first date (a note given replaces the note), and a vote
 written wrongly among several refusing the whole command.
+
+## 82. The seventh round: marks half a column out from their headings, and counts in a table of their own (the research plan of 8 December 2026, K12)
+
+Found on 13 December 2026, when the votes the nightly update read again after decision 79's tables were compared
+with those before. Barnet's tables of members' marks set "Councillor" over three columns and "For", "Against", "Not
+Voting" and "Absent" over two each, and each member's row as their number, first name and surname, then cells of one
+column, two, two and two: every mark half a column to the left of its heading. Read by the first column of its cell,
+each mark against was taken as for. E09000003:10237:33699:0 and :2 showed 59 and 60 for and none against, where the
+minutes give 22 and 37, and 36 and 24; 33699:1 showed 38 and 22, where they give 2 and 36; E09000003:10837:36262:0
+showed 51 for, where its table's own totals give 30 and 21. Each fix has a test on Barnet's layout with made-up
+members (`tests/test_votes_k12.py`):
+
+- **A mark across two headings is under the one at its place in the row.** A filled cell that lies across two or
+  more of the heading's cells, from the first side's on, is put under the heading at its own place among the row's
+  cells from there (the second cell after the name under the second heading), where that is one of those it lies
+  across. Where it isn't, which side it is can't be told, and the table is left out (`minutes.tables`, `_under`). A
+  table with no heading of its own, after one that has, is set out under that heading.
+- **Counts in a table of their own are the table's totals.** Barnet gives each vote's counts as a table of a side's
+  word and its number to a row ("For | 22", "Against | 37", "Abstain | 0", "Absent | 3", "Total | 62"). One straight
+  after a table of members' votes that has no row of totals of its own becomes that row, and decision 79's check of a
+  table's totals applies to it. Barnet sets the counts before a vote's table as often as after it, so a table that
+  gives its own totals takes none from after it, and counts that are the next vote's can only leave a vote out, never
+  pass a wrong one. A count for a side the table has no column for is not checked ("Abstain | 22" under "Not
+  Voting"); the others are. On its own, the check refuses each of the three misread votes of 2 March 2021.
+
+Read again on a development machine:
+- **Every Barnet meeting with a named vote on the live site** (15 meetings, from the council's web service): the four
+  votes above read as the minutes give them; 10236:33364:0 (23 and 35 read, 24 and 34 printed), 9953:29598:0 (36 and
+  24 read, 35 and 25 printed) and 9955:30300:2 (24 and 36 read, 23 and 36 printed) are left out, their marks
+  disagreeing with their counts; every other vote reads as before.
+- **The minutes fetched for K9** (54 councils' meeting records): only Barnet's votes change.
+
+Two of Brighton and Hove's votes changed in the same comparison (E06000043:10157:76350:0, 9562:75779:0), names added
+to sides read before; Brighton's site doesn't answer the development machine, so they are checked in the next
+comparison.
+
+The implementer's choices: settling a mark across two headings by its place in the row, not by which heading it lies
+more under; leaving the whole table out where that fails; and taking a table of counts only from straight after.

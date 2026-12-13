@@ -2043,6 +2043,37 @@ def _head_excerpt(head: list[str]) -> str:
     return " | ".join(c for i, c in enumerate(head) if not (i and c and c == head[i - 1]))
 
 
+def count_label(cell: str) -> str | None:
+    """The side a table of counts gives a row to ("For | 22"): "for", "against" or "abstain"; "other" for absent
+    members, those not voting and the total; None for any other word."""
+    c = _cell(cell).rstrip(":")
+    side = next((s for s, rx in _COLUMNS.items() if rx.match(c)), None)
+    if side:
+        return side
+    return "other" if _NOT_VOTING_COLUMN.match(c) or _TOTAL_ROW.match(c) else None
+
+
+def totals_row(table: list[list[str]], counts: dict[str, int]) -> list[str] | None:
+    """A row of totals for a table of members' votes, from its counts given in a table of their own (Barnet): "Total"
+    and each count under the first column of its side, as wide as the heading. None where the table has no heading by
+    side, or has a row of totals of its own: Barnet sets a vote's counts before its table as often as after it, so
+    the counts after a table that gives its own are the next vote's. A count for a side the table has no column for
+    is not in it ("Abstain | 22" under a table whose column is "Not Voting": Barnet); the others are still checked."""
+    found = _heading(table)
+    if not found:
+        return None
+    n, cols = found
+    if any(_TOTAL_ROW.match(next((_cell(c) for c in r if _cell(c) and not re.fullmatch(r"\d+\.?", _cell(c))), ""))
+           for r in table[n + 1:]):     # "64. | | TOTAL: 63 | 30 | 21": the row's number before the word
+        return None         # its own row of totals: the counts after it may be the next vote's (Barnet, 19 Oct 2021)
+    row = ["Total"] + [""] * (len(table[n]) - 1)
+    for side, count in counts.items():
+        i = next((i for i, s in cols if s == side), None)
+        if i is not None:
+            row[i] = str(count)
+    return row
+
+
 def is_side_heading(cell: str) -> bool:
     """Whether a table's cell is the heading of a side ("For", "Against the motion", "Abstained")."""
     return any(rx.match(_cell(cell)) for rx in _COLUMNS.values())
