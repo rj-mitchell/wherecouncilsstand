@@ -53,10 +53,12 @@ def tables(fragment: str | None) -> list[list[list[str]]]:
 
     A member's cell that lies across two headings, half under each, is put under the heading it stands for by its
     place in the row: the second cell after the name under the second heading (``_under``: Barnet, whose rows are set
-    half a column out from their heading). A table where that can't be told is left out, never read a column out. A
-    table with no heading of its own after one that has (a long table split by a page break) is set out under the
-    heading before it."""
-    from councils.parse.votes import is_side_heading
+    half a column out from their heading). A table where that can't be told is left out, never read a column out. Only
+    the rows under a heading row are set out by it, and a heading row holds nothing but headings. A table with no
+    heading of its own after one that has (a long table split by a page break) is set out under the heading before
+    it, where every row can be. A note across several sides' columns that says the member didn't vote ("Not
+    present": Brighton and Hove) is no mark under any of them."""
+    from councils.parse.votes import is_heading_cell, is_side_heading
 
     if not fragment or "<t" not in fragment.lower() and "&lt;t" not in fragment.lower():
         return []
@@ -81,18 +83,27 @@ def tables(fragment: str | None) -> list[list[list[str]]]:
                 cells.append((col, span, text))
                 col += span
             spans.append(cells)
-        own = next((r for r in spans[:4] if sum(1 for _, _, t in r if is_side_heading(t)) >= 2), None)
-        head = own or last_head
+        # the heading row: its side headings and nothing but headings ("Councillor | For | Against | Not Voting"); a
+        # member's row with two votes as words ("John Baird | For | David Martin | For": Ashfield) is no heading
+        at = next((n for n, r in enumerate(spans[:4]) if sum(1 for _, _, t in r if is_side_heading(t)) >= 2
+                   and all(is_heading_cell(t) for _, _, t in r)), None)
+        own = spans[at] if at is not None else None
         if own:
             last_head = own
+        # the rows under the heading are set out by it; those above it (a title over its columns: "RECOMMENDATION F",
+        # Cambridgeshire and Peterborough) are left as they are. A table with no heading of its own is set out under
+        # the last one only where every row can be; otherwise it is read as it was
+        placed_rows = list(spans)
+        head = own or last_head
+        if head is not None:
+            first = at + 1 if own else 0
+            placed = [_under(cells, head) for cells in spans[first:]]
+            if all(p is not None for p in placed):
+                placed_rows = spans[:first] + [p for p in placed if p is not None]
+            elif own:
+                placed_rows = []    # a member's cell that can't be put under one heading: the table is left out
         rows = []
-        for cells in spans:
-            if head is not None and cells is not own:
-                placed = _under(cells, head)
-                if placed is None:
-                    rows = []       # a member's cell that can't be put under one heading: the table is left out
-                    break
-                cells = placed
+        for cells in placed_rows:
             flat: list[str] = []
             for start, span, text in cells:
                 flat += [""] * (start - len(flat))
@@ -111,7 +122,7 @@ def _under(cells: list[tuple[int, int, str]], head: list[tuple[int, int, str]]) 
     and surname, then cells of one column, two, two and two, so that a mark in columns 4 and 5 is under "Against",
     the second heading, not "For"). None where that heading isn't one of those the cell lies under: the row can't be
     read."""
-    from councils.parse.votes import is_side_heading
+    from councils.parse.votes import is_no_vote, is_side_heading
 
     sides = [s for s, _, t in head if is_side_heading(t)]
     if not sides:
@@ -126,7 +137,9 @@ def _under(cells: list[tuple[int, int, str]], head: list[tuple[int, int, str]]) 
             continue
         end = start + span - 1
         over = [(hs, he) for hs, he in heads if hs <= end and start <= he]
-        if text and len(over) > 1:
+        if text and len(over) > 1 and is_no_vote(text):
+            out.append((start, span, ""))   # "Not present" across For, Against and Abstain: no vote, not a mark
+        elif text and len(over) > 1:
             if k >= len(heads) or heads[k] not in over:
                 return None
             hs, he = heads[k]
