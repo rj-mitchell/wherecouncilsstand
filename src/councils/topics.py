@@ -33,6 +33,7 @@ import tomllib
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -193,14 +194,37 @@ def held_back(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -
         found = HONORIFIC.search(text)
         if found:
             return f"text with no source names a person: “{_around(text, found.start())}”"
+        plain = _without_places(text)
         for name in sorted(names, key=len, reverse=True):
-            at = re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text)
+            at = re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", plain)
             if at and name[:1].isupper():
                 return f"text with no source names a councillor: “{_around(text, at.start())}”"
         found = TALLY.search(text)
         if found:
             return f"text with no source gives a vote tally: “{_around(text, found.start())}”"
     return None
+
+
+@lru_cache(maxsize=1)
+def _places() -> re.Pattern[str]:
+    """Every council's name, whole, and without "Council" and the like where more than one word is left: a
+    councillor's surname inside one ("Bath and North East Somerset's Cabinet", 13 December 2026) is a place, not a
+    person."""
+    from councils.registry import councils
+
+    names = set()
+    for c in councils().values():
+        names.add(c.name)
+        names.add(re.sub(r"\s+(?:(?:City|County|Borough|District|Metropolitan|Royal)\s+)*(?:Council|Corporation)\b.*$", "",
+                         c.name))
+    # a place of one word ("Somerset", "Bury") is a surname as often, and is left to be checked
+    names = {n for n in names if " " in n}
+    return re.compile("|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)))
+
+
+def _without_places(text: str) -> str:
+    """The text with every council's name blanked out, at the same length."""
+    return _places().sub(lambda m: " " * len(m.group(0)), text)
 
 
 def _around(text: str, at: int) -> str:

@@ -236,9 +236,12 @@ def test_a_new_version_whose_text_with_no_source_names_someone_is_not_published(
     ("Archer said the plan was right.", "names a councillor"),
     ("Most councils agreed to raise council tax by 4.99% in 2024.", None),
     ("In 2024, 12 councils did so.", None),
+    # a councillor's surname inside a council's name (13 December 2026)
+    ("Bath and North East Somerset's Cabinet agreed the plan.", None),
+    ("Somerset said the plan was right.", "names a councillor"),
 ])
 def test_what_holds_a_topic_back(text, held):
-    sources = [{"named": ["Ann Archer (Labour)"]}]
+    sources = [{"named": ["Ann Archer (Labour)", "Jo Somerset (Independent)"]}]
     found = topics.held_back({"segments": [{"text": text, "status": "unsupported"}]}, sources)
     assert (found is None) if held is None else (held in found)
     # cited text, or text that is only connective, never holds it back

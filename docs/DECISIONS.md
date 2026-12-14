@@ -1595,7 +1595,8 @@ marked (the owner, 21 November 2026, answer 9).
   answer 1).** Topic pages go live every Sunday with nobody reading them first. So where any text with no source
   (no citation given, or every citation failed: `checked.flagged`) in a new version names a person, by an honorific
   (Councillor, Cllr, Mr, Mrs, Ms, Miss, Dr, Sir, Dame, Lord, Lady, Baroness, Alderman, Cynghorydd) or by the name of
-  a councillor its sources name, or gives a vote tally (a number beside for, against, abstained, voted or members,
+  a councillor its sources name (not inside a council's name of more than one word: "Bath and North East Somerset's
+  Cabinet" held one back on 13 December 2026), or gives a vote tally (a number beside for, against, abstained, voted or members,
   or "30 votes to 12"), the new version isn't saved as the topic's, and the previous one stays
   (`topics.held_back`, after the "no records" step in `topics.refresh`). The run's log says so, with the words that
   held it back ("not published: text with no source names a person: “…”, so the previous briefing stays"), the
