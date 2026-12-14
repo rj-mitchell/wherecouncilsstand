@@ -141,3 +141,20 @@ def test_not_present_across_the_sides_columns_is_no_vote_brighton_and_hove():
     found = votes.parse_tables(vote_tables("<table>" + head + rows + "</table>"), [])
     assert sides(found) == {"for": ["Archer"], "against": ["Cotter"]}
     assert votes.is_no_vote("Not Present") and not votes.is_no_vote("x")
+
+
+def test_apologies_or_absent_in_a_sides_column_is_no_vote_breckland_and_torfaen():
+    # E07000143:4458:30100:0 (Breckland, two members to a row) had "APOLOGIES" in three members' For cells, and
+    # W06000020:5485:14774:0 (Torfaen) "absent" in three: each was read as a vote for (40 and 29 for, where Breckland's
+    # marks give 37 and Torfaen's minutes 26). The words are no vote, in one column as across several
+    head = "<tr><td>MEMBER</td><td>FOR</td><td>AGAINST</td><td>MEMBER</td><td>FOR</td><td>AGAINST</td></tr>"
+    rows = ("<tr><td>Archer</td><td>X</td><td></td><td>Evans</td><td>X</td><td></td></tr>"
+            "<tr><td>Clarke</td><td>APOLOGIES</td><td></td><td>Fenwick</td><td></td><td>X</td></tr>"
+            "<tr><td>Dale</td><td>X</td><td></td><td>Gilbert</td><td>absent</td><td></td></tr>")
+    more = ["Hale", "Irwin", "Jarvis", "Kemp", "Lowe", "Moss", "Noble", "Owen", "Pryce", "Quinn"]
+    rows += "".join(f"<tr><td>{a}</td><td>X</td><td></td><td>{b}</td><td>X</td><td></td></tr>"
+                    for a, b in zip(more[::2], more[1::2], strict=True))
+    found = votes.parse_tables(vote_tables("<table>" + head + rows + "</table>"), [])
+    got = sides(found)
+    assert sorted(got["for"]) == sorted(["Archer", "Dale", "Evans", *more]) and got["against"] == ["Fenwick"]
+    assert set(got) == {"for", "against"}
