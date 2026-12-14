@@ -2396,3 +2396,21 @@ The implementer's choices: pairing in order rather than by likeness alone; "half
 readings must share; numbering a new vote after every number used rather than by its place, so the votes on one
 item are listed in the order they were first read, which is the minutes' order except where a parser later read one
 ahead of others.
+
+## 85. "Apologies" or "absent" written in a side's column is no vote
+
+Found on 14 December 2026, checking the 31 votes of Breckland's that the update of 13 December read for the first time
+against the minutes, from the server's cache (Breckland's site refuses the development machine). 29 of them read as
+their tables' own totals give, and one is left out as before. The other two, E07000143:4458:30098:0 and 30100:0 (the
+same table, at two items), showed 40 for and one against: Breckland writes "APOLOGIES" in the For column of members who
+sent apologies, and a member's row with one filled cell was read as a mark in that column. Its marks give 37 for. The
+table has no totals for the check of decision 79 to catch it. The same was so at Torfaen (W06000020:5485:14774:0, from
+the minutes fetched for K9), where three members "absent" in the For column made 29 for, and its minutes say "26
+members voted for, and 15 voted against".
+
+A cell in a side's column that says the member cast no vote ("Apologies", "Absent", "Not present", "Did not vote":
+`votes.is_no_vote`, as decision 82 has it for such a cell across several columns) is no mark, so the member is not
+read as voting (`votes.parse_tables`; a test on the layout with made-up members, `tests/test_votes_k12.py`).
+
+Read again on a development machine: of the minutes fetched for K9, every Barnet meeting with a vote, the server's
+cache of the votes taken away on 13 December and Breckland's 15 items, only these three votes change.

@@ -2277,7 +2277,9 @@ def parse_tables(tables: list[list[list[str]]], members: list[Member], first_blo
                 written = " ".join(_HONOURS.sub(" ", name).split())
                 if not written or re.search(r"\d", written) or not looks_like_name(written):
                     continue
-                marked = {side for side, mark in marks if mark}
+                # "APOLOGIES" or "Absent" written in a side's column is no vote (Breckland, 2019: three members
+                # sending apologies read as voting for)
+                marked = {side for side, mark in marks if mark and not is_no_vote(mark)}
                 if len(marked) == 1:
                     found.append((written, marked.pop()))
         if not found:
