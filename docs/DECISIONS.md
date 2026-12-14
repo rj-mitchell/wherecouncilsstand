@@ -2347,3 +2347,28 @@ above). Each was a table set out wrongly by the new step, now fixed, with tests 
 Read again on a development machine with this part: the minutes of every vote the update took away (from the
 server's cache, which Ashfield's site, refusing the development machine, could not give) read as before but for
 Brighton's two; the minutes fetched for K9 and every Barnet meeting with a vote read as with the first part.
+
+## 83. A CMIS site's home page is no answer for a committee's or a meeting's page
+
+Sunderland's `councils load` of 14 December 2026, after its site came back, found its Cabinet and its Council and no
+meetings, and reported no error. A committee's meetings are listed ten to a page, and each further page is reached by
+posting the page before it back (docs/DATA.md, "CMIS"). Sunderland's site answers such a post with its home page,
+served as a success, when the page posted back was fetched in another session, and sometimes within one. The home
+page was cached as the page asked for. The next attempt read it from the cache again ("asked for page 10, got 1"),
+which is how the update of 10 December lost Sunderland's Council and decision 78's retry didn't bring it back. A
+first page cached so, with no meetings on it, was even taken for a committee that stopped meeting and checked again
+only monthly.
+
+- **Each page must be the page asked for** (`cmis.Client.page`, ``expect``). A committee's page holds its module's
+  controls (`ViewCommitteeDetails_`), a meeting's its own (`ViewMeetingPublic_`) and a councillor's theirs
+  (`ViewCMIS_Person`), as every CMIS site seen does (Essex, Luton, Norwich, Nottinghamshire, Sunderland, Warwick).
+  Anything else is a failed request: it is not cached, and a cached copy without it is fetched again, so the pages
+  cached wrongly before are mended by the next update. A page fetched outright is asked for again up to three times.
+- **A page turned from a stale one starts again from a fresh one.** Where a committee's walk fails (a page not in
+  the cache, reached only from cached pages of an earlier session), its first page is fetched again and the walk
+  repeated from it (`cmis.list_meetings`); `cmis.fetch`'s second attempt does the same. A meeting's further pages of
+  attendance or declarations do likewise from the meeting's page fetched again (`cmis.fetch_meeting`).
+
+Read again on a development machine with the cache of the failed load: both committees' walks failed, were started
+again and listed 88 Cabinet and 71 Council meetings, every one since May 2018.
+

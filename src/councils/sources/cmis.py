@@ -60,6 +60,12 @@ _REFUSAL = re.compile(r"has been blocked|request rejected|connection denied by g
                       r"<title>\s*(?:access denied|just a moment|attention required)", re.I)
 
 
+# text each kind of page always holds: its module's control ids (``dnn_ctr585_ViewCommitteeDetails_gridMeetings``)
+COMMITTEE_PAGE = "ViewCommitteeDetails_"
+MEETING_PAGE = "ViewMeetingPublic_"
+PERSON_PAGE = "ViewCMIS_Person"
+
+
 class CmisError(RuntimeError):
     pass
 
@@ -654,32 +660,49 @@ class Client:
         tmp.replace(path)
 
     def page(self, name: str, url: str, refresh: bool = False, max_age_days: float | None = None,
-             postback: tuple[str, str] | None = None, fields: dict[str, str] | None = None) -> tuple[str, bool]:
+             postback: tuple[str, str] | None = None, fields: dict[str, str] | None = None,
+             expect: str | None = None) -> tuple[str, bool]:
         """(page, fetched now). A cached copy is used unless it is missing, ``refresh`` is set or it is older than
         ``max_age_days``. ``postback`` is (the page posted from, the control's postback target). If fetching again
-        fails, a cached copy is used: a server that is down mustn't lose what is already known."""
+        fails, a cached copy is used: a server that is down mustn't lose what is already known.
+
+        ``expect`` is text the right page always holds (its module's control ids, ``ViewMeetingPublic_``). A site
+        that sometimes answers with its home page instead (Sunderland, December 2026) is caught so: that page is
+        never stored, and a copy stored before this check, without the text, is fetched again."""
         path = self._path(name + ".html.gz")
-        if not self._fresh(path, refresh, max_age_days):
-            return gzip.decompress(path.read_bytes()).decode("utf-8"), False
+        stored = gzip.decompress(path.read_bytes()).decode("utf-8") if path.exists() else None
+        if stored is not None and expect and expect not in stored:
+            log.info("%s: the cached %s is not the page asked for; fetching it again", self.council, name)
+            stored = None
+        if stored is not None and not self._fresh(path, refresh, max_age_days):
+            return stored, False
         try:
-            if postback:
-                data = form_fields(postback[0])
-                data["__EVENTTARGET"], data["__EVENTARGUMENT"] = postback[1], ""
-                data.update(fields or {})          # a form's own fields, as a person would fill them in
-                r = self._request("POST", url, data)
-            else:
-                r = self._request("GET", url)
+            for attempt in range(self.retries):
+                if postback:
+                    data = form_fields(postback[0])
+                    data["__EVENTTARGET"], data["__EVENTARGUMENT"] = postback[1], ""
+                    data.update(fields or {})          # a form's own fields, as a person would fill them in
+                    r = self._request("POST", url, data)
+                else:
+                    r = self._request("GET", url)
+                if not expect or expect in r.text or postback:
+                    break
+                log.info("%s: the site answered %s with another page (attempt %d)", self.council, url, attempt + 1)
+                time.sleep(2 * (attempt + 1))
+            if expect and expect not in r.text:
+                raise CmisError(f"{self.council}: the site answered with another page (not {expect}...): {url}")
         except CmisError as e:
-            if path.exists() and not isinstance(e, Refused):
+            if stored is not None and not isinstance(e, Refused):
                 log.warning("%s; using the cached copy", e)
-                return gzip.decompress(path.read_bytes()).decode("utf-8"), False
+                return stored, False
             raise
         self._store(path, r.text)
         return r.text, True
 
-    def cached(self, name: str) -> str | None:
+    def cached(self, name: str, expect: str | None = None) -> str | None:
         path = self._path(name + ".html.gz")
-        return gzip.decompress(path.read_bytes()).decode("utf-8") if path.exists() else None
+        text = gzip.decompress(path.read_bytes()).decode("utf-8") if path.exists() else None
+        return None if text is not None and expect and expect not in text else text
 
     def document(self, url: str) -> bytes | None:
         """A document (usually a PDF), cached by its address; None if robots.txt forbids it or it isn't a PDF."""
@@ -737,27 +760,46 @@ def find_committees(client: Client, max_age_days: float | None = None, start: da
     return list(found.values())
 
 
-def list_meetings(client: Client, committee: CommitteeRef, start: date, end: date) -> list[MeetingRef]:
+def list_meetings(client: Client, committee: CommitteeRef, start: date, end: date,
+                  refresh: bool = False) -> list[MeetingRef]:
     """A committee's meetings from ``start`` to ``end``. The grid is paged oldest first; the page shown first is the
     one around today, so pages are walked back to ``start`` and on to ``end``. A listing running to today is fetched
-    again once a day (or on every update), so new meetings appear; one wholly in the past is fetched once."""
+    again once a day (or on every update), so new meetings appear; one wholly in the past is fetched once.
+
+    A page is turned by posting the page before it back, which some sites (Sunderland) answer only in the session
+    that fetched that page: a page missing from the cache can't be reached from cached ones fetched earlier, so then
+    the walk starts again from the committee's page fetched now."""
+    try:
+        return _list_meetings(client, committee, start, end, refresh)
+    except Refused:
+        raise
+    except CmisError as e:
+        if refresh:
+            raise
+        log.info("%s committee %s: %s; walking its pages again from the start", client.council, committee.id, e)
+        return _list_meetings(client, committee, start, end, True)
+
+
+def _list_meetings(client: Client, committee: CommitteeRef, start: date, end: date,
+                   refresh: bool) -> list[MeetingRef]:
     current = end >= date.today()
     key = f"committee/{committee.id}_{start:%Y%m%d}_{'latest' if current else f'{end:%Y%m%d}'}"
     max_age = 0.9 if current else None
-    cached = client.cached(f"{key}/first")
+    cached = client.cached(f"{key}/first", expect=COMMITTEE_PAGE)
     if current and cached is not None:   # a committee that stopped meeting over a year ago is checked monthly
         cur, total = pager(cached, "gridMeetings")
         ms = meeting_links(cached, committee.url)
         if cur == total and (not ms or max(m.date for m in ms) < date.fromordinal(date.today().toordinal() - 365)):
             max_age = 30
-    first, fresh = client.page(f"{key}/first", committee.url, max_age_days=max_age)
+    first, fresh = client.page(f"{key}/first", committee.url, refresh=refresh, max_age_days=max_age,
+                               expect=COMMITTEE_PAGE)
     cur, total = pager(first, "gridMeetings")
     if filled := date_filter(first, start):
         # the page lists meetings only from a later date (one council year, at Luton) until its own date filter is
         # set: set it from the start, as a person would. A committee that began later keeps its own first date
         # (Nottinghamshire's Cabinet, 2022), and then the page as first shown is used.
         filtered, fresh_filtered = client.page(f"{key}/from", committee.url, refresh=fresh, postback=(first, ""),
-                                               fields=filled)
+                                               fields=filled, expect=COMMITTEE_PAGE)
         if (listed_from(filtered) or date.max) < (listed_from(first) or date.max):
             first, fresh = filtered, fresh or fresh_filtered
             cur, total = pager(first, "gridMeetings")
@@ -768,7 +810,8 @@ def list_meetings(client: Client, committee: CommitteeRef, start: date, end: dat
         target = pager_target(pages[frm], "gridMeetings", to)
         if not target:
             raise CmisError(f"{client.council} committee {committee.id}: no way to page {to}")
-        text, _ = client.page(f"{key}/p{to}", committee.url, refresh=fresh, postback=(pages[frm], target))
+        text, _ = client.page(f"{key}/p{to}", committee.url, refresh=fresh, postback=(pages[frm], target),
+                              expect=COMMITTEE_PAGE)
         got, _n = pager(text, "gridMeetings")
         if got != to:
             raise CmisError(f"{client.council} committee {committee.id}: asked for page {to}, got {got}")
@@ -792,7 +835,21 @@ def fetch_meeting(client: Client, ref: MeetingRef, refresh: bool = False) -> tup
     """A meeting's page, the further pages of its paged grids (attendance over 25 names, declarations) as (grid,
     page), and whether the page was fetched now."""
     recent = (date.today() - ref.date).days < client.refetch_days
-    text, fresh = client.page(f"meeting/{ref.id}", ref.url, refresh=refresh, max_age_days=0.9 if recent else None)
+    text, fresh = client.page(f"meeting/{ref.id}", ref.url, refresh=refresh, max_age_days=0.9 if recent else None,
+                              expect=MEETING_PAGE)
+    try:
+        return text, _grid_pages(client, ref, text, fresh), fresh
+    except Refused:
+        raise
+    except CmisError:
+        if fresh:
+            raise
+    # a grid page missing from the cache, which only the meeting's page fetched now can lead to (list_meetings)
+    text, fresh = client.page(f"meeting/{ref.id}", ref.url, refresh=True, expect=MEETING_PAGE)
+    return text, _grid_pages(client, ref, text, fresh), fresh
+
+
+def _grid_pages(client: Client, ref: MeetingRef, text: str, fresh: bool) -> list[tuple[str, str]]:
     extra = []
     for grid in PAGED_GRIDS:
         last = text
@@ -801,9 +858,10 @@ def fetch_meeting(client: Client, ref: MeetingRef, refresh: bool = False) -> tup
             target = pager_target(last, grid, k)
             if not target:
                 break
-            last, _ = client.page(f"meeting/{ref.id}_{grid}_{k}", ref.url, refresh=fresh, postback=(last, target))
+            last, _ = client.page(f"meeting/{ref.id}_{grid}_{k}", ref.url, refresh=fresh, postback=(last, target),
+                                  expect=MEETING_PAGE)
             extra.append((grid, last))
-    return text, extra, fresh
+    return extra
 
 
 def _item_key(ref: str) -> str:
@@ -979,7 +1037,7 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
                 listed = None
                 for attempt in (1, 2):
                     try:
-                        listed = list_meetings(client, c, start, end)
+                        listed = list_meetings(client, c, start, end, refresh=attempt > 1)
                         break
                     except Refused:
                         raise
@@ -1109,7 +1167,7 @@ def _parties(client: Client, attendance: list[dict], update: bool) -> None:
         pid = a["member_id"]
         if pid not in histories:
             try:
-                text, _ = client.page(f"person/{pid}", url, max_age_days=30 if update else None)
+                text, _ = client.page(f"person/{pid}", url, max_age_days=30 if update else None, expect=PERSON_PAGE)
             except Refused:
                 raise
             except CmisError as e:
