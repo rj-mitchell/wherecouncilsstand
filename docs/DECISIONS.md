@@ -2372,3 +2372,26 @@ only monthly.
 Read again on a development machine with the cache of the failed load: both committees' walks failed, were started
 again and listed 88 Cabinet and 71 Council meetings, every one since May 2018.
 
+## 84. A named vote keeps its id
+
+A named vote's address is its agenda item's id and a number (`/votes/E06000043:9562:75779:1`), and the number was the
+vote's place among those the parser read on the item. A parser that learned to read one more table on an item gave
+the votes after it new numbers: in the comparison of 13 December 2026, Brighton and Hove's 9565:77133 and 8152:70297
+had theirs moved along by one. A reader's saved link, a briefing's citation, and a caution, a hiding or a statement
+filed under the address then showed another vote. Before the site is announced, the number is fixed
+(`src/councils/vote_ids.py`):
+
+- **Each vote is matched to the item's earlier ones.** The votes read now are paired, in order, with those the item
+  had before, by who voted and how; two readings are one vote only where they share at least half their voters. Of
+  the ways to pair the two lists in order, the closest overall is taken, so an amendment and the motion with the same
+  members keep their order, and a vote read again with its sides corrected (Barnet, decision 82) keeps its address.
+- **A vote matched keeps its number; a new one takes the next number never used on the item.** The table
+  `vote_ids` (one file per council beside its votes) keeps every vote each item has had, the ones no longer read
+  too: a vote a later guard leaves out and a still later parser reads again takes its number back, and no number is
+  ever given to two different votes.
+- **Nothing changes now.** The first time a council is read with this, its stored votes are its earlier ones.
+
+The implementer's choices: pairing in order rather than by likeness alone; "half the voters" as the least two
+readings must share; numbering a new vote after every number used rather than by its place, so the votes on one
+item are listed in the order they were first read, which is the minutes' order except where a parser later read one
+ahead of others.

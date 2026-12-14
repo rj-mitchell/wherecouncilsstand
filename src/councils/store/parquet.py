@@ -130,8 +130,18 @@ REFUSED_SCHEMA = pa.schema([
     ("excerpt", pa.string()),           # the vote's passage, names of people who aren't councillors removed; "" if none
 ])
 
+# Every named vote a council's items have had, read now or not, so that each keeps its id (vote_ids.py; decision 84).
+# Not read by the site.
+VOTE_ID_SCHEMA = pa.schema([
+    ("vote_id", pa.string()),
+    ("item_id", pa.string()),
+    ("position", pa.int32()),           # its place among the votes read on the item, when last read
+    ("voters", pa.string()),            # JSON: [member id, or "name:" and the name where none matched; side], sorted
+])
+
 SCHEMAS = {"meetings": MEETING_SCHEMA, "items": ITEM_SCHEMA, "attendance": ATTENDANCE_SCHEMA,
-           "votes": VOTE_SCHEMA, "declarations": DECLARATION_SCHEMA, "refused": REFUSED_SCHEMA}
+           "votes": VOTE_SCHEMA, "declarations": DECLARATION_SCHEMA, "refused": REFUSED_SCHEMA,
+           "vote_ids": VOTE_ID_SCHEMA}
 
 
 def path(root: Path, table: str, gss: str) -> Path:

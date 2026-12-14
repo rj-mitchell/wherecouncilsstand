@@ -12,6 +12,8 @@ of 8 December 2026, K2; ``votes.refusal``): any count of a side the minutes prin
 must equal the names read on that side, and no member may be on one side twice, as two names matched to one member
 would be. A vote that fails, and every vote the reader found and left out, is stored in the ``refused`` table with
 why, which the status page counts.
+
+Each vote then keeps the id it had before, wherever the reader now places it on its item (vote_ids.py; decision 84).
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import json
 import re
 from collections import defaultdict
 
-from councils import store
+from councils import store, vote_ids
 from councils.config import Settings
 from councils.parse import declarations, redact, votes
 from councils.parse.votes import Member
@@ -157,6 +159,9 @@ def run(settings: Settings, gss: str) -> dict:
                 "year": it["year"], "member_id": member_id, "name": dcl.name, "interest": dcl.interest,
                 "excerpt": redact.redact(dcl.excerpt, surnames)[0],
             })
+    # each vote keeps the id it had, wherever the reader now places it on its item (decision 84)
+    vote_rows, ids = vote_ids.settle(vote_ids.known(root, gss), vote_rows)
+    store.parquet.write(root, "vote_ids", gss, ids)
     store.parquet.write(root, "votes", gss, vote_rows)
     store.parquet.write(root, "declarations", gss, decl_rows)
     store.parquet.write(root, "refused", gss, refused_rows)
