@@ -251,7 +251,9 @@ its pages gets "robots.txt forbids crawling" and nothing is read: that would sto
 (`*.cmis.uk.com`, `*.cmis-ni.org`, whose robots.txt is `Disallow: /`) and Nottinghamshire's documents (`Disallow:
 /DMS/Document.ashx`). A 401, 403, 429 or a bot check's page stops the council's load with an error; it isn't retried
 or worked around. (A redirect to `login.aspx`, as Norwich's home page does, is a page that needs a login, not a
-refusal: it is skipped.)
+refusal: it is skipped.) A page that isn't the page asked for (Sunderland answers some postbacks with its home page)
+is a failed request, never cached; a committee's walk that fails so starts again from its first page fetched anew
+(decision 83).
 
 | Page | Used for |
 |---|---|

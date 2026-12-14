@@ -1595,7 +1595,8 @@ marked (the owner, 21 November 2026, answer 9).
   answer 1).** Topic pages go live every Sunday with nobody reading them first. So where any text with no source
   (no citation given, or every citation failed: `checked.flagged`) in a new version names a person, by an honorific
   (Councillor, Cllr, Mr, Mrs, Ms, Miss, Dr, Sir, Dame, Lord, Lady, Baroness, Alderman, Cynghorydd) or by the name of
-  a councillor its sources name, or gives a vote tally (a number beside for, against, abstained, voted or members,
+  a councillor its sources name (not inside a council's name of more than one word: "Bath and North East Somerset's
+  Cabinet" held one back on 13 December 2026), or gives a vote tally (a number beside for, against, abstained, voted or members,
   or "30 votes to 12"), the new version isn't saved as the topic's, and the previous one stays
   (`topics.held_back`, after the "no records" step in `topics.refresh`). The run's log says so, with the words that
   held it back ("not published: text with no source names a person: “…”, so the previous briefing stays"), the
@@ -2347,3 +2348,51 @@ above). Each was a table set out wrongly by the new step, now fixed, with tests 
 Read again on a development machine with this part: the minutes of every vote the update took away (from the
 server's cache, which Ashfield's site, refusing the development machine, could not give) read as before but for
 Brighton's two; the minutes fetched for K9 and every Barnet meeting with a vote read as with the first part.
+
+## 83. A CMIS site's home page is no answer for a committee's or a meeting's page
+
+Sunderland's `councils load` of 14 December 2026, after its site came back, found its Cabinet and its Council and no
+meetings, and reported no error. A committee's meetings are listed ten to a page, and each further page is reached by
+posting the page before it back (docs/DATA.md, "CMIS"). Sunderland's site answers such a post with its home page,
+served as a success, when the page posted back was fetched in another session, and sometimes within one. The home
+page was cached as the page asked for. The next attempt read it from the cache again ("asked for page 10, got 1"),
+which is how the update of 10 December lost Sunderland's Council and decision 78's retry didn't bring it back. A
+first page cached so, with no meetings on it, was even taken for a committee that stopped meeting and checked again
+only monthly.
+
+- **Each page must be the page asked for** (`cmis.Client.page`, ``expect``). A committee's page holds its module's
+  controls (`ViewCommitteeDetails_`), a meeting's its own (`ViewMeetingPublic_`) and a councillor's theirs
+  (`ViewCMIS_Person`), as every CMIS site seen does (Essex, Luton, Norwich, Nottinghamshire, Sunderland, Warwick).
+  Anything else is a failed request: it is not cached, and a cached copy without it is fetched again, so the pages
+  cached wrongly before are mended by the next update. A page fetched outright is asked for again up to three times.
+- **A page turned from a stale one starts again from a fresh one.** Where a committee's walk fails (a page not in
+  the cache, reached only from cached pages of an earlier session), its first page is fetched again and the walk
+  repeated from it (`cmis.list_meetings`); `cmis.fetch`'s second attempt does the same. A meeting's further pages of
+  attendance or declarations do likewise from the meeting's page fetched again (`cmis.fetch_meeting`).
+
+Read again on a development machine with the cache of the failed load: both committees' walks failed, were started
+again and listed 88 Cabinet and 71 Council meetings, every one since May 2018.
+
+## 84. A named vote keeps its id
+
+A named vote's address is its agenda item's id and a number (`/votes/E06000043:9562:75779:1`), and the number was the
+vote's place among those the parser read on the item. A parser that learned to read one more table on an item gave
+the votes after it new numbers: in the comparison of 13 December 2026, Brighton and Hove's 9565:77133 and 8152:70297
+had theirs moved along by one. A reader's saved link, a briefing's citation, and a caution, a hiding or a statement
+filed under the address then showed another vote. Before the site is announced, the number is fixed
+(`src/councils/vote_ids.py`):
+
+- **Each vote is matched to the item's earlier ones.** The votes read now are paired, in order, with those the item
+  had before, by who voted and how; two readings are one vote only where they share at least half their voters. Of
+  the ways to pair the two lists in order, the closest overall is taken, so an amendment and the motion with the same
+  members keep their order, and a vote read again with its sides corrected (Barnet, decision 82) keeps its address.
+- **A vote matched keeps its number; a new one takes the next number never used on the item.** The table
+  `vote_ids` (one file per council beside its votes) keeps every vote each item has had, the ones no longer read
+  too: a vote a later guard leaves out and a still later parser reads again takes its number back, and no number is
+  ever given to two different votes.
+- **Nothing changes now.** The first time a council is read with this, its stored votes are its earlier ones.
+
+The implementer's choices: pairing in order rather than by likeness alone; "half the voters" as the least two
+readings must share; numbering a new vote after every number used rather than by its place, so the votes on one
+item are listed in the order they were first read, which is the minutes' order except where a parser later read one
+ahead of others.

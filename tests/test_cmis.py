@@ -233,10 +233,10 @@ def test_a_committees_pages_are_walked_back_to_the_start_date():
     class FakeClient:
         council = "E08000024"
 
-        def cached(self, name):
+        def cached(self, name, expect=None):
             return None
 
-        def page(self, name, url, refresh=False, max_age_days=None, postback=None):
+        def page(self, name, url, refresh=False, max_age_days=None, postback=None, expect=None):
             if postback is None:
                 return first, True
             posted.append(postback[1])
@@ -272,7 +272,7 @@ def test_a_committee_whose_meetings_cant_be_listed_stores_nothing(tmp_path, monk
     cabinet_ref = cmis.CommitteeRef(2, "Cabinet", "https://x.example/c2")
     calls = {"Council": 0}
 
-    def listing(client, committee, start, end):
+    def listing(client, committee, start, end, refresh=False):
         if committee.title == "Council":
             calls["Council"] += 1
             if calls["Council"] <= fails:
@@ -349,3 +349,61 @@ def test_a_site_that_calls_its_committees_boards_is_followed():
     assert [p.rsplit("/", 1)[-1] for p in pages] == ["CouncilandBoards.aspx", "TerminatedBoards.aspx"]
     assert committees.kind("Leadership Board", "S12000038") == "policy"
     assert committees.kind("Council", "S12000038") == "council"
+
+
+def _client_answering(tmp_path, monkeypatch, answers: list[str]) -> cmis.Client:
+    """A Client whose site answers each request with the next of ``answers`` (robots.txt allowing everything)."""
+    import httpx
+
+    monkeypatch.setenv("COUNCILS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(cmis.Client, "allowed", lambda self, url: True)
+    monkeypatch.setattr(cmis.Client, "_delay", lambda self, url: 0.0)
+    client = cmis.Client(load_settings(), "E08000024", SUNDERLAND)
+    queue = list(answers)
+    client.http = httpx.Client(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, text=queue.pop(0), headers={"content-type": "text/html"})))
+    return client
+
+
+def test_a_home_page_given_for_a_committees_page_is_not_kept(tmp_path, monkeypatch):
+    """Sunderland's site sometimes answers a page of a committee's meetings with its home page (November and December
+    2026): it answers a page turned from one fetched in another session so. That page was stored, so the retry read it
+    again, and the council loaded with no meetings. It is now refused and not stored, and the walk starts again."""
+    committee = cmis.CommitteeRef(1966, "Council", f"{SUNDERLAND}/c1966")
+    home, first, page8 = page("sunderland_home.html"), page("sunderland_committee_1966.html"), \
+        page("sunderland_committee_1966_page8.html")
+    monkeypatch.setattr(cmis.time, "sleep", lambda s: None)
+    # page 8 answered with the home page, and again when the walk starts over from the committee's page
+    client = _client_answering(tmp_path, monkeypatch, [first, home, first, home])
+    with pytest.raises(cmis.CmisError, match="answered with another page"):
+        cmis.list_meetings(client, committee, date(2025, 6, 1), date(2026, 4, 1))
+    stored = sorted(p.name for p in (tmp_path / "raw" / "cmis" / "E08000024").rglob("*.gz"))
+    assert stored == ["first.html.gz"]                      # the home page given for page 8 is not kept
+    # the next attempt (a new session) posts back from the cached first page, which the site doesn't accept, so it
+    # fetches the committee's page again and turns to page 8 from that
+    client.http = _client_answering(tmp_path, monkeypatch, [home, first, page8]).http
+    refs = cmis.list_meetings(client, committee, date(2025, 6, 1), date(2026, 4, 1))
+    assert [r.id for r in refs] == [11499, 11500, 11501, 11502, 11503, 11699, 11504]
+
+
+def test_a_wrong_page_already_in_the_cache_is_fetched_again(tmp_path, monkeypatch):
+    """A home page stored before the check (as Sunderland's committee pages were) is not used: it is fetched again."""
+    client = _client_answering(tmp_path, monkeypatch, [page("sunderland_meeting_9690.html")])
+    client._store(client._path("meeting/9690.html.gz"), page("sunderland_home.html"))
+    text, fresh = client.page("meeting/9690", f"{SUNDERLAND}/m9690", expect=cmis.MEETING_PAGE)
+    assert fresh and cmis.MEETING_PAGE in text
+    assert client.cached("meeting/9690", expect=cmis.MEETING_PAGE) == text
+
+
+def test_a_grid_page_missing_from_the_cache_is_reached_from_the_meeting_page_fetched_again(tmp_path, monkeypatch):
+    """A meeting's second page of attendance, posted back from a meeting page cached in an earlier session, is
+    answered with the home page: the meeting's page is fetched again and the grid turned from that."""
+    meeting, attended2, home = page("norwich_meeting_1506.html"), page("sunderland_meeting_11503_attended_2.html"), \
+        page("sunderland_home.html")
+    assert cmis.pager(meeting, "gridAttended") == (1, 2)
+    client = _client_answering(tmp_path, monkeypatch, [home, meeting, attended2])
+    client._store(client._path("meeting/1506.html.gz"), meeting)
+    ref = cmis.MeetingRef(1506, 2, date(2019, 3, 6), f"{NORWICH}/m1506")
+    text, extra, fresh = cmis.fetch_meeting(client, ref)
+    assert fresh and text == meeting and extra == [("gridAttended", attended2)]
+    assert client.cached("meeting/1506_gridAttended_2", expect=cmis.MEETING_PAGE) == attended2
