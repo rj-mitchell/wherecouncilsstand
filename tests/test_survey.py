@@ -309,7 +309,7 @@ def test_requests_to_one_site_are_spaced_and_crawl_delay_is_honoured(script, mon
 
 def test_the_councils_surveyed_are_those_with_no_meetings_system_or_the_ones_named(script):
     rows = script.chosen()
-    # every council the registry gives no meetings system (34 on 29 November 2026, 11 on 15 December 2026)
+    # every council the registry gives no meetings system (34 on 29 November 2026, 10 on 15 December 2026)
     assert len(rows) == sum(1 for c in councils().values() if c.modgov_status == "none" and not c.is_authority)
     assert rows and {r["modgov_status"] for r in rows} == {"none"}
     assert all(r["website"].startswith("https://") for r in rows)

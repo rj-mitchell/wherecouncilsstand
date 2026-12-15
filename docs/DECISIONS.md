@@ -725,6 +725,11 @@ visitor who opens the link see the folders, by a cookie it sets for them, and th
 does at each load. That is the link working as published, not a way round a refusal; a sign-in page in place of a
 folder stops the load.
 
+Cannock Chase, also added that day, prints each meeting's minutes only inside a later meeting's papers pack, from
+which they are cut out. The minutes of exempt business ("Part 2") printed in the same packs are left out, though
+public: they are about confidential matters, often a named member of staff, and the site records what councils
+decide in public.
+
 Also decided by the owner on 15 December 2026: the two councils on Public Minutes (Armagh City, Banbridge and
 Craigavon, and Fermanagh and Omagh) are read directly from the service that fills its pages, run by its supplier at
 www.decisiontime.online, asked as the councils' own pages ask it, under the crawler's own name, without waiting for an

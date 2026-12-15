@@ -36,7 +36,7 @@ E08000002,BUR,Bury Metropolitan Borough Council,england,metropolitan,E12000002,h
 E08000033,CLD,Calderdale Metropolitan Borough Council,england,metropolitan,E12000003,https://www.calderdale.gov.uk,https://calderdale.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000008,CAB,Cambridge City Council,england,district,E12000006,https://www.cambridge.gov.uk,https://democracy.cambridge.gov.uk,ok,local-democracy-uk,modgov
 E10000003,CAM,Cambridgeshire County Council,england,county,E12000006,https://www.cambridgeshire.gov.uk,https://cambridgeshire.cmis.uk.com/ccc_live,ok,researched,cmis
-E07000192,CAN,Cannock Chase District Council,england,district,E12000005,https://www.cannockchasedc.gov.uk,,none,,modgov
+E07000192,CAN,Cannock Chase District Council,england,district,E12000005,https://www.cannockchasedc.gov.uk,https://www.cannockchasedc.gov.uk/council/council-and-committees-minutes-reports-and-agendas,ok,council website,docsite
 E07000106,CAT,Canterbury City Council,england,district,E12000008,https://www.canterbury.gov.uk,https://democracy.canterbury.gov.uk,ok,local-democracy-uk,modgov
 E07000069,CAS,Castle Point Borough Council,england,district,E12000006,https://www.castlepoint.gov.uk,https://castlepoint.cmis.uk.com/castlepoint,ok,researched,cmis
 E06000056,CBF,Central Bedfordshire Council,england,unitary,E12000006,https://www.centralbedfordshire.gov.uk,https://centralbeds.moderngov.co.uk,ok,council website,modgov

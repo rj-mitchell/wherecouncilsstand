@@ -672,6 +672,19 @@ What the layouts gained with them:
 Checked on the cached pages of every earlier website council's trial: their meetings, minutes and attendance are
 unchanged.
 
+**Cannock Chase** (set up 15 December 2026) publishes no minutes of their own: each meeting's page has only its full
+papers pack ("Full Papers - Council - 18 November 2026"), and a meeting's minutes are printed in a later meeting's
+pack, the first paper put to it. The `packs` layout lists the meetings as `listing` does (the council's pages for the
+council, its extraordinary meetings and the cabinet, since May 2023) and reads the packs of each meeting's next
+three for a section headed as its minutes ("Minutes of the Meeting of the Council ... On Wednesday 30 September
+2026"), cut out up to "The meeting closed". A heading whose date has no year ("On Wednesday 9 October at 6:00
+p.m.") is matched by day and month. The minutes of a meeting's exempt business, which the packs print after its
+public minutes under the same heading marked "Part 2", are left out: they are about confidential matters, often a
+named member of staff. Trial since May 2023: 73 meetings, 67 with minutes; 27 to 37 members at council meetings
+(three of whose minutes list the members with no "Present" heading, so none are read); no named votes read.
+Missing: the three newest, whose minutes aren't yet in a pack, and three cabinet
+meetings (16 January 2025, 17 February 2025 and 16 April 2026) whose minutes are in no pack on the site.
+
 **Public Minutes** (Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh; read since 15 December 2026, by
 the owner's decision recorded under decision 41). The councils' Public Minutes pages are empty until their script
 fills them from the supplier's service, `www.decisiontime.online/face`, with the council's key, which the pages' own
@@ -694,9 +707,6 @@ Antrim and Newtownabbey.
 
 Not yet read:
 
-- **Cannock Chase**: its meetings list fits `listing`, but it publishes no minutes on its own, only inside the next
-  meeting's papers pack ("Minutes of the Meeting of the Council ... 30 September 2026" after the agenda), which
-  would need the minutes cut out of the pack.
 - The other councils on pages of their own design not yet looked at.
 - Sites that refuse or don't answer a development machine, so their pages have not been seen, though some may
   answer the server: East Staffordshire and Inverclyde (the connection fails); Comhairle nan Eilean Siar and East
