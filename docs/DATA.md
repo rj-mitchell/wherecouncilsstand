@@ -134,6 +134,27 @@ What was found:
     - Two meetings in one day. Where a committee met twice that day, only a document dated with the day is taken,
       and only if it is the one so dated. A document carrying the meeting's own date is looked for up to eight
       meetings ahead (the rest at the next three).
+  - Added later on 15 December 2026 (Kirklees, South Gloucestershire, Edinburgh, Torfaen, Bristol):
+    - More minutes items. "Minute" followed straight away by a date is one ("Minute - 28 August 2025": Edinburgh).
+      So is an approval naming the body in up to two words ("Confirmation of Cabinet minutes - 08/09/2020":
+      Torfaen), but never exempt, confidential, restricted or private minutes. An item that starts with the
+      committee's own name ("City of Edinburgh Council - Minute of 12 March 2020") is read without the name;
+      another body's ("Culture and Communities Committee - Minute of ...") is not.
+    - Withdrawn meetings. A meeting whose status says "Withdrawn" (South Gloucestershire's reserve budget meetings)
+      or the Welsh "Gohiriwyd" (postponed: Torfaen) wasn't held, like a cancelled one, and is counted as
+      "cancelled, postponed or withdrawn".
+    - A day without a year. In a minutes document's title, a day and month with no year ("Full Council 8 Sep Draft
+      Minutes": Bristol; "16 October Minutes": Kirklees) is read as the latest such day on or before the meeting
+      whose agenda carries it, as CMIS titles are read. Such a document is never taken as an undated one, and the
+      rule isn't used where the committee met twice that day.
+    - Full council meetings under other committees. Where a full council meeting finds no minutes among its own
+      committee's next meetings, the council's next three full council meetings held, under any committee, are
+      searched (Kirklees's annual and extraordinary councils). Only a document dated that day is taken, at an item
+      naming no other body (cabinet, committee, authority, board and the like), and never a paper or confidential
+      minutes. It is taken only if it is the one such document, and only if no other meeting read fell that day.
+    - No undated document across another council meeting. Where a full council meeting under another committee
+      came between a meeting and its committee's next one, no document that gives no day is taken for it: the
+      minutes meant may be that other meeting's.
 - A committee whose meetings can't be listed (East Hampshire's council meetings, once, November 2026) is tried
   again; if it fails twice, nothing is stored for the council, so the next load or update tries again, rather than
   storing it with a committee missing.

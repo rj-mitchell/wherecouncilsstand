@@ -61,7 +61,9 @@ def test_each_meeting_and_the_council_say_why(settings):  # noqa: F811
         meeting(2, DAY + timedelta(days=30), minutes_gap="no_document", items_with_decisions=0),
         meeting(3, DAY + timedelta(days=60), minutes_gap="no_document", items_with_decisions=0),
         meeting(4, DAY + timedelta(days=90), minutes_gap="scanned", items_with_decisions=0),
-        meeting(5, DAY + timedelta(days=120), status="Meeting cancelled", minutes_gap="", items_with_decisions=0),
+        # a meeting withdrawn is counted as one cancelled ("Withdrawn; (Reserve Budget)": South Gloucestershire)
+        meeting(5, DAY + timedelta(days=120), status="Withdrawn; (Reserve Budget)", minutes_gap="",
+                items_with_decisions=0),
         meeting(6, recent, minutes_gap="", items_with_decisions=0)])
     store.parquet.write(root, "attendance", BARNSLEY, attendance(1, DAY))
     store.parquet.write(root, "items", BARNSLEY, [item(1, 1, DAY, "Motion", "Agreed.", "html")])
@@ -73,8 +75,8 @@ def test_each_meeting_and_the_council_say_why(settings):  # noqa: F811
     assert page["gaps"] == {"no_document": 2, "scanned": 1, "cancelled": 1, "not_yet": 1}
     assert page["coverage"] == "partial"
     said = " ".join(page["reasons"])
-    assert ("Minutes text for only 17% of meetings. Of the 5 without: 2 no minutes document found; 1 cancelled or "
-            "postponed; 1 from the last 120 days, whose minutes may not be published yet; 1 minutes that are images of "
+    assert ("Minutes text for only 17% of meetings. Of the 5 without: 2 no minutes document found; 1 cancelled, "
+            "postponed or withdrawn; 1 from the last 120 days, whose minutes may not be published yet; 1 minutes that are images of "
             "pages the site couldn’t read.") in said
     assert "often published only as documents" not in said
     text = plaintext.council_text(page)

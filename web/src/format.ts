@@ -46,7 +46,7 @@ export const CAUTION_MARK = "may be misread";
  * yet" only for a meeting in the last 120 days. The server says the same (src/councils/api/data.py, MINUTES_GAP). */
 export const MINUTES_GAP: Record<string, string> = {
   not_yet: "minutes not published yet",
-  cancelled: "cancelled or postponed",
+  cancelled: "cancelled, postponed or withdrawn",
   refused: "we couldn’t read its minutes",
   scanned: "we couldn’t read its minutes",
   unknown: "we couldn’t read its minutes",

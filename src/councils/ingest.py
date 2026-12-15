@@ -269,7 +269,8 @@ def _keep_stored(root: Path, gss: str, res: Result, meetings: list[dict], items:
 def _minutes_from_documents(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
                             res: Result) -> list[dict]:
     """For meetings whose minutes aren't in the web service, read them from the minutes document attached to the
-    meeting's own agenda as "Minutes of this Meeting", else to the committee's next meeting (sources/documents.py).
+    meeting's own agenda as "Minutes of this Meeting", else to the committee's next meeting (sources/documents.py),
+    else, for a full council meeting, to the council's next meeting held under another committee (choose_elsewhere).
     A scanned document is read by OCR, and its text marked as read from a scan (decision 40). Stops at the first
     refusal: a site that blocks one document blocks them all.
 
@@ -284,6 +285,10 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
     for m in meetings:
         by_committee[m["committee_id"]].append(m)
         days[m["date"]] += 1
+    # full council meetings held, of every committee (annual, extraordinary and ordinary councils may each be one),
+    # for minutes approved under another committee (documents.choose_elsewhere)
+    council = sorted((m for m in meetings if m.get("kind") == "council"
+                      and not documents.NOT_HELD.search(m.get("status") or "")), key=lambda m: m["date"])
     extra = []
     for ms in by_committee.values():
         ms.sort(key=lambda m: m["date"])
@@ -295,8 +300,15 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
         for n, m in enumerate(ms):
             if m["items_with_minutes"] or (date.today() - m["date"]).days < 21:
                 continue
+            # a full council meeting held under another committee before this committee's next (Kirklees's annual
+            # council) may be the one whose minutes a document giving no day is: none is taken so then
+            nxt = ms[n + 1]["date"] if n + 1 < len(ms) else date.max
+            between = m.get("kind") == "council" and any(
+                x["committee_id"] != m["committee_id"] and m["date"] <= x["date"] <= nxt for x in council)
             doc = documents.own_document(m, same_day=days[m["date"]] > 1) or \
-                documents.choose(m["date"], ms[n + 1:], [x["date"] for x in ms if x is not m])
+                documents.choose(m["date"], ms[n + 1:], [x["date"] for x in ms if x is not m], undated=not between)
+            if not doc and m.get("kind") == "council" and days[m["date"]] == 1:
+                doc = documents.choose_elsewhere(m["date"], [x for x in council if x["date"] > m["date"]])
             if not doc:
                 m["minutes_gap"] = "no_document"
                 continue
