@@ -19,17 +19,24 @@ from datetime import date
 from lxml import etree
 
 from councils.parse.minutes import to_text, vote_tables
-from councils.sources.documents import DECISION
+from councils.sources.documents import DECISION, dates_in
 from councils.sources.modgov import parse_date
 
 # The agenda item at which a meeting approves the minutes of the one before; the earlier minutes are attached to it.
 # Scottish councils write "Minute" for one meeting's minutes ("Minute of Council Meeting, 25 June 2026.", "MINUTE FOR
 # APPROVAL": East Dunbartonshire); the word alone is read so only before "of" or "for", never "Minute's silence".
 # "To approve and sign the following minutes" is Caerphilly's (the charity's plan of 7 December 2026, Batch 1, item 5).
-MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm)"
-                          r"(?: and (?:sign|confirm|adopt))? (?:the )?(?:following )?)?"
+# "Record of Previous Decision Meeting - 9 January 2024" is Portsmouth's, for its Cabinet, with a document "Record of
+# previous decision meeting - 9 January 2024" or "Minutes of meeting on 25 September 2025" (15 December 2026).
+# "To agree the public minutes of the Policy and Resources Committee meeting held on 18 January 2024" is the City of
+# London's; its non-public and confidential minutes, at items of their own, are never published. "To approve as a
+# correct record the Minutes of the Ordinary Council meeting held on 11 February 2020" is Portsmouth's.
+MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm|agree)"
+                          r"(?: and (?:sign|confirm|adopt))?(?: as (?:a )?(?:correct|true) records?)? (?:the )?"
+                          r"(?:following )?(?:public )?)?"
                           r"(?:minutes\b|minute\b(?=\s+(?:of|for)\b))"
-                          r"|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion", re.I)
+                          r"|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion"
+                          r"|\brecords? of (?:the )?(?:previous|last) (?:decision )?meetings?\b", re.I)
 # An item that only introduces the minutes to be approved, each of which is an item of its own after it, named by the
 # meeting and its date with the document attached there: Caerphilly's "To approve and sign the following minutes:-",
 # then "Council held on 5th December 2023.", "Special Council held on 21st November 2023.". Its own title says
@@ -37,6 +44,10 @@ MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirm
 # held.
 FOLLOWING_MINUTES = re.compile(r"\bfollowing minutes\b|\bminutes of the following\b", re.I)
 HELD_ON = re.compile(r"\bheld on\b|\bmeeting of\b.*\b\d{4}\b|\bcynhaliwyd\b", re.I)
+# An item titled by a day alone, under a heading item "Minutes" that has no document of its own: the City of London's
+# Court of Common Council approves "9 October 2025" and "12 December 2025" so, each with its minutes ("CoCo Public
+# Minutes - December 2025 (DRAFT)"), found by the item's day (documents.choose).
+DAY_ONLY = re.compile(r"^\W*(?:\d+[.)]?\s+)?(?:\w+day,?\s+)?\d{1,2}(?:st|nd|rd|th)?\s+[a-z]+,?\s+(?:19|20)\d\d\.?$", re.I)
 # What Caerphilly's agendas really hold (its server's cache, 7 December 2026): the heading item has no title, its words
 # are in the item's text, and each minutes item is titled by the meeting alone, "Cabinet held on 22nd July 2026.",
 # with a document of the same title. An item titled so, short and ending in its date, is a minutes item with or
@@ -49,6 +60,19 @@ MEETING_HELD = re.compile(r"^(?=.{0,90}$)[^.:;]*\b(?:held on|cynhaliwyd ar)\s+(?
 # meeting's own minutes, never an earlier meeting's: they are kept with the earlier minutes marked ``own``
 # (documents.choose leaves them out; documents.own_document takes them).
 THIS_MEETING = re.compile(r"^\W*(?:\d+[.)]?\s*)?minutes (?:of|for) this meeting\b", re.I)
+# A document on a meeting's own agenda, at an item that isn't a minutes item, titled as minutes and dated with the
+# meeting's own day and no other: Rochford's older meetings carry every paper at one item "Papers", "Agenda Pack -
+# Council - 18 June 2024" beside "Minutes - Council - 18 June 2024" (15 December 2026). It is kept as the meeting's
+# own (``own`` "dated"), and taken only where no other meeting read with it fell on that day (ingest.py), so another
+# meeting's minutes of the same day are never taken. Only on an agenda with no minutes item at all: a council that
+# dates every paper with the meeting's day lays the last meeting's minutes before it so ("211019 03 Minutes Last
+# Meeting" at an item "Agenda", beside an item "Minutes": Hertfordshire). Agendas, reports, packs, the minutes of a
+# last or previous meeting, and confidential or exempt minutes are never taken so.
+OWN_DATED = re.compile(r"(?<![a-z])minutes?(?![a-z])", re.I)       # "Minutes_ Council - 25_10_2022"
+NOT_OWN_DATED = re.compile(r"\b(?:agenda|report|appendix|annex|pack|last|previous|earlier|prior|confidential|exempt|"
+                           r"part (?:2|ii|b))\b"
+                           # numbered as one of the agenda's papers: "180924 02 Minutes", "Item 3 - Minutes"
+                           r"|^\W*(?:\d{6}|\d{8})\s+\d{1,2}[a-z]{0,3}\b|\bitem\s*\d", re.I)
 
 
 @dataclass(frozen=True)
@@ -91,6 +115,8 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
 
     items = []
     earlier_minutes = []
+    own_dated = []          # documents titled as the meeting's own minutes, by its day (OWN_DATED)
+    minutes_item = False    # whether any item is a minutes item
     following = False       # under an item introducing the minutes to approve, each an item of its own (FOLLOWING_MINUTES)
     decisions = []          # each item's published decision, as HTML: read only if the meeting has no minutes
     for n, it in enumerate(root.iterfind("agendaitems/agendaitem")):
@@ -103,15 +129,21 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         title = _plain(it, "agendaitemtitle")
         # an item with no title introduces what follows in its text ("To approve and sign the following minutes:-")
         heading = title or to_text(_t(it, "agendatext"))
-        held = bool(HELD_ON.search(title))
+        held = bool(HELD_ON.search(title)) or (following and bool(DAY_ONLY.match(title)))
         if THIS_MEETING.match(title):
+            minutes_item = True
             earlier_minutes += [{"title": doc, "url": url, "item": title, "own": True} for doc, url in docs if url]
         elif MINUTES_ITEM.search(title) or (following and held) or MEETING_HELD.match(title):
             # the item's own title too: a document called "Minutes" is found by the date in the item's title
             # ("Council held on 5th December 2023": documents.choose)
+            minutes_item = True
             earlier_minutes += [{"title": doc, "url": url, "item": title} for doc, url in docs if url]
+        else:
+            own_dated += [{"title": doc, "url": url, "item": title, "own": "dated"} for doc, url in docs
+                          if url and OWN_DATED.search(doc) and not NOT_OWN_DATED.search(doc)
+                          and dates_in(doc, d) == {d}]
         following = bool(FOLLOWING_MINUTES.search(heading)) or (not title and bool(MINUTES_ITEM.search(heading.strip()))) \
-            or (following and held)
+            or (following and held) or (not docs and bool(re.fullmatch(r"\W*(?:\d+[.)]?\s*)?minutes\W*", title, re.I)))
         items.append({
             "item_id": f"{meeting_key}:{iid}",
             "meeting_id": meeting_key,
@@ -133,6 +165,8 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
             "url": f"{base}/mgAi.aspx?ID={iid}",
         })
 
+    if not minutes_item:
+        earlier_minutes += own_dated
     with_minutes = sum(1 for i in items if len(i["minutes_text"]) > 40)
     with_decisions = 0
     if not with_minutes:

@@ -27,7 +27,6 @@ with the cause.
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
 from datetime import date
 from typing import Any
@@ -41,7 +40,7 @@ CAUSES = ("not_yet", "cancelled", "refused", "scanned", "no_document", "unknown"
 RECORDED = ("refused", "scanned", "no_document")      # what a load writes in a meeting's ``minutes_gap``
 # causes that work could change: the others come by themselves, or never
 TO_GAIN = ("refused", "scanned", "no_document", "unknown")
-_CANCELLED = re.compile(r"cancel|postpon", re.I)
+_CANCELLED = documents.NOT_HELD       # "Cancelled", "Postponed", "Moved; moved to 19 June"
 
 
 def cause(m: dict[str, Any], later: list[dict[str, Any]], system: str, cache, today: date, refetch_days: int) -> str:

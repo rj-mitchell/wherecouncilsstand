@@ -144,3 +144,169 @@ def test_minutes_of_this_meeting_are_the_meetings_own_and_never_an_earlier_ones(
     # a document there titled with another day is not taken for the meeting's own
     other = rows("29/07/2021", [("Minutes for this Meeting", ["Minutes 24.06.21"])])
     assert own_document(other) is None
+
+
+# Councils whose minutes documents were missed (15 December 2026): Rochford, Lichfield and Portsmouth
+
+def _meeting(day, items, gss="E07000075", committee="Council"):
+    from lxml import etree
+
+    from councils.sources import meeting as meeting_rows
+
+    body = "".join(
+        f"<agendaitem><agendaitemid>{n}</agendaitemid><agendaitemtitle>{title}</agendaitemtitle><linkeddocuments>"
+        + "".join(f"<linkeddoc><title>{d}</title><url>https://example.org/mgConvert2PDF.aspx?ID={n}{i}</url>"
+                  "</linkeddoc>" for i, d in enumerate(docs))
+        + "</linkeddocuments></agendaitem>" for n, (title, docs) in enumerate(items, 1))
+    xml = (f"<meeting><meetingid>9</meetingid><meetingdate>{day}</meetingdate><meetingstatus>Confirmed"
+           f"</meetingstatus><agendaitems>{body}</agendaitems><attendees/></meeting>")
+    ctx = meeting_rows.Context(gss, "A Council", "https://example.org", 1, committee, "council")
+    return meeting_rows.rows(etree.fromstring(xml), ctx)[0]
+
+
+def test_a_meetings_own_minutes_among_its_papers_are_found_by_their_day():
+    """Rochford's older meetings carry every paper at one item, "Papers": the agenda pack, the reports and the
+    meeting's own minutes, titled with its day."""
+    from councils.sources.documents import own_document
+
+    june = _meeting("18/06/2024", [("Papers", ["Agenda Pack - Council - 18 June 2024", "Item 8 Report - Budget",
+                                               "Minutes - Council - 18 June 2024"])])
+    assert own_document(june)["title"] == "Minutes - Council - 18 June 2024"
+    # underscores between the figures, and right after the word (Rochford's 2022 meetings)
+    old = _meeting("25/10/2022", [("Papers", ["Agenda_ Council - 25_10_2022", "Minutes_ Council - 25_10_2022"])])
+    assert own_document(old)["title"] == "Minutes_ Council - 25_10_2022"
+    # never another meeting's of the same day, which it may be: none is taken
+    assert own_document(june, same_day=True) is None
+    # never a pack, a report, confidential minutes, a document with another day, or one with no day
+    for title in ("Agenda Pack - Council - 18 June 2024", "Report on the Minutes Procedure 18 June 2024",
+                  "Confidential Minutes - Council - 18 June 2024", "Minutes - Council - 21 May 2024",
+                  "Minutes - Council - 18 June 2024 (amended 16.07.2024)", "Minutes"):
+        assert own_document(_meeting("18/06/2024", [("Papers", [title])])) is None, title
+    # nor offered to an earlier meeting as its minutes
+    assert choose(date(2024, 5, 21), [june]) is None
+    # never on an agenda with a minutes item: a council dating every paper with the meeting's day lays the last
+    # meeting's minutes before it so (Hertfordshire's "211019 03 Minutes Last Meeting", beside an item "Minutes")
+    herts = _meeting("19/10/2021", [("Agenda", ["211019 02 Summons and Agenda", "211019 03 Minutes"]),
+                                    ("Minutes", ["Minutes"])], gss="E10000015")
+    assert own_document(herts) is None
+    for title in ("211019 03 Minutes", "211019 Minutes Last Meeting", "Item 3 - Minutes 19.10.2021"):
+        assert own_document(_meeting("19/10/2021", [("Agenda", [title])])) is None, title
+    assert own_document(_meeting("24/09/2018", [("Agenda", ["180924 01 Agenda", "180924 Minutes"])]))["title"] == \
+        "180924 Minutes"
+
+
+def test_the_previous_meetings_minutes_are_told_from_other_committees_at_a_council_agenda():
+    """Lichfield's council agenda approves the council's minutes at "To Approve as a Correct Record The Minutes of the
+    Previous Meeting", titled by month or not at all, and carries other committees' minutes for noting at items of
+    their own."""
+    from councils.sources.documents import choose
+
+    def agenda(day, previous):
+        return _meeting(day, [("Apologies For Absence (if any)", []),
+                              ("To Approve as a Correct Record The Minutes of the Previous Meeting", previous),
+                              ("Minutes of the Overview &amp; Scrutiny Committee", ["O&amp;S Minutes 19.12.2023",
+                                                                                     "O&amp;S April 2025"]),
+                              ("Minutes of the Planning Committee", ["Planning Minutes 15.01.24"])],
+                        gss="E07000194")
+
+    dec = agenda("25/02/2025", ["December Council Minutes"])
+    assert choose(date(2024, 12, 10), [dec], others=[date(2024, 10, 15), date(2025, 2, 25)])["title"] == \
+        "December Council Minutes"
+    # not another month's meeting, nor one with another meeting of the committee in that month
+    assert choose(date(2024, 11, 5), [dec], others=[date(2025, 2, 25)]) is None
+    assert choose(date(2024, 12, 10), [dec], others=[date(2024, 12, 2), date(2025, 2, 25)]) is None
+    # nor without the committee's other meetings to tell
+    assert choose(date(2024, 12, 10), [dec]) is None
+    # two months at one item, each to its own meeting, a meeting between them or not
+    two = agenda("15/04/2025", ["February 2025 Council Minutes", "March 2025 Council Minutes"])
+    assert choose(date(2025, 3, 18), [two], others=[date(2025, 2, 25), date(2025, 4, 15)])["title"] == \
+        "March 2025 Council Minutes"
+    assert choose(date(2025, 2, 25), [{"date": date(2025, 3, 18)}, two],
+                  others=[date(2025, 3, 18), date(2025, 4, 15)])["title"] == "February 2025 Council Minutes"
+    # "O&S April 2025", at another committee's item, is never the council's
+    assert choose(date(2025, 4, 15), [agenda("13/05/2025", [])], others=[date(2025, 5, 13)]) is None
+    # one document with no date at the item: the meeting before's, from the very next meeting only
+    plain = agenda("10/12/2024", ["Council - Minutes of the Previous Meeting"])
+    assert choose(date(2024, 10, 15), [plain], others=[])["title"] == "Council - Minutes of the Previous Meeting"
+    assert choose(date(2024, 7, 9), [{"date": date(2024, 10, 15)}, plain], others=[]) is None
+    # a year given must be the meeting's
+    assert choose(date(2024, 2, 27), [agenda("16/04/2024", ["February 2025 Full Council Minutes"])],
+                  others=[]) is None
+
+
+def test_portsmouths_record_of_the_previous_decision_meeting_is_its_minutes_item():
+    from councils.sources.meeting import MINUTES_ITEM
+
+    assert MINUTES_ITEM.search("Record of Previous Decision Meeting - 9 January 2024")
+    assert MINUTES_ITEM.search("Record of the last meeting")
+    assert not MINUTES_ITEM.search("Record of Decisions of the Cabinet Member for Housing")
+    cabinet = _meeting("06/02/2024", [("Record of Previous Decision Meeting - 9 January 2024",
+                                       ["Record of previous decision meeting - 9 January 2024"]),
+                                      ("Council Tax Support Fund", ["Council Tax Support Fund"])], gss="E06000044")
+    assert choose(date(2024, 1, 9), [cabinet])["title"] == "Record of previous decision meeting - 9 January 2024"
+
+
+def test_a_paper_at_a_minutes_item_is_never_taken_for_the_minutes():
+    """Portsmouth's council agendas attach the reports and amendments of the meeting whose minutes they approve, dated
+    with its day, at the item approving them."""
+    def item(day, title, docs):
+        return _meeting(day, [(title, docs)], gss="E06000044")
+
+    feb = item("16/03/2021", "To approve as a correct record the Minutes of the Ordinary Council meeting held on 9 "
+                             "February 2021", ["1. Report - Capital Strategy Report March 2021 9-2-21 FINAL",
+                                               "Item 2 - Draft Feb92021council Minutes"])
+    assert choose(date(2021, 2, 9), [feb])["title"] == "Item 2 - Draft Feb92021council Minutes"
+    march = item("19/05/2020", "Minutes of the Ordinary Council meeting held on 17 March 2020",
+                 ["Proposition (Agenda Items 9 through to 14, to be taken together)- Appointments",
+                  "Allocation of Committee seats 2020-2021"])
+    assert choose(date(2020, 3, 17), [march]) is None
+    # a document bearing the item's own title is still taken (Caerphilly)
+    held = item("01/10/2026", "Cabinet held on 22nd July 2026.", ["Cabinet held on 22nd July 2026."])
+    assert choose(date(2026, 7, 22), [held])["title"] == "Cabinet held on 22nd July 2026."
+
+
+def test_a_document_dated_with_the_day_of_two_meetings_is_taken_only_where_it_is_the_one():
+    both = _meeting("08/12/2020", [("To approve as a correct record the Minutes of the Extraordinary and Ordinary "
+                                    "Council meetings held on 10 November 2020",
+                                    ["draft  Extraordinary Minutes - 10 Nov 20 - Copy",
+                                     "draft Ordinary Minutes - 10 Nov 20"])], gss="E06000044")
+    day = date(2020, 11, 10)
+    assert choose(day, [both], others=[day, date(2020, 12, 8)]) is None
+    assert choose(day, [both], others=[date(2020, 12, 8)])["title"].startswith("draft  Extraordinary")
+    one = _meeting("08/12/2020", [("Minutes", ["Minutes 10 Nov 20"])])
+    assert choose(day, [one], others=[day])["title"] == "Minutes 10 Nov 20"
+    # nor by any rule but its own date
+    assert choose(day, [_meeting("08/12/2020", [("Minutes", ["Minutes"])])], others=[day]) is None
+
+
+def test_the_year_mistyped_in_january_is_read_from_the_item():
+    pr = _meeting("22/02/2024", [("To agree the public minutes of the Policy and Resources Committee meeting held on "
+                                  "18 January 2024", ["P&amp;R Public DRAFT Mins 18.01.23"]),
+                                 ("* To note the public minutes of the Capital Buildings Board meeting on 22 November "
+                                  "2023", ["CBB APPROVED Public Mins 22.11.22"])], gss="E09000001")
+    assert choose(date(2024, 1, 18), [pr])["title"] == "P&R Public DRAFT Mins 18.01.23"
+    # never another day and month, nor at an item that doesn't give the meeting's day
+    assert choose(date(2023, 11, 22), [pr]) is None
+    assert choose(date(2024, 1, 19), [pr]) is None
+
+
+def test_days_alone_under_a_minutes_heading_are_minutes_items():
+    """The City of London's Court of Common Council: a heading "Minutes" with no document, then an item for each
+    meeting, titled by its day alone."""
+    court = _meeting("15/01/2026", [("Minutes", []), ("9 October 2025", ["October 2025 Public Court Minutes"]),
+                                    ("12 December 2025", ["CoCo Public Minutes - December 2025 (DRAFT) x"]),
+                                    ("Non-Public Minutes", []), ("Mayoral Engagements", []),
+                                    ("15 March 2026", ["Calendar"])], gss="E09000001")
+    assert choose(date(2025, 12, 12), [court])["title"] == "CoCo Public Minutes - December 2025 (DRAFT) x"
+    assert choose(date(2025, 10, 9), [court])["title"] == "October 2025 Public Court Minutes"
+    assert choose(date(2026, 3, 15), [court]) is None
+
+
+def test_meetings_not_held():
+    from councils.sources.documents import NOT_HELD
+
+    for status in ("Cancelled", "Confirmed; Cancelled", "Postponed", "Moved; moved to 19 June",
+                   "Moved; This meeting has been moved to 20 October"):
+        assert NOT_HELD.search(status), status
+    for status in ("Confirmed", "Moved", "Confirmed; Special", "New; Rescheduled"):
+        assert not NOT_HELD.search(status), status
