@@ -16,11 +16,12 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+
+from wts_core.observe import report
 
 RATINGS = ("full", "partial", "not_yet")
 LABELS = {"full": "Full", "partial": "Partial", "not_yet": "Not yet"}      # as the councils page calls them
@@ -130,14 +131,6 @@ def summary(found: Mapping[str, Any] | None) -> str:
 
 # Adding it to the saved report
 
-def _write(path: Path, text: str) -> None:
-    """As the package saves a report: whole, and for the owner only."""
-    partial = path.with_name(path.name + ".partial")
-    partial.write_text(text, encoding="utf-8")
-    partial.chmod(0o600)
-    os.replace(partial, path)
-
-
 def add(folder: Path, week: str, earlier: Mapping[str, Mapping[str, Any]], rows: Callable[[], Iterable[Mapping[str, Any]]],
         today: date, fresh: bool) -> str:
     """Add the coverage to the report just saved for ``week``, and give the line to print. ``earlier`` is what each
@@ -149,10 +142,5 @@ def add(folder: Path, week: str, earlier: Mapping[str, Mapping[str, Any]], rows:
         found: Mapping[str, Any] | None = coverage(rows(), today, (older, earlier[older]) if older else None)
     else:
         found = earlier.get(week)
-    data, page = Path(folder) / f"{week}.json", Path(folder) / f"{week}.md"
-    saved = json.loads(data.read_text(encoding="utf-8"))
-    saved["coverage"] = found
-    _write(data, json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
-    text = page.read_text(encoding="utf-8").split(f"\n{HEADING}\n")[0].rstrip("\n")
-    _write(page, f"{text}\n\n{markdown(found)}")
+    report.add_section(Path(folder), week, "coverage", found, markdown(found))
     return summary(found)
