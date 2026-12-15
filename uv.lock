@@ -340,7 +340,7 @@ requires-dist = [
     { name = "pytesseract", specifier = ">=0.3.13" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
-    { name = "wts-core", extras = ["cli", "offsite", "ai", "cards"], url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.2/wts_core-0.4.2-py3-none-any.whl" },
+    { name = "wts-core", extras = ["cli", "offsite", "ai", "cards"], url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.3/wts_core-0.4.3-py3-none-any.whl" },
 ]
 
 [package.metadata.requires-dev]
@@ -2200,10 +2200,10 @@ wheels = [
 
 [[package]]
 name = "wts-core"
-version = "0.4.2"
-source = { url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.2/wts_core-0.4.2-py3-none-any.whl" }
+version = "0.4.3"
+source = { url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.3/wts_core-0.4.3-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.2/wts_core-0.4.2-py3-none-any.whl", hash = "sha256:2350554aa18d333228269b069989ecb9230407b11258d5ec481c0a814a6963ea" },
+    { url = "https://github.com/rj-mitchell/wts-core/releases/download/v0.4.3/wts_core-0.4.3-py3-none-any.whl", hash = "sha256:acbe0785dbe38c2f14d712aca8f4491fdcb54de398f894af5d9f449d3014d465" },
 ]
 
 [package.optional-dependencies]
