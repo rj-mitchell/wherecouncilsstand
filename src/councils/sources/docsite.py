@@ -64,6 +64,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   East Riding lists every committee's papers on one page: "entry=the_cabinet_minutes_18_november_2025"); where
   the link is in a table's row without a date, the row's date is taken (Lisburn and Castlereagh's Liferay list,
   paged "?delta=60&start=2").
+* **packs**: as **listing**, where a meeting's only document is its papers pack, and its minutes are published only
+  inside the pack of a later meeting, as the first item put to it (Cannock Chase: "Full Papers - Council - 18
+  November 2026" holds "Minutes of the Meeting of the Council ... On Wednesday 30 September 2026"). The packs of the
+  committee's next three meetings are read for a section headed as the minutes of a meeting on its date, which is cut
+  out of the pack, up to "The meeting closed" (``minutes_in_pack``).
 
 A meeting's minutes are the document titled as minutes that carries its date, in its title or its file name
 ("Cabinet-minutes-25-July-2025.pdf", "Minutes-280619.pdf", "260928_Board-Minutes-Final.pdf"), from its own documents
@@ -135,10 +140,10 @@ class Committee:
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
     layout: str             # "sections", "listing", "filtered", "pages", "calendar", "documents", "table",
-                            # "sharepoint", "docsets", "feeds" or "public-minutes"
+                            # "sharepoint", "docsets", "feeds", "public-minutes" or "packs"
     pages: tuple[str, ...]
     # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
-    # committee's names on the site's search form, joined by "|". "listing" and "filtered": a pattern its meetings'
+    # committee's names on the site's search form, joined by "|". "listing", "filtered" and "packs": a pattern its meetings'
     # links fit, by text then address ("^(?!.*cancelled)"), in place of the committee's title. "table": a pattern
     # the meeting's name fits. "calendar": another body's feed, a space, and a pattern: the committee's minutes on
     # that body's meeting pages. "feeds": the committee's references in the service ("CNL"), joined by "|".
@@ -878,6 +883,55 @@ def _rank(doc: Document, own: bool) -> tuple[int, int]:
     return (0 if final else 1 if not draft else 2, 0 if own else 1)
 
 
+# Minutes inside a later meeting's papers pack ("packs": Cannock Chase)
+
+_PACK = re.compile(r"\b(?:full\s+papers|full\s+agenda|agenda|reports?\s+pack|papers\s+pack)\b", re.I)
+# "Minutes of the Meeting of the Council", "Minutes of the Extraordinary Meeting of the Council", or a heading broken
+# over lines whose first ends "of the" ("Minutes of the Meeting of the", "Cabinet")
+_PACK_MINUTES = re.compile(r"^\s*Minutes\s+of\s+(?:the|an?)\b.*\bmeeting\b", re.I)
+_PACK_CLOSED = re.compile(r"^\s*(?:the\s+)?meeting\s+(?:closed|ended|finished|concluded|terminated)\b", re.I)
+_PACK_REPORT = re.compile(r"^\s*Item\s+No\.?\s*\d", re.I)
+# a page's footer: the meeting's name and date ("Council 30/09/26"), and the page's number on a line of its own
+_PACK_FOOTER = re.compile(r"^\s*(?:[A-Z][\w&,' -]{1,60}\s+\d{1,2}/\d{1,2}/\d{2,4}(?:\s+\d{1,3})?|\d{1,3})\s*$")
+
+
+def minutes_in_pack(text: str, d: date) -> str:
+    """The minutes of the meeting on ``d`` inside a papers pack: each section headed as the minutes of a meeting
+    ("Minutes of the Meeting of the Council", of the Cabinet, of an extraordinary or annual meeting) whose date, in
+    the next few lines ("On Wednesday 30 September 2026 at 6:00 p.m."), is ``d``, up to the line saying the meeting
+    closed, or to the next such heading or the next report ("Item No. 6.1"). A date written without its year is
+    taken by its day and month. Two meetings held that day give two sections, joined; the minutes of a meeting's
+    exempt business ("Part 2"), printed after its public minutes under the same heading, are left out. A line saying minutes are to be approved ("To approve the Minutes of the meeting held on ...")
+    is no heading: it doesn't start with them. Page footers ("Council 30/09/26", "19") are left out. Empty if none."""
+    lines = text.split("\n")
+    heads = [i for i, ln in enumerate(lines) if _PACK_MINUTES.match(ln)]
+    out = []
+    for n, i in enumerate(heads):
+        top = [ln.strip() for ln in lines[i:i + 10] if ln.strip()]
+        near = " ".join(top)[:300]
+        when = text_date(near)
+        if when is None:
+            # a date written without its year ("On Wednesday 9 October at 6:00 p.m."): its day and month
+            m = _DAY_MONTH.search(near)
+            with contextlib.suppress(KeyError):
+                if m and (int(m.group(1)), _month(m.group(2))) == (d.day, d.month):
+                    when = d
+        if when != d or "Part 2" in top[:8]:
+            # the minutes of another meeting, or of the meeting's exempt business, printed in the public pack
+            # under a heading of their own ("Part 2", "115. Request for Flexible Retirement"), which are not read
+            continue
+        end = heads[n + 1] if n + 1 < len(heads) else len(lines)
+        for j in range(i + 1, end):
+            if _PACK_CLOSED.match(lines[j]):
+                end = j + 1
+                break
+            if _PACK_REPORT.match(lines[j]):
+                end = j
+                break
+        out.append("\n".join(ln for ln in lines[i:end] if not _PACK_FOOTER.match(ln)).strip())
+    return "\n\n".join(x for x in out if x)
+
+
 def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
     """The meeting's minutes: documents titled as minutes carrying its date, its own first, then those on the
     committee's next three meetings; approved or final ones before drafts. An annual meeting's minutes, and an
@@ -1436,7 +1490,7 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 had = found.setdefault(m.date, m)
                 if had is not m:
                     had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
-    elif committee.layout in ("listing", "filtered", "pages", "calendar"):
+    elif committee.layout in ("listing", "filtered", "pages", "calendar", "packs"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
         while todo and len(seen) < 60:
@@ -1549,9 +1603,27 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         for doc in m.documents:
             by_meeting.setdefault(doc.url.partition(_DOCSET)[0], []).append(doc)
         chosen = [min(docs, key=lambda d: _rank(d, True)) for docs in by_meeting.values()]
+    elif committee.layout == "packs":
+        chosen = []                 # read below, from the next meetings' packs
     else:
         chosen = choose_minutes(m, later)
     gap = "" if chosen else "no_document"      # why there is no minutes text, where known (for `councils gaps`)
+    if committee.layout == "packs":
+        # the first of the next three meetings' packs that holds this meeting's minutes, cut out of it
+        for doc in (doc for x in later[:3] for doc in x.documents if _PACK.search(doc.label)):
+            try:
+                data = client.document(doc.url)
+            except Refused:
+                raise
+            except SiteError as e:
+                log.warning("%s pack: %s", key, e)
+                continue
+            text, source = documents.minutes_text(client.settings, data, cmis.pdf_text) if data else ("", "")
+            cut = minutes_in_pack(text, m.date)
+            if len(cut) >= documents.MIN_TEXT:
+                res.documents_read += 1
+                texts, used, gap, scanned = [cut], [doc.url], "", source == documents.SCAN
+                break
     for doc in chosen:
         try:
             data = client.document(doc.url)
