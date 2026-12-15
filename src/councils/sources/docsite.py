@@ -4,7 +4,7 @@ Yorkshire, Cumbria, and Hampshire and the Solent (November 2026), and councils t
 41). A council's attendance is read differently from an authority's: see ``members_attending``.
 
 Each authority's committees in scope, and the pages that list their meetings, are in
-``data_static/document_sites.csv``. Two layouts are read:
+``data_static/document_sites.csv``. These layouts are read:
 
 * **sections**: one or more pages listing the committee's meetings under dated headings ("31st July 2026",
   "28 September 2026 @ 2.30pm"), each followed by links to its documents (Tees Valley's WordPress pages, Hampshire
@@ -17,6 +17,10 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   "C_2024.01.31_MinutesPM.docx", Ards and North Down). Each dated minutes document is a meeting. Where a page
   lists several committees' minutes, the committee's ``match`` in the file says which are its own, by the
   document's address.
+* **table**: one page with a table of every committee's meetings, a row each, with the date, the meeting's name and
+  its documents in the row (Mid and East Antrim: "23 November 2026 | Full Council | 18:30 | Minutes (PDF)"). A row is
+  the committee's where a cell names it, or fits the committee's ``match`` in the file ("^(?:Full Council|Annual
+  Meeting)\b"), so one committee can take meetings of several names.
 * **docsets**: Suffolk County Council's own committee minutes site, which is worked by its forms and links nowhere.
   Its search form is posted for the committee's minutes (the committee's name on the form is its ``match`` in the
   file, several joined by "|"); each row found is a meeting's minutes, under the meeting's own title ("(16/07/2026),
@@ -28,7 +32,8 @@ Each authority's committees in scope, and the pages that list their meetings, ar
 * **listing**: a list of meetings, each linking to a page of its own ("Cumbria Combined Authority Board: 17 July
   2026", "2025.09.26 - Executive Board"), with its documents. The list's further pages ("?page=1") and council years
   ("2025/26") are followed (Cumbria's LocalGov Drupal directory, Hull and East Yorkshire's Jadu directory). A meeting
-  link is one whose text names the committee and a date.
+  link is one whose text names the committee (or fits its ``match``) and a date; where the link is in a table's row
+  without a date, the row's date is taken (Lisburn and Castlereagh's Liferay list, paged "?delta=60&start=2").
 
 A meeting's minutes are the document titled as minutes that carries its date, in its title or its file name
 ("Cabinet-minutes-25-July-2025.pdf", "Minutes-280619.pdf", "260928_Board-Minutes-Final.pdf"), from its own documents
@@ -98,10 +103,11 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections", "listing", "filtered", "pages", "documents" or "docsets"
+    layout: str             # "sections", "listing", "filtered", "pages", "documents", "table" or "docsets"
     pages: tuple[str, ...]
     # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
-    # committee's names on the site's search form, joined by "|"
+    # committee's names on the site's search form, joined by "|". "listing" and "table": a pattern the meeting's
+    # name fits, in place of the committee's title
     match: str = ""
 
 
@@ -161,15 +167,17 @@ def text_date(text: str) -> date | None:
 
 def document_dates(label: str, url: str) -> set[date]:
     """Dates in a document's link text and file name, in the forms these sites use: "25th Sept 2026",
-    "18.06.25", "280619" (day, month, year), "260928_Board-Minutes" (year, month, day: Hampshire and the Solent's)."""
-    name = unquote(urlparse(url).path.rsplit("/", 1)[-1])
-    name = re.sub(r"\.(?:pdf|docx?)$", "", name, flags=re.I)
+    "18.06.25", "280619" (day, month, year), "260928_Board-Minutes" (year, month, day: Hampshire and the Solent's).
+    A year more than one ahead is no meeting's: Mid and East Antrim's site puts two characters of its own before a
+    file's name, which can run into a date ("2515.06.26_CRPG_Mins")."""
+    name = re.sub(r"\.(?:pdf|docx?)$", "", file_name(url), flags=re.I)
     out: set[date] = set()
     for t in (label, name):
-        # as written but for its underscores, for a date whose parts are joined by them or by hyphens
-        # ("council_minutes_06_07_2020", "Council_Minutes-04-09-2023": Newry, Mourne and Down)
-        out |= documents.dates_in(re.sub(r"_+", "-", t))
-        t = re.sub(r"[-_]+", " ", t)
+        # as written but for its underscores and pluses, for a date whose parts are joined by them or by hyphens
+        # ("council_minutes_06_07_2020", "Council_Minutes-04-09-2023": Newry, Mourne and Down; "MM+27+10+2026",
+        # Lisburn and Castlereagh)
+        out |= documents.dates_in(re.sub(r"[_+]+", "-", t))
+        t = re.sub(r"[-_+]+", " ", t)
         out |= documents.dates_in(t)
         for run in re.findall(r"(?<!\d)(\d{6})(?!\d)", t):      # also year, month, day
             with contextlib.suppress(ValueError):
@@ -177,7 +185,7 @@ def document_dates(label: str, url: str) -> set[date]:
         for m in _ISO_DOTTED.finditer(t.replace(" ", ".")):
             with contextlib.suppress(ValueError):
                 out.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
-    return out
+    return {d for d in out if d.year <= date.today().year + 1}
 
 
 # Pages
@@ -212,12 +220,24 @@ def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "").replace("\xa0", " ")).strip()
 
 
-_DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:$|\?)|/downloads/file/|/download/", re.I)
+# a file's name ends its address, or, on two systems, comes before the end: Kentico serves "...-2026.pdf.aspx"
+# (Antrim and Newtownabbey), and Liferay ".../MM+27+10+2026++Ratified+Minutes.pdf/aa387b76-d038-..." (Lisburn and
+# Castlereagh)
+_DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:\.aspx)?(?:/[^/.?]+)?(?:$|\?)|/downloads/file/|/download/", re.I)
+_FILE = re.compile(r"\.(?:pdf|docx?)(?:\.aspx)?$", re.I)
 
 
 def is_document(href: str) -> bool:
     # the address unquoted: Newry, Mourne and Down writes the dot itself as "%2E" ("...%2D06%2D01%2Epdf")
     return bool(_DOCUMENT.search(unquote(urlparse(href).path) + ("?" if urlparse(href).query else "")))
+
+
+def file_name(url: str) -> str:
+    """The name of the file a document's address serves: the last part of the address, or the last part that names
+    a PDF or Word file (Liferay's, above), without the ".aspx" Kentico adds."""
+    parts = [unquote(p) for p in urlparse(url).path.split("/")]
+    named = [p for p in parts if _FILE.search(p)]
+    return re.sub(r"\.aspx$", "", named[-1] if named else parts[-1], flags=re.I)
 
 
 def _label(a) -> str:
@@ -270,10 +290,13 @@ def _with_page(url: str, n: int) -> str:
     return u._replace(query="&".join(query)).geturl()
 
 
-def parse_listing(text: str, page_url: str, committee: str, filtered: bool = False
+def parse_listing(text: str, page_url: str, committee: str, filtered: bool = False, match: str = ""
                   ) -> tuple[list[tuple[date, str]], list[str]]:
     """(meetings as (date, page), further pages of the list) on a page listing a committee's meetings: links whose
-    text names the committee and a date; and the list's other pages ("?page=1") and council years ("2025/26").
+    text names the committee and a date; and the list's other pages ("?page=1", or Liferay's "?delta=60&start=2")
+    and council years ("2025/26"). A link without a date in a table's row takes the date written in its row
+    (Lisburn and Castlereagh: "Full Council" beside "Tuesday, 27 October 2026"). ``match``, where given, is a pattern
+    the link's text fits in place of the committee's name ("^(?:Full Council|Annual Meeting)\b").
 
     ``filtered``: the list's address already asks for this committee alone ("?category=67106"), so every link with
     a date in its text is one of its meetings, whatever it is called ("The Annual Meeting", "Special Council Meeting
@@ -288,7 +311,8 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
         url = urljoin(page_url, a.get("href") or "").split("#")[0]
         u = urlparse(url)
         if (u.netloc.lower() == here.netloc.lower() and u.path.rstrip("/") == here.path.rstrip("/")
-                and re.search(r"(?:^|&)page=\d+(?:&|$)", u.query) and not re.search(r"(?:^|&)f(?:%5B|\[)", u.query)):
+                and re.search(r"(?:^|&)(?:page|start)=\d+(?:&|$)", u.query)
+                and not re.search(r"(?:^|&)f(?:%5B|\[)", u.query)):
             more.append(url)
     for a in _content(doc).iter("a"):
         href = a.get("href") or ""
@@ -300,7 +324,11 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
             continue
         words = _clean(a.text_content())
         d = text_date(words)
-        if d and (filtered or _key(committee) in _key(words)) and url.split("#")[0] != page_url.split("#")[0]:
+        row = a.xpath("ancestor::tr[1]")
+        if d is None and row and not filtered:
+            d = text_date(_clean(row[0].text_content()))
+        named = bool(re.search(match, words, re.I)) if match else _key(committee) in _key(words)
+        if d and (filtered or named) and url.split("#")[0] != page_url.split("#")[0]:
             meetings.append((d, url.split("#")[0]))
         elif re.fullmatch(r"(?:19|20)\d\d\s*/\s*\d\d", words):
             more.append(url.split("#")[0])
@@ -324,6 +352,28 @@ def parse_documents(text: str, page_url: str, match: str = "") -> list[Meeting]:
         if len(dates) == 1:
             d = next(iter(dates))
             found.setdefault(d, Meeting(d, page_url)).documents.append(doc)
+    return sorted(found.values(), key=lambda m: m.date)
+
+
+def parse_table(text: str, page_url: str, committee: str, match: str = "") -> list[Meeting]:
+    """The committee's meetings in a table of every committee's meetings, a row each: a cell with the date ("23
+    November 2026"), a cell with the meeting's name ("Full Council (special)"), and the meeting's documents in the
+    row (Mid and East Antrim). A row is the committee's where a cell's text names it, or, with ``match``, where a
+    cell's text fits that pattern ("^(?:Full Council|Annual Meeting)\b")."""
+    found: dict[date, Meeting] = {}
+    for tr in _content(_doc(text)).iter("tr"):
+        cells = [_clean(c.text_content()) for c in tr if c.tag in ("td", "th")]
+        d = next((text_date(c) for c in cells if len(c) <= 40 and text_date(c)), None)
+        named = any(re.search(match, c, re.I) if match else _key(committee) in _key(c) for c in cells)
+        if d is None or not named:
+            continue
+        meeting = found.setdefault(d, Meeting(d, page_url))
+        for a in tr.iter("a"):
+            href = a.get("href") or ""
+            if href and is_document(href):
+                url = urljoin(page_url, href)
+                if all(x.url != url for x in meeting.documents):
+                    meeting.documents.append(Document(_label(a), url))
     return sorted(found.values(), key=lambda m: m.date)
 
 
@@ -458,18 +508,18 @@ _ITEM_IN_NAME = re.compile(r"\bitem \d", re.I)
 def _is_item_paper(doc: Document) -> bool:
     """A paper for an item of business, by its label ("Item 18. Volume of Minutes") or its file's name
     ("261103-CM-Item-6-260923-Planning-Committee-Minutes-Final-Confirmed.pdf")."""
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ").replace("+", " ")
     return bool(_ITEM_PAPER.match(doc.label) or _ITEM_IN_NAME.search(name))
 
 
 def is_minutes(doc: Document) -> bool:
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ").replace("+", " ")
     both = f"{doc.label} {name}"
     return bool(_MINUTES.search(both)) and not _NOT_MINUTES.search(both)
 
 
 def _rank(doc: Document, own: bool) -> tuple[int, int]:
-    name = unquote(urlparse(doc.url).path.rsplit("/", 1)[-1]).replace("-", " ").replace("_", " ")
+    name = file_name(doc.url).replace("-", " ").replace("_", " ").replace("+", " ")
     final = bool(_FINAL.search(name) or _FINAL.search(doc.label))
     # a file called "...Final" is final whatever its link says ("Draft HSCCA Board Minutes" -> "...Minutes-Final.pdf")
     draft = bool(_DRAFT.search(name) and not _FINAL.search(name)) or (bool(_DRAFT.search(doc.label)) and not final)
@@ -958,10 +1008,11 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
     and drafts replaced by approved minutes)."""
     age = 0.9
     found: dict[date, Meeting] = {}
-    if committee.layout in ("sections", "documents"):
+    if committee.layout in ("sections", "documents", "table"):
         for url in committee.pages:
             text = client.page(url, max_age_days=age)
             listed = parse_sections(text, url) if committee.layout == "sections" else \
+                parse_table(text, url, committee.title, committee.match) if committee.layout == "table" else \
                 parse_documents(text, url, committee.match)
             for m in listed:
                 had = found.setdefault(m.date, m)
@@ -984,7 +1035,7 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 continue
             seen.add(url)
             got, more = parse_listing(client.page(url, max_age_days=age), url, committee.title,
-                                      filtered=committee.layout in ("filtered", "pages"))
+                                      filtered=committee.layout in ("filtered", "pages"), match=committee.match)
             for d, link in got:
                 refs.setdefault(link, d)
             todo += [u for u in more if u not in seen]
