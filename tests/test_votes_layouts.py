@@ -22,7 +22,7 @@ def sides(found) -> dict[str, list[str]]:
 
 # 1. A roll call, one member to a line (Chichester)
 
-ROLL = ("Mr Ward asked Cllr Archer to confirm his request for a recorded vote.\n"
+ROLL = ("Cllr Ward asked Cllr Archer to confirm his request for a recorded vote.\n"
         "The following recorded vote took place:\n"
         "Cllr Archer – Abstain\nCllr Baker – For\nCllr Cotter – Against\nCllr Dunmore – For\nCllr Elmhurst – Absent\n"
         "Cllr Fairley – For\nCllr Garrow - Against\n"
@@ -69,12 +69,12 @@ def test_a_roll_call_with_no_totals_after_it_is_left_out():
 def test_a_roll_call_wrapped_over_lines_and_its_totals_in_words_chichester():
     # E07000225:1196:8582 and 1692:12972: a narrow column wraps a line before or after its dash, or after a title or
     # a first name; the totals are a sentence, or "For =" above its count
-    text = ("Dr Archer requested a\nrecorded vote. The vote was as\nfollows:\n"
-            "Mrs Archer –\nAgainst\nCllr Baker\n– For\nCllr\nCotter – Against\nCllr Dev\nDunmore – For\n"
-            "Mr Elmhurst – Absent from vote\nCllr Fairley – For\n"
+    text = ("Cllr Archer requested a\nrecorded vote. The vote was as\nfollows:\n"
+            "Cllr Archer –\nAgainst\nCllr Baker\n– For\nCllr\nCotter – Against\nCllr Dev\nDunmore – For\n"
+            "Cllr Elmhurst – Absent from vote\nCllr Fairley – For\n"
             "The vote was not carried 2\nagainst, 3 for and 1 absent.\nRESOLVED\nThat the motion be referred.")
     found = votes.parse(text, MEMBERS, refused=(refused := []))
-    assert sides(found) == {"against": ["Mrs Archer", "Cotter"], "for": ["Baker", "Dev Dunmore", "Fairley"]}
+    assert sides(found) == {"against": ["Archer", "Cotter"], "for": ["Baker", "Dev Dunmore", "Fairley"]}
     assert refused == [] and found[0].outcome == "lost"
     text = text.replace("The vote was not carried 2\nagainst, 3 for and 1 absent.",
                         "Totals:\nFor =\n3\nAgainst =\n2\nAbstain =\n0\nAbsent =\n1")

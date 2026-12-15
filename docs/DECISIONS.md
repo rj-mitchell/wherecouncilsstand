@@ -2422,3 +2422,35 @@ read as voting (`votes.parse_tables`; a test on the layout with made-up members,
 
 Read again on a development machine: of the minutes fetched for K9, every Barnet meeting with a vote, the server's
 cache of the votes taken away on 13 December and Breckland's 15 items, only these three votes change.
+
+## 86. Roll calls a member to a line, columns given one after the other, and Scottish divisions with counts
+
+Found on 15 December 2026, looking at why three councils had votes found and every one held back, and no named vote
+shown: Chichester (203 held back), Rossendale (106) and Dumfries and Galloway (29). Each records named votes in a
+form the reader didn't know, and reads them now only where the minutes' own totals agree with the names, as decision
+79 requires:
+
+- **Roll calls, a member to a line** (Chichester: "Cllr Bangert – For", "The Chair (Cllr Apel): For", sometimes
+  wrapped over two lines). Five such lines or more are a roll call. Its totals must be printed straight after it
+  ("For = 22", "27 Members voted in favour, 1 Member abstained", "carried by 30 votes to 4"), and each must equal the
+  names listed with that vote; otherwise the vote is left out, and so is a roll call with no totals after it.
+- **A table whose columns come out one after the other** (Rossendale: "Name", a column of members, "Vote", a column of
+  their votes). Each name is paired with the vote in the same place. On each page both columns must be the same
+  length, and at least three rows long except on the last page; the table's totals ("For: 17") must match the paired
+  votes. If anything doesn't pair up or add up, the vote is left out. Rossendale's minutes of 2018 to 2020, where each
+  name and its vote alternate line by line in an order the PDF doesn't keep, stay left out.
+- **Scottish divisions printed with counts** (Dumfries and Galloway: "Motion – 22 votes being:- ...", "Amendment :-
+  13 being ..."). These are the two sides of a division, and each count must match the names under it. Where only
+  one option's names can be read, the vote is left out. Each new division starts its own vote, so a counter-amendment
+  is never joined to the vote before it.
+
+Trial loads from 2018 on a development machine: Chichester 33 named votes (7 left out: totals that disagree with
+their own names, two false hits on prose, an election), Rossendale 19 (29 left out), Dumfries and Galloway 63 (27
+left out: divisions between two amendments, a lone option, counts that disagree). Read again over every council
+loaded in trials that day (32 councils, among them Renfrewshire, Edinburgh, Darlington and Orkney), only these three
+councils' votes change, and none is lost. Tests with made-up names: `tests/test_votes_layouts.py`.
+
+Not changed: Glasgow records counts only ("27 voted for the amendment and 47 for the motion"); Newry, Mourne and
+Down's recorded-vote sheets come out of the PDF with their columns split and blank cells, so names can't be paired
+with votes safely. Torridge, Hertfordshire and Salford refuse the development machine, so theirs were not studied:
+they are read again by the server's next parse.
