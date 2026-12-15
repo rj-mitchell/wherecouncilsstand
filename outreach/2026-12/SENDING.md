@@ -49,6 +49,8 @@ rough ONS mid-year estimates, not checked: check them before quoting.
 | 27 | `2026-12/public-minutes.txt` | Not needed: since 15 December 2026 both councils are read from Public Minutes' service directly, by the owner's decision (docs/DECISIONS.md, 41) | Nothing more: Armagh City, Banbridge and Craigavon and Fermanagh and Omagh | 0.34m | | |
 | 29 | `2026-12/ashford.txt` | democraticservices@ashford.gov.uk | Minutes for about 86 meetings (39% today, no named votes); written 15 December 2026 | 0.13m (already listed) | | |
 | 30 | `2026-12/east-dunbartonshire.txt` | customerservices@eastdunbarton.gov.uk (general address, asked to pass it on) | Minutes for about 49 meetings (2% today); written 15 December 2026 | 0.11m (already listed) | | |
+| 31 | `2026-12/south-tyneside.txt` | democratic.services@southtyneside.gov.uk | South Tyneside, once its pages are set up (website refuses the server, checked from it 15 December 2026); written 15 December 2026 | 0.15m | | |
+| 32 | `2026-12/angus.txt` | DoakE@angus.gov.uk, copied to LEGDEM@angus.gov.uk | Angus, once its pages are set up (website refuses the server, checked from it 15 December 2026); written 15 December 2026 | 0.12m | | |
 | 28 | `2026-12/glasgow-named-votes.txt` | emma.rodger@glasgow.gov.uk | Named votes for Glasgow, which has minutes for 216 meetings and none today; a yes is unlikely | 0.63m (already listed) | | |
 
 What each address rests on, and how sure it is:
@@ -57,7 +59,10 @@ What each address rests on, and how sure it is:
   Wandsworth (new: it was an officer's; the page now links "email Committee Services" here), Richmond, Eastleigh,
   Solihull, St Helens, Tameside (the officer; his address is the one the council's agendas give), Bolton,
   Peterborough and Glasgow; Ashford (its public participation page, 15 December 2026). East Dunbartonshire
-  publishes no address for Democratic Services, only customer services' (15 December 2026). Southampton's officer is read from its own agendas (January 2026).
+  publishes no address for Democratic Services, only customer services' (15 December 2026). South Tyneside's is the one
+  its "Democracy in Action" page gives; Angus's officer and committee address are those its calling notices give
+  (Policy and Resources, September 2025), found by web search on 15 December 2026, as its site refuses this session's
+  network. Southampton's officer is read from its own agendas (January 2026).
 - As a search engine shows the council's pages, because the pages refuse requests from a development machine or
   didn't answer: Southampton's team address, Fenland, Hull, Oxfordshire, Newcastle-under-Lyme, Medway, Camden,
   Sefton (Debbie Campbell, now given as Democratic Services Manager), Northumberland, Hackney, Fife, East
