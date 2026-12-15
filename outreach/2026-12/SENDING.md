@@ -47,6 +47,8 @@ rough ONS mid-year estimates, not checked: check them before quoting.
 | 25 | `2026-12/stirling.txt` | democratic-services@stirling.gov.uk | Stirling, once its pages are set up (website refuses) | 0.09m | | |
 | 26 | `2026-11/post/isle-of-anglesey.txt` | By post: Democratic Services, Council Offices, Llangefni LL77 7TW | Isle of Anglesey (site doesn't answer) | 0.07m | | |
 | 27 | `2026-12/public-minutes.txt` | Not needed: since 15 December 2026 both councils are read from Public Minutes' service directly, by the owner's decision (docs/DECISIONS.md, 41) | Nothing more: Armagh City, Banbridge and Craigavon and Fermanagh and Omagh | 0.34m | | |
+| 29 | `2026-12/ashford.txt` | democraticservices@ashford.gov.uk | Minutes for about 86 meetings (39% today, no named votes); written 15 December 2026 | 0.13m (already listed) | | |
+| 30 | `2026-12/east-dunbartonshire.txt` | customerservices@eastdunbarton.gov.uk (general address, asked to pass it on) | Minutes for about 49 meetings (2% today); written 15 December 2026 | 0.11m (already listed) | | |
 | 28 | `2026-12/glasgow-named-votes.txt` | emma.rodger@glasgow.gov.uk | Named votes for Glasgow, which has minutes for 216 meetings and none today; a yes is unlikely | 0.63m (already listed) | | |
 
 What each address rests on, and how sure it is:
@@ -54,7 +56,8 @@ What each address rests on, and how sure it is:
 - Read on the council's own pages on 3 December 2026: Surrey, Cherwell, Rugby (new: it was the contact centre's),
   Wandsworth (new: it was an officer's; the page now links "email Committee Services" here), Richmond, Eastleigh,
   Solihull, St Helens, Tameside (the officer; his address is the one the council's agendas give), Bolton,
-  Peterborough and Glasgow. Southampton's officer is read from its own agendas (January 2026).
+  Peterborough and Glasgow; Ashford (its public participation page, 15 December 2026). East Dunbartonshire
+  publishes no address for Democratic Services, only customer services' (15 December 2026). Southampton's officer is read from its own agendas (January 2026).
 - As a search engine shows the council's pages, because the pages refuse requests from a development machine or
   didn't answer: Southampton's team address, Fenland, Hull, Oxfordshire, Newcastle-under-Lyme, Medway, Camden,
   Sefton (Debbie Campbell, now given as Democratic Services Manager), Northumberland, Hackney, Fife, East
