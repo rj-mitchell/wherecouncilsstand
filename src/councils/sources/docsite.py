@@ -16,12 +16,18 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   date in its link or its file's name ("council_minutes_2026-06-01.pdf", Newry, Mourne and Down;
   "C_2024.01.31_MinutesPM.docx", Ards and North Down). Each dated minutes document is a meeting. Where a page
   lists several committees' minutes, the committee's ``match`` in the file says which are its own, by the
-  document's address.
+  document's address. A link whose text gives a file's kind and size is a document wherever it leads ("Minutes -
+  Council 1 December 2026 (pdf 156kb)" to "/council-1-december-2026-minutes", which redirects to the file: Stafford).
 * **docsets**: Suffolk County Council's own committee minutes site, which is worked by its forms and links nowhere.
   Its search form is posted for the committee's minutes (the committee's name on the form is its ``match`` in the
   file, several joined by "|"); each row found is a meeting's minutes, under the meeting's own title ("(16/07/2026),
   County Council"). A document is fetched as the site serves it: the meeting's page is asked for, and its form
   posted for the document. Nothing but the form's own fields is sent.
+* **feeds**: Amber Valley's committee documents service, a web service of its own behind the council's pages, which
+  answer in JSON and show nothing without script. Its operations are posted the fields the site's own pages send:
+  GetMeetingsByCommitteeRef for the committee's meetings (its reference in the service, "CNL", is its ``match`` in
+  the file), GetCommitteeDocs for each meeting's documents, and StreamCommitteeDoc for a document, by its id. The
+  file's second address, if given, is the page that shows a meeting's documents, linked as the meeting's page.
 * **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
   a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
   minutes where the page links no minutes document.
@@ -56,6 +62,7 @@ import contextlib
 import csv
 import gzip
 import hashlib
+import json
 import logging
 import re
 import threading
@@ -64,7 +71,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import quote, unquote, urljoin, urlparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlparse
 
 import httpx
 from lxml import html as lhtml
@@ -98,10 +105,11 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections", "listing", "filtered", "pages", "documents" or "docsets"
+    layout: str             # "sections", "listing", "filtered", "pages", "documents", "docsets" or "feeds"
     pages: tuple[str, ...]
     # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
-    # committee's names on the site's search form, joined by "|"
+    # committee's names on the site's search form, joined by "|". "feeds": the committee's references in the
+    # service ("CNL"), joined by "|"
     match: str = ""
 
 
@@ -218,6 +226,12 @@ _DOCUMENT = re.compile(r"\.(?:pdf|docx?)(?:$|\?)|/downloads/file/|/download/", r
 def is_document(href: str) -> bool:
     # the address unquoted: Newry, Mourne and Down writes the dot itself as "%2E" ("...%2D06%2D01%2Epdf")
     return bool(_DOCUMENT.search(unquote(urlparse(href).path) + ("?" if urlparse(href).query else "")))
+
+
+# a link's text that gives the file's kind and size ("Minutes - Council 1 December 2026 (pdf 156kb)", "(PDF, 1.14MB)"):
+# a document whatever its address, which may be a page that redirects to the file ("/council-1-december-2026-minutes",
+# Stafford)
+_SIZED = re.compile(r"\(\s*(?:pdf|word|docx?)\b[\s,.a-z]{0,8}?[\d.]+\s*[kmg]b\s*\)", re.I)
 
 
 def _label(a) -> str:
@@ -418,6 +432,58 @@ def docset_target(text: str, title: str) -> str | None:
     return None
 
 
+# Amber Valley's committee documents service ("feeds")
+
+_FEEDS = "#feeds"     # a document's address here: the service's StreamCommitteeDoc, with the document's id and committee
+
+
+def _json(text: str) -> list[dict]:
+    """A list the service answered, bare or wrapped as ASP.NET's web services wrap it ({"d": [...]})."""
+    try:
+        data = json.loads(text)
+    except ValueError as e:
+        raise SiteError(f"the service didn't answer in JSON: {text[:80]!r}") from e
+    if isinstance(data, dict):
+        data = data.get("d", [])
+    return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
+
+
+def feeds_meetings(text: str) -> list[tuple[date, str]]:
+    """(date, the meeting's reference) for each meeting in the answer to GetMeetingsByCommitteeRef
+    ([{"meetingRef": "2503", "meetingDate": "2026-09-23T00:00:00", ...}]), oldest first."""
+    out = []
+    for x in _json(text):
+        m = re.match(r"(\d{4})-(\d\d)-(\d\d)", str(x.get("meetingDate") or ""))
+        ref = str(x.get("meetingRef") or "").strip()
+        if m and ref:
+            with contextlib.suppress(ValueError):
+                out.append((date(int(m.group(1)), int(m.group(2)), int(m.group(3))), ref))
+    return sorted(out)
+
+
+def feeds_documents(text: str, service: str, committee: str) -> list[Document]:
+    """The documents in the answer to GetCommitteeDocs, each under its title, but those marked confidential, which
+    the service serves only to those signed in. A document's address is the service's StreamCommitteeDoc with the
+    document's id and committee, which the site's own form posts to fetch it (``Client.document``)."""
+    out = []
+    for x in _json(text):
+        doc_id, title = str(x.get("docId") or "").strip(), _clean(str(x.get("documentTitle") or ""))
+        if not doc_id or not title or x.get("confidential"):
+            continue
+        query = urlencode({"docId": doc_id, "committeeRef": str(x.get("committeeRef") or committee)})
+        out.append(Document(title, f"{service}/StreamCommitteeDoc?{query}{_FEEDS}"))
+    return out
+
+
+def feeds_form(url: str) -> tuple[str, dict[str, str]]:
+    """(where to post, the fields) to fetch a "feeds" document: the fields of the site's own form for it, with no
+    one signed in."""
+    u = urlparse(url.removesuffix(_FEEDS))
+    q = dict(parse_qsl(u.query))
+    return u._replace(query="").geturl(), {"docId": q.get("docId", ""), "uniqueToken": "", "authUserName": "",
+                                           "committeeRef": q.get("committeeRef", "")}
+
+
 def page_text(text: str) -> str:
     """A meeting's own page as text, one paragraph to a line, without the site's navigation: the minutes, where a
     council writes them on the page (Dundee)."""
@@ -428,12 +494,14 @@ def page_text(text: str) -> str:
 
 
 def parse_meeting_page(text: str, page_url: str) -> list[Document]:
-    """The documents linked from a meeting's own page."""
+    """The documents linked from a meeting's own page: links to files, and links whose text gives a file's kind and
+    size ("(pdf 156kb)") wherever they lead."""
     root = _content(_doc(text))
     out: list[Document] = []
     for a in root.iter("a"):
         href = a.get("href") or ""
-        if href and is_document(href):
+        if href and not href.startswith(("#", "mailto:")) and (
+                is_document(href) or _SIZED.search(_clean(a.text_content()))):
             url = urljoin(page_url, href)
             if all(d.url != url for d in out):
                 out.append(Document(_label(a), url))
@@ -448,6 +516,9 @@ _NOT_MINUTES = re.compile(r"\bextract\b|\bappendi|\baction|decision record|\bage
 _FINAL = re.compile(r"\b(?:approved|confirmed|final|signed)\b", re.I)
 _DRAFT = re.compile(r"\bdraft\b", re.I)
 _ANNUAL = re.compile(r"\bagm\b|annual (?:general )?meeting", re.I)
+# an extraordinary or special meeting's minutes ("Minutes - Extraordinary Council 14 April 2026",
+# "20251112_special_council_minute.pdf")
+_EXTRAORDINARY = re.compile(r"(?<![a-z])(?:extraordinary|special)(?![a-z])", re.I)
 _ITEM_PAPER = re.compile(r"^\s*(?:agenda\s+)?item\s*\d", re.I)         # "Item 18. Volume of Minutes": a paper for an item
 
 
@@ -478,8 +549,9 @@ def _rank(doc: Document, own: bool) -> tuple[int, int]:
 
 def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
     """The meeting's minutes: documents titled as minutes carrying its date, its own first, then those on the
-    committee's next three meetings; approved or final ones before drafts. An annual meeting's minutes held the same
-    day are kept with the ordinary meeting's (two documents). An undated minutes document is taken only where it is
+    committee's next three meetings; approved or final ones before drafts. An annual meeting's minutes, and an
+    extraordinary or special meeting's, held the same day are kept with the ordinary meeting's (a document for each
+    kind: Stafford held an ordinary and an extraordinary council on 14 April 2026). An undated minutes document is taken only where it is
     the meeting's only one and no date is written on it at all; where the others are papers for items of business
     ("Download the Minutes" beside "Item 18. Volume of Minutes", on Jadu's meetings pages), it is the only one that
     isn't. A paper for an item on the meeting's own agenda is never its minutes, and one titled as the minutes
@@ -509,11 +581,14 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
                 found.append(((3, 0), doc))
     if not found:
         return []
+    def kind(d: Document) -> str:
+        words = f"{d.label} {d.url}"
+        return "annual" if _ANNUAL.search(words) else "extraordinary" if _EXTRAORDINARY.search(words) else ""
+
     out: list[Document] = []
-    for kind in (True, False):                 # the annual meeting's minutes first, then the ordinary meeting's
+    for k in ("annual", "", "extraordinary"):   # the annual meeting's minutes first, then the ordinary meeting's
         # by rank alone: two documents of the same rank keep the order they were found in
-        same = sorted(((r, d) for r, d in found if bool(_ANNUAL.search(f"{d.label} {d.url}")) == kind),
-                      key=lambda x: x[0])
+        same = sorted(((r, d) for r, d in found if kind(d) == k), key=lambda x: x[0])
         if same:
             out.append(same[0][1])
     return out
@@ -921,6 +996,22 @@ class Client:
         _write(path, gzip.compress(r.text.encode("utf-8")))
         return r.text
 
+    def answered(self, url: str, fields: dict[str, str], max_age_days: float | None = None) -> str:
+        """What a "feeds" service's operation answers when posted ``fields``, kept as a page is (``page``)."""
+        path = self._path("pages", f"{url}#post={urlencode(sorted(fields.items()))}", ".json")
+        fresh = path.exists() and (max_age_days is None or time.time() - path.stat().st_mtime <= max_age_days * 86_400)
+        if fresh:
+            return gzip.decompress(path.read_bytes()).decode("utf-8")
+        try:
+            r = self._get(url, fields)
+        except SiteError as e:
+            if path.exists() and not isinstance(e, Refused):
+                log.warning("%s; using the cached copy", e)
+                return gzip.decompress(path.read_bytes()).decode("utf-8")
+            raise
+        _write(path, gzip.compress(r.text.encode("utf-8")))
+        return r.text
+
     def document(self, url: str) -> bytes | None:
         """A document, cached by its address (a new version of a document is published at a new address); None if it
         is neither a PDF nor a Word document. A "docsets" document's address is its meeting's page and its title:
@@ -935,6 +1026,8 @@ class Client:
             if target is None:
                 raise SiteError(f"{self.authority}: no document called {unquote(title)!r} on {page}")
             r = self._get(page, form_fields(text) | {"__EVENTTARGET": target, "__EVENTARGUMENT": ""})
+        elif url.endswith(_FEEDS):
+            r = self._get(*feeds_form(url))
         else:
             r = self._get(url)
         if not (r.content.startswith(b"%PDF") or documents.is_word(r.content)):
@@ -975,6 +1068,23 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                     had = found.setdefault(m.date, m)
                     if had is not m:
                         had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
+    elif committee.layout == "feeds":
+        # the service's address, then (if given) the site's page that shows a meeting's documents
+        service = committee.pages[0].rstrip("/")
+        public = committee.pages[1] if len(committee.pages) > 1 else service
+        for ref in committee.match.split("|"):
+            listed = feeds_meetings(client.answered(f"{service}/GetMeetingsByCommitteeRef",
+                                                    {"committeeRef": ref, "sortOrder": "DESC"}, max_age_days=age))
+            for d, meeting_ref in listed:
+                if d < start or d > end or d > date.today():
+                    continue
+                recent = (date.today() - d).days < client.refetch_days
+                text = client.answered(f"{service}/GetCommitteeDocs", {"meetingRef": meeting_ref, "publicOnly": "false"},
+                                       max_age_days=age if recent else None)
+                page = f"{public}?{urlencode({'CommitteeRef': ref, 'MeetingRef': meeting_ref})}"
+                m = found.setdefault(d, Meeting(d, page))
+                m.documents += [x for x in feeds_documents(text, service, ref)
+                                if all(x.url != y.url for y in m.documents)]
     elif committee.layout in ("listing", "filtered", "pages"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
@@ -1157,6 +1267,8 @@ _LIST_HEADER = re.compile(
 _ROLL_HEADER = re.compile(r"^\s*(?:in\s+the\s+chair|alderm[ae]n|councill?ors)\s*:\s*(?P<rest>.*)$", re.I)
 # "Irvine, S" where the initial ends the piece: not "Brown, A Smith", which is two members, initials first
 _SURNAME_INITIAL = re.compile(r"\b([A-Z][\w'’-]+),\s+([A-Z])\.?\s*(?=$|[,;|])")
+# "Aspin K M", "Jones E G R": a surname, then initials alone (Stafford's roll, a member to a line)
+_SURNAME_THEN_INITIALS = re.compile(r"^([A-Z][\w'’-]+)((?:\s+[A-Z]\.?){1,4})$")
 _NAME_TITLES = re.compile(r"\b(?:the|councill?ors?|cllrs?|aldermen|alderman|alderwoman|ald|provost|depute|bailie|"
                           r"baillie|convener|mayor|deputy|lord|chair(?:man|woman|person)?|vice|mr|mrs|ms|miss|dr)\b\.?",
                           re.I)
@@ -1171,7 +1283,12 @@ def _plain_list(text: str) -> list[Attendee]:
     list of its councillors decides which are (``members_attending``)."""
     out: list[Attendee] = []
     section, lines = "", 0
-    for raw in text[:9000].replace("\r", "").split("\n"):
+    text = text[:9000].replace("\r", "")
+    # a name broken at its hyphen across two lines is one name ("S Marshall-" then "Clarke"), and a role in brackets
+    # that runs onto the next line ("(Regulation and Community" then "Safety)") is dropped whole: Amber Valley
+    text = re.sub(r"(?<=[A-Za-z])-[ \t]*\n\s*(?=[A-Z])", "-", text)
+    text = re.sub(r"\([^()\n]{0,80}\n[^()\n]{0,80}\)", " ", text)
+    for raw in text.split("\n"):
         line = raw.strip()
         m = _LIST_HEADER.match(line)
         if m:
@@ -1180,13 +1297,16 @@ def _plain_list(text: str) -> list[Attendee]:
                        "In attendance" if "attendance" in h or h.startswith("also") else "Present")
             line, lines = m.group("rest"), 0
         elif m := _ROLL_HEADER.match(line):
-            section, line, lines = "Present", m.group("rest"), 0
+            # a rank heads a list in the section it is in ("Apologies:" then "Councillors: ...": Amber Valley), or
+            # those present where none is open
+            section, line, lines = section or "Present", m.group("rest"), 0
         elif section and _ITEM_START.match(line):
             section = ""              # the list is over: the first item of business
         if not section or not line:
             continue
         lines += 1
-        if lines > 30:                # nor does any list run on this long
+        if lines > 60:                # nor does any list run on this long (a whole council's roll, a member to a
+                                      # line: Stafford's 40)
             section = ""
             continue
         # "The Mayor (Councillor C. Cape)": the name is in the brackets; "(in the Chair)", "(in part)": nothing is
@@ -1194,6 +1314,7 @@ def _plain_list(text: str) -> list[Attendee]:
         line = _SURNAME_INITIAL.sub(r"\2 \1", re.sub(r"\([^)]*\)", " ", line))      # "Irvine, S" is S Irvine
         for piece in re.split(r"[,;|]|\band\b|\s{3,}", line):
             name = " ".join(lists.without_titles(piece.strip(), _NAME_TITLES).split()).strip(" .:-")
+            name = _SURNAME_THEN_INITIALS.sub(lambda m: f"{m.group(2).strip()} {m.group(1)}", name)
             if 2 < len(name) < 40 and re.search(r"[A-Za-z]{2}", name) and not re.search(r"\d", name):
                 out.append(Attendee(name, "", section, ""))
     return out

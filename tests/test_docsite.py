@@ -543,6 +543,29 @@ def test_a_page_listing_several_committees_minutes_is_narrowed_by_the_documents_
     assert len(docsite.parse_documents(page, "https://x.gov.uk/Minutes-2024")) == 4
 
 
+def test_a_link_whose_text_gives_a_files_size_is_a_document_wherever_it_leads():
+    """Stafford: a page for the council year lists every committee's papers, each link to a page that redirects to
+    the file ("/council-1-december-2026-minutes"), its text giving the file's kind and size."""
+    page = ('<main><a href="/council-1-december-2026-agenda">Agenda - Council 1 December 2026 (pdf 732kb)</a>'
+            '<a href="/council-1-december-2026-minutes">Minutes - Council 1 December 2026 (pdf 156kb)</a>'
+            '<a href="/council-1-december-2026-recording">Recording - Council 1 December 2026</a>'
+            '<a href="/cabinet-12-november-2026-minutes">Minutes - Cabinet 12 November 2026 (pdf 123 kb)</a>'
+            '<a href="/council-appointments-18-may-2026-minutes">Minutes - Council (Appointments) 18 May 2026 '
+            '(pdf 166kb)</a><a href="/council">Council</a></main>')
+    base = "https://x.gov.uk/26-27-committee-meetings"
+    docs = docsite.parse_meeting_page(page, base)
+    assert [d.url for d in docs] == ["https://x.gov.uk/council-1-december-2026-agenda",
+                                     "https://x.gov.uk/council-1-december-2026-minutes",
+                                     "https://x.gov.uk/cabinet-12-november-2026-minutes",
+                                     "https://x.gov.uk/council-appointments-18-may-2026-minutes"]
+    assert docs[1].label == "Minutes - Council 1 December 2026"
+    council = docsite.parse_documents(page, base, r"\.gov\.uk/council-")
+    assert [(m.date, [d.url.rsplit("/", 1)[1] for d in m.documents]) for m in council] == [
+        (date(2026, 5, 18), ["council-appointments-18-may-2026-minutes"]),
+        (date(2026, 12, 1), ["council-1-december-2026-minutes"])]
+    assert [m.date for m in docsite.parse_documents(page, base, r"\.gov\.uk/cabinet-")] == [date(2026, 11, 12)]
+
+
 def _word(body: str) -> bytes:
     import io
     import zipfile
@@ -585,6 +608,35 @@ def test_a_surname_then_an_initial_is_one_member_and_initials_first_are_not_run_
     assert names("Present: Councillors Brown, A Smith, B Jones") == ["Brown", "A Smith", "B Jones"]
     # the rank needs its colon to head a list: a sentence about councillors heads nothing
     assert names("Councillors Brown and Smith left the meeting.") == []
+
+
+def test_a_roll_of_surnames_then_initials_a_member_to_a_line_is_read_whole():
+    """Stafford: "Present (for all or part of the meeting):-", "Councillors:", then the whole council a member to a
+    line, surname first ("Aspin K M"), then the officers."""
+    names = lambda text: [a.name for a in docsite._plain_list(text)]             # noqa: E731
+    roll = [f"Member{chr(65 + n // 26)}{chr(97 + n % 26)} {chr(65 + n % 26)} {chr(65 + (n + 3) % 26)}"
+            for n in range(40)]
+    text = ("Minutes of the Council Meeting\n\nPresent (for all or part of the meeting):-\n\nCouncillors:\n\n"
+            + "\n".join(roll) + "\n\nOfficers in attendance:-\n\nT Clegg\n\nC20\n\nMinutes\n")
+    found = names(text)
+    assert len(found) == 40 and found[0] == "A D MemberAa" and found[-1] == "N Q MemberBn"
+    assert names("Councillors: Jones E G R, Beatty F E, K M Aspin") == ["E G R Jones", "F E Beatty", "K M Aspin"]
+
+
+def test_a_name_or_a_role_broken_across_two_lines_is_read_whole():
+    """Amber Valley: "Councillors: A Burslem (Communities, Street Pride and Wellbeing), S Marshall-" then "Clarke
+    (Housing and Climate Change) and E Sherman (Regulation and Community" then "Safety)."."""
+    names = lambda text: [a.name for a in docsite._plain_list(text)]             # noqa: E731
+    text = ("Present\nCouncillors:  A  Burslem  (Communities,  Street  Pride  and  Wellbeing),  S  Marshall-\n"
+            "Clarke  (Housing  and  Climate  Change)  and  E  Sherman  (Regulation  and  Community\nSafety).\n\n"
+            "In Attendance\nCouncillors: L D Cox and M G Jones.\n")
+    assert names(text) == ["A Burslem", "S Marshall-Clarke", "E Sherman", "L D Cox", "M G Jones"]
+    # "Councillors:" heads a list in the section it is in: those in attendance, or the apologies
+    assert [(a.name, a.attendance) for a in docsite._plain_list(text)][3:] == [
+        ("L D Cox", "In attendance"), ("M G Jones", "In attendance")]
+    apologies = "Present:\nCouncillors: A Burslem and E Sherman.\nOfficers present: none\nApologies:\nCouncillors: L D Cox.\n"
+    assert [(a.name, a.attendance) for a in docsite._plain_list(apologies)] == [
+        ("A Burslem", "Present"), ("E Sherman", "Present"), ("L D Cox", "Apologies")]
 
 
 def test_a_surname_that_is_a_title_is_kept_in_a_list_of_those_present():
@@ -743,3 +795,108 @@ def test_suffolk_county_council_is_set_up():
     assert [(x.title, x.layout, committees.kind(x.title, "E10000029")) for x in own] == [
         ("County Council", "docsets", "council"), ("Cabinet", "docsets", "cabinet")]
     assert [docsite.docset_entry(e) for e in own[1].match.split("|")] == [("", "Cabinet", "The Cabinet")]
+
+
+# Amber Valley's committee documents service ("feeds")
+
+FEEDS = "https://info.x.gov.uk/WebServices/Feeds/DemocracyJSON.asmx"
+FEEDS_PAGE = "https://www.x.gov.uk/council/committees-and-meetings/committee-documents"
+FEEDS_MEETINGS = (
+    '[{"meetingRef":"2504","committeeRef":"CNL","committeeName":"Full Council","meetingDate":"2026-11-25T00:00:00"},'
+    '{"meetingRef":"2503","committeeRef":"CNL","committeeName":"Full Council","meetingDate":"2026-09-23T00:00:00"},'
+    '{"meetingRef":"2490","committeeRef":"CNL","committeeName":"Full Council","meetingDate":"2025-07-16T00:00:00"},'
+    '{"meetingRef":"","committeeRef":"CNL","meetingDate":"2026-10-01T00:00:00"}]')
+
+
+def _feeds_doc(doc_id: int, number: str, title: str, confidential: bool = False) -> str:
+    import json
+
+    return json.dumps({"docId": str(doc_id), "docAgendaNum": number, "documentTitle": title, "fileSize": "1000",
+                       "fileName": title + ".pdf", "confidential": confidential, "committeeRef": "CNL"})
+
+
+FEEDS_DOCS = {
+    "2503": "[" + ",".join([
+        _feeds_doc(830, "0 Minutes", "Minutes of the Full Council meeting held on 23 September 2026 (to be confirmed "
+                                     "at the next Full Council meeting, scheduled for 25 November 2026)"),
+        _feeds_doc(776, "00 Agenda & Reports Pack", "Agenda and Reports for the Full Council meeting - 23 September "
+                                                    "2026 (all in one document)"),
+        _feeds_doc(779, "02 Item 7", "Agenda Item No 7 - Minutes of the Full Council meeting held on 15 July 2026"),
+        _feeds_doc(790, "13 Item 12", "Agenda Item No 12 - Exempt report", confidential=True)]) + "]",
+    "2504": '{"d": [' + _feeds_doc(900, "01 Agenda", "Agenda for the Full Council meeting - 25 November 2026") + "]}",
+}
+
+
+def test_the_service_answers_meetings_and_documents_in_json():
+    assert docsite.feeds_meetings(FEEDS_MEETINGS) == [
+        (date(2025, 7, 16), "2490"), (date(2026, 9, 23), "2503"), (date(2026, 11, 25), "2504")]
+    docs = docsite.feeds_documents(FEEDS_DOCS["2503"], FEEDS, "CNL")
+    assert [d.url for d in docs][:1] == [f"{FEEDS}/StreamCommitteeDoc?docId=830&committeeRef=CNL#feeds"]
+    assert len(docs) == 3                                    # the confidential report isn't listed
+    assert [d.label for d in docsite.feeds_documents(FEEDS_DOCS["2504"], FEEDS, "CNL")] == [
+        "Agenda for the Full Council meeting - 25 November 2026"]
+    # a document is fetched by posting the fields of the site's own form, with no one signed in
+    assert docsite.feeds_form(docs[0].url) == (f"{FEEDS}/StreamCommitteeDoc", {
+        "docId": "830", "uniqueToken": "", "authUserName": "", "committeeRef": "CNL"})
+
+
+class Service:
+    """Amber Valley's service: what each operation answers to the fields posted."""
+
+    def __init__(self):
+        self.asked: list[tuple[str, dict | None]] = []
+
+    def get(self, url: str, form: dict | None = None):
+        from types import SimpleNamespace
+
+        self.asked.append((url, form))
+        if url.endswith("/GetMeetingsByCommitteeRef"):
+            return SimpleNamespace(text=FEEDS_MEETINGS, content=b"")
+        if url.endswith("/GetCommitteeDocs"):
+            return SimpleNamespace(text=FEEDS_DOCS[form["meetingRef"]], content=b"")
+        return SimpleNamespace(text="", content=b"%PDF-1.7 the minutes")
+
+
+def test_the_service_is_read_by_posting_its_own_operations_and_each_answer_is_kept(tmp_path, monkeypatch):
+    from councils.config import load_settings
+    from councils.ingest import Result
+
+    monkeypatch.setenv("COUNCILS_DATA_DIR", str(tmp_path))
+    site = Service()
+    committee = docsite.Committee("E07000032", 1, "Full Council", "feeds", (FEEDS, FEEDS_PAGE), "CNL")
+    with docsite.Client(load_settings(), "E07000032") as client:
+        monkeypatch.setattr(client, "_get", site.get)
+        listed = docsite.list_meetings(client, committee, date(2026, 1, 1), date(2026, 12, 31))
+        assert [m.date for m in listed] == [date(2026, 9, 23), date(2026, 11, 25)]
+        assert listed[0].url == f"{FEEDS_PAGE}?CommitteeRef=CNL&MeetingRef=2503"
+        # the committee's meetings, then each meeting's documents in the window: only the fields the site sends
+        assert site.asked == [
+            (f"{FEEDS}/GetMeetingsByCommitteeRef", {"committeeRef": "CNL", "sortOrder": "DESC"}),
+            (f"{FEEDS}/GetCommitteeDocs", {"meetingRef": "2503", "publicOnly": "false"}),
+            (f"{FEEDS}/GetCommitteeDocs", {"meetingRef": "2504", "publicOnly": "false"})]
+        docsite.list_meetings(client, committee, date(2026, 1, 1), date(2026, 12, 31))
+        assert len(site.asked) == 3                              # the answers are kept for the day
+        # the meeting's own minutes, not the last meeting's put to it as an item
+        assert [d.url for d in docsite.choose_minutes(listed[0], listed[1:])] == [
+            f"{FEEDS}/StreamCommitteeDoc?docId=830&committeeRef=CNL#feeds"]
+        monkeypatch.setattr(docsite.documents, "minutes_text", lambda s, data, text_of=None: (
+            "MINUTES of the Full Council. " * 20, "document"))
+        meeting, items, _ = docsite._meeting(client, councils()["E07000032"], committee, "council", listed[0],
+                                             listed[1:], Result("E07000032"))
+        assert site.asked[-1] == (f"{FEEDS}/StreamCommitteeDoc", {
+            "docId": "830", "uniqueToken": "", "authUserName": "", "committeeRef": "CNL"})
+        assert meeting["items_with_minutes"] == 1 and meeting["url"] == listed[0].url
+
+
+def test_an_extraordinary_meetings_minutes_held_the_same_day_are_kept_with_the_ordinary_meetings():
+    """Stafford held an ordinary and an extraordinary council on 14 April 2026, each with its own minutes."""
+    page = ('<main><a href="/council-14-april-2026-minutes">Minutes - Council 14 April 2026 (pdf 136kb)</a>'
+            '<a href="/council-extraordinary-14-ampril-2026-minutes">Minutes - Extraordinary Council 14 April 2026 '
+            '(pdf 110kb)</a></main>')
+    [meeting] = docsite.parse_documents(page, "https://x.gov.uk/25-26-committee-meetings", r"\.gov\.uk/council-")
+    assert [d.url.rsplit("/", 1)[1] for d in docsite.choose_minutes(meeting, [])] == [
+        "council-14-april-2026-minutes", "council-extraordinary-14-ampril-2026-minutes"]
+    # two copies of one meeting's minutes are still one: the approved before the draft
+    twice = Meeting(date(2026, 4, 14), "p", [Document("Draft minutes 14 April 2026", "https://x/a.pdf"),
+                                             Document("Approved minutes 14 April 2026", "https://x/b.pdf")])
+    assert docsite.choose_minutes(twice, []) == [twice.documents[1]]
