@@ -23,10 +23,13 @@ from councils.sources.documents import DECISION
 from councils.sources.modgov import parse_date
 
 # The agenda item at which a meeting approves the minutes of the one before; the earlier minutes are attached to it.
+# Scottish councils write "Minute" for one meeting's minutes ("Minute of Council Meeting, 25 June 2026.", "MINUTE FOR
+# APPROVAL": East Dunbartonshire); the word alone is read so only before "of" or "for", never "Minute's silence".
 # "To approve and sign the following minutes" is Caerphilly's (the charity's plan of 7 December 2026, Batch 1, item 5).
 MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm)"
                           r"(?: and (?:sign|confirm|adopt))? (?:the )?(?:following )?)?"
-                          r"minutes\b|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion", re.I)
+                          r"(?:minutes\b|minute\b(?=\s+(?:of|for)\b))"
+                          r"|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion", re.I)
 # An item that only introduces the minutes to be approved, each of which is an item of its own after it, named by the
 # meeting and its date with the document attached there: Caerphilly's "To approve and sign the following minutes:-",
 # then "Council held on 5th December 2023.", "Special Council held on 21st November 2023.". Its own title says
@@ -41,6 +44,11 @@ HELD_ON = re.compile(r"\bheld on\b|\bmeeting of\b.*\b\d{4}\b|\bcynhaliwyd\b", re
 # The date follows "held on" at once and ends the title ("Council held on Tuesday, 5th December 2023.").
 MEETING_HELD = re.compile(r"^(?=.{0,90}$)[^.:;]*\b(?:held on|cynhaliwyd ar)\s+(?:\w+day,?\s+)?\d{1,2}"
                           r"(?:st|nd|rd|th|ain|af|ed|fed|ydd)?\s+\w+,?\s+(?:19|20)\d\d\.?$", re.I)
+# An item at the end of an agenda holding the meeting's own minutes, once approved ("Minutes of this Meeting",
+# "Minutes for this Meeting": Ashford, whose web service holds no minutes text before 2023). Its documents are the
+# meeting's own minutes, never an earlier meeting's: they are kept with the earlier minutes marked ``own``
+# (documents.choose leaves them out; documents.own_document takes them).
+THIS_MEETING = re.compile(r"^\W*(?:\d+[.)]?\s*)?minutes (?:of|for) this meeting\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -96,7 +104,9 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         # an item with no title introduces what follows in its text ("To approve and sign the following minutes:-")
         heading = title or to_text(_t(it, "agendatext"))
         held = bool(HELD_ON.search(title))
-        if MINUTES_ITEM.search(title) or (following and held) or MEETING_HELD.match(title):
+        if THIS_MEETING.match(title):
+            earlier_minutes += [{"title": doc, "url": url, "item": title, "own": True} for doc, url in docs if url]
+        elif MINUTES_ITEM.search(title) or (following and held) or MEETING_HELD.match(title):
             # the item's own title too: a document called "Minutes" is found by the date in the item's title
             # ("Council held on 5th December 2023": documents.choose)
             earlier_minutes += [{"title": doc, "url": url, "item": title} for doc, url in docs if url]

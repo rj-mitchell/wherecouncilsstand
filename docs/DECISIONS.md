@@ -711,6 +711,14 @@ posts its search form and each meeting's page as a browser would, sending only t
 and the choice of committee and of minutes. It is asked one request at a time under the crawler's own name, as
 every site is, and a refusal stops the load (decision 21).
 
+Added 15 December 2026: ten more (Stafford, Wyre Forest, Amber Valley, North Warwickshire, Antrim and Newtownabbey,
+Lisburn and Castlereagh, Mid and East Antrim, Clackmannanshire, East Ayrshire and Orkney; docs/DATA.md). Two of them
+are read in ways that need saying here. Amber Valley's committee pages are drawn from the council's own web service,
+which the reader asks as the site's own pages do, posting only the fields those pages send, as Suffolk's forms are
+posted. North Warwickshire has a Modern.gov site, but since it began in May 2026 it has published no agendas or
+minutes there, while its own website has every meeting's minutes since 2020: a council whose meetings system holds no
+minutes is read from where it publishes them.
+
 ## 42. Decision records, where a meeting has no minutes
 
 Decided 30 November 2026. Where a meeting has no minutes the site can read, and the council has published a record

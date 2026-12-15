@@ -309,9 +309,9 @@ def test_requests_to_one_site_are_spaced_and_crawl_delay_is_honoured(script, mon
 
 def test_the_councils_surveyed_are_those_with_no_meetings_system_or_the_ones_named(script):
     rows = script.chosen()
-    # every council the registry gives no meetings system (34 on 29 November 2026)
+    # every council the registry gives no meetings system (34 on 29 November 2026, 18 on 15 December 2026)
     assert len(rows) == sum(1 for c in councils().values() if c.modgov_status == "none" and not c.is_authority)
-    assert len(rows) > 20 and {r["modgov_status"] for r in rows} == {"none"}
+    assert len(rows) > 10 and {r["modgov_status"] for r in rows} == {"none"}
     assert all(r["website"].startswith("https://") for r in rows)
     assert [r["name"] for r in script.chosen(["e47000006", "E07000032"])] == [
         "Tees Valley Combined Authority", "Amber Valley Borough Council"]
