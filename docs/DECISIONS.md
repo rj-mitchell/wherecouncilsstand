@@ -1529,13 +1529,13 @@ own answer (the owner, 7 Dec 2026, answer 4); the rest is the plan's, and the de
   120-day refetch window), and both renderers choose the words from it (`MINUTES_GAP`, the same in `api/data.py` and
   `web/src/format.ts`): "minutes not published yet" only for a meeting in the last 120 days; "we couldn’t read its
   minutes" where its document was refused or scanned, or the cause isn't recorded; "no minutes found" where no
-  minutes document was found; "cancelled or postponed". A meeting read from its published decisions says so as
+  minutes document was found; "cancelled, postponed or withdrawn" (withdrawn added 15 December 2026). A meeting read from its published decisions says so as
   before (decision 42).
 - **A council's page says when its coverage is partial**, with the share of its meetings read and why the rest
   weren't, in the councils page's own reasons (`plaintext.partial_note`, `PartialNote` in `council.tsx`). The reason
   "Minutes text for only N% of meetings" no longer ends with the generic "(often published only as documents the
   site wouldn’t serve, or not yet)": it is followed by the causes counted from the store, most first ("Of the 268
-  without: 228 no minutes document found; 34 cancelled or postponed; …": `data.why_no_minutes`, counted by the
+  without: 228 no minutes document found; 34 cancelled, postponed or withdrawn; …": `data.why_no_minutes`, counted by the
   directory as `councils gaps` counts them, except that a council stored before causes were recorded counts them as
   unknown rather than working them out again).
 - **Caerphilly's minutes (the cause behind 228 meetings with no minutes document).** Caerphilly's agendas introduce

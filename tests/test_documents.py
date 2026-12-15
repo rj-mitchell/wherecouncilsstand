@@ -306,7 +306,132 @@ def test_meetings_not_held():
     from councils.sources.documents import NOT_HELD
 
     for status in ("Cancelled", "Confirmed; Cancelled", "Postponed", "Moved; moved to 19 June",
-                   "Moved; This meeting has been moved to 20 October"):
+                   "Moved; This meeting has been moved to 20 October", "Withdrawn; (Reserve Budget)",
+                   "Confirmed; Gohiriwyd"):
         assert NOT_HELD.search(status), status
     for status in ("Confirmed", "Moved", "Confirmed; Special", "New; Rescheduled"):
         assert not NOT_HELD.search(status), status
+
+
+# Kirklees, Edinburgh, Torfaen, Bristol and South Gloucestershire (15 December 2026)
+
+def test_minutes_items_named_by_their_body_or_a_date():
+    from councils.sources.meeting import MINUTES_ITEM
+
+    assert MINUTES_ITEM.search("Minute - 28 August 2025")
+    assert MINUTES_ITEM.search("Minute 12.03.20")
+    assert MINUTES_ITEM.search("Confirmation of Cabinet minutes - 08/09/2020 / Cadarnhau cofnodion y Cabinet")
+    assert MINUTES_ITEM.search("Approval of the Council Minutes")
+    # minutes of business taken in private are never read for the site
+    assert not MINUTES_ITEM.search("Confirmation of Exempt Cabinet Minutes - 24/11/2020")
+    assert not MINUTES_ITEM.search("Confirmation of Cabinet Exempt minutes")
+    assert not MINUTES_ITEM.search("Approval of confidential minutes")
+    # still no minute's silence, and no minute of agreement inside another title
+    assert not MINUTES_ITEM.search("One Minute silence, 5 May 2020")
+    assert not MINUTES_ITEM.search("Supplementary Agreement to Minute of Agreement for the City Region Deal")
+
+
+def test_a_minute_under_the_committees_own_name_is_its_minutes_and_another_bodys_is_not():
+    m = _meeting("30/06/2020", [
+        ("City of Edinburgh Council - Minute of 12 March 2020", ["Item 4.1 - The City of Edinburgh Council - Minute"]),
+        ("Culture and Communities Committee - Minute of 28 January 2020", ["Item 4.3 - Culture and Communities"]),
+        ("Leader's Report", ["Leader's Report"]),
+    ], gss="S12000036", committee="City of Edinburgh Council")
+    assert [d["title"] for d in json.loads(m["earlier_minutes"])] == [
+        "Item 4.1 - The City of Edinburgh Council - Minute"]
+    assert choose(date(2020, 3, 12), [m])["url"].endswith("ID=10")
+    assert choose(date(2020, 1, 28), [m]) is None
+
+
+def test_a_day_and_month_without_a_year_is_the_latest_such_day_before_the_agenda():
+    november = later(date(2026, 11, 10), "Full Council 8 Sep Draft Minutes")
+    assert choose(date(2026, 9, 8), [november])["title"] == "Full Council 8 Sep Draft Minutes"
+    assert choose(date(2025, 9, 8), [november]) is None
+    # so dated, it is no undated document to give the last meeting before, whatever its day
+    assert choose(date(2026, 10, 1), [november]) is None
+    assert choose(date(2025, 10, 16), [later(date(2026, 1, 20), "16 October Minutes")])["title"] == "16 October Minutes"
+    # not where the committee met twice that day (Bristol's two full councils of 10 November 2026)
+    assert choose(date(2026, 9, 8), [november], [date(2026, 9, 8)]) is None
+
+
+def _council(d, committee, *docs):
+    """A full council meeting held (Kirklees keeps its annual and extraordinary councils as committees of their own),
+    with the documents attached for approving earlier minutes: (title, item)."""
+    return {"date": d, "committee_id": committee, "kind": "council", "status": "Confirmed", "earlier_minutes":
+            json.dumps([{"title": t, "url": f"u/{d}/{n}", "item": i} for n, (t, i) in enumerate(docs)])}
+
+
+def test_a_council_meetings_minutes_approved_under_another_committee():
+    from councils.sources.documents import choose_elsewhere
+
+    annual = _council(date(2021, 5, 19), 2, ("7. Minutes 17.03.21", "Minutes of the Ordinary Meeting of the Council"))
+    july = _council(date(2021, 7, 14), 1, ("1. 19.05.21 Annual Council", "Minutes of Previous Meeting"),
+                    ("12. Minutes 18.11.20", "Minutes of Cabinet and Cabinet Committee - Local Issues"),
+                    ("Minutes 2021-05-19", "Minutes of Other Committees"))
+    # March's ordinary council, approved at May's annual council; May's at July's ordinary one, not the other
+    # committee's minutes of the same day
+    assert choose_elsewhere(date(2021, 3, 17), [annual, july])["title"] == "7. Minutes 17.03.21"
+    assert choose_elsewhere(date(2021, 5, 19), [july])["title"] == "1. 19.05.21 Annual Council"
+    # only at an item naming no other body
+    assert choose_elsewhere(date(2020, 11, 18), [july]) is None
+    # never an undated document
+    undated = _council(date(2021, 7, 14), 1, ("Minutes of Previous Meeting", "Minutes of Previous Meeting"))
+    assert choose_elsewhere(date(2021, 5, 19), [undated]) is None
+    # two documents of the day: neither is taken
+    two = _council(date(2021, 7, 14), 1, ("19.05.21 minutes", "Minutes"), ("19.05.21 Annual", "Minutes"))
+    assert choose_elsewhere(date(2021, 5, 19), [two]) is None
+
+
+def test_no_undated_document_where_the_caller_says_another_meeting_came_between():
+    october = _council(date(2019, 10, 16), 1, ("$$Minutes", "Minutes of Previous Meeting"),
+                       ("03. Minutes 16.07.19", "Minutes of Cabinet"))
+    assert choose(date(2019, 9, 18), [october])["title"] == "$$Minutes"
+    assert choose(date(2019, 9, 18), [october], undated=False) is None
+    assert choose(date(2019, 9, 18), [later(date(2019, 10, 16), "Minutes")], undated=False) is None
+    # a dated document is still taken
+    assert choose(date(2019, 7, 16), [october], undated=False)["title"] == "03. Minutes 16.07.19"
+
+
+def test_the_load_looks_under_another_council_committee(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from councils import ingest
+    from councils.config import load_settings
+    from councils.sources import documents
+
+    monkeypatch.setenv("COUNCILS_DATA_DIR", str(tmp_path))
+    settings = replace(load_settings(), data_dir=tmp_path)
+
+    def stored(mid, d, committee, kind="council", em=""):
+        return {"meeting_id": f"X:{mid}", "gss": "X", "date": d, "year": d.year, "committee_id": committee,
+                "kind": kind, "status": "Confirmed", "items_with_minutes": 0, "earlier_minutes": em,
+                "minutes_gap": "", "minutes_document": "", "items_with_decisions": 0}
+
+    class Site:
+        council = "X"
+
+        def has_document(self, url):
+            return False
+
+        def document(self, url):
+            return b"%PDF"
+
+    monkeypatch.setattr(documents, "pdf_text", lambda data: "The minutes of the meeting. " * 20)
+    em = json.dumps([{"title": "1. 19.05.21 Annual Council", "url": "u/1", "item": "Minutes of Previous Meeting"}])
+    rows = [stored(1, date(2021, 5, 19), 2), stored(2, date(2021, 7, 14), 1, em=em)]
+    ingest._minutes_from_documents(settings, Site(), rows, [], ingest.Result("X"))
+    assert (rows[0]["minutes_document"], rows[0]["minutes_gap"]) == ("u/1", "")
+    # with a cabinet held the same day, whose minutes the document might be, it is not taken
+    rows = [stored(1, date(2021, 5, 19), 2), stored(2, date(2021, 7, 14), 1, em=em),
+            stored(3, date(2021, 5, 19), 3, kind="cabinet")]
+    ingest._minutes_from_documents(settings, Site(), rows, [], ingest.Result("X"))
+    assert (rows[0]["minutes_document"], rows[0]["minutes_gap"]) == ("", "no_document")
+    # March's ordinary council: the one undated document at July's is not March's, with May's annual council between
+    undated = json.dumps([{"title": "Minutes", "url": "u/2", "item": "Minutes of Previous Meeting"}])
+    rows = [stored(1, date(2021, 3, 17), 1), stored(2, date(2021, 5, 19), 2),
+            stored(3, date(2021, 7, 14), 1, em=undated)]
+    ingest._minutes_from_documents(settings, Site(), rows, [], ingest.Result("X"))
+    assert [r["minutes_document"] for r in rows] == ["", "", ""]
+    rows = [stored(1, date(2021, 3, 17), 1), stored(3, date(2021, 7, 14), 1, em=undated)]
+    ingest._minutes_from_documents(settings, Site(), rows, [], ingest.Result("X"))
+    assert rows[0]["minutes_document"] == "u/2"

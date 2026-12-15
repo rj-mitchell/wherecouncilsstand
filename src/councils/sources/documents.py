@@ -56,8 +56,10 @@ OCR_PAGE_SECONDS = 120
 
 # A meeting that wasn't held, by its status: "Cancelled", "Postponed", "Moved; moved to 19 June" (Portsmouth), "Moved;
 # This meeting has been moved to 20 October" (Lichfield). A status of "Moved" alone is left as it is: the City of
-# London's Court of Common Council of 12 December 2025 is "Moved", and was held that day.
-NOT_HELD = re.compile(r"cancel|postpon|moved to\b", re.I)
+# London's Court of Common Council of 12 December 2025 is "Moved", and was held that day. "Withdrawn" ("Withdrawn;
+# (Reserve Budget)": South Gloucestershire's reserve meetings, never needed) and Welsh "Gohiriwyd" (postponed: Torfaen)
+# weren't held either.
+NOT_HELD = re.compile(r"cancel|postpon|moved to\b|withdrawn|gohiriwyd", re.I)
 
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                       "september", "october", "november", "december"], 1)}
@@ -179,7 +181,27 @@ def _norm_title(t: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
 
 
-def choose(meeting_date: date, later_meetings: list[dict], others: list[date] | None = None) -> dict | None:
+def _without_year(title: str, on: date | None) -> set[date]:
+    """Days written with a month and no year in a document's title ("Full Council 8 Sep Draft Minutes", "16 October
+    Minutes": Bristol, Kirklees), each the latest such day on or before the meeting whose agenda carries it, as CMIS's
+    titles are read (cmis.title_dates)."""
+    out: set[date] = set()
+    if on is None:
+        return out
+    for d, mon in re.findall(r"\b(?=(\d{1,2})(?:\s?(?:st|nd|rd|th))?\s+([a-z]{3,9})\b(?!\.?,?\s+\d{2,4}\b))",
+                             title.lower()):
+        if mon in MONTHS:
+            for y in (on.year, on.year - 1):
+                with contextlib.suppress(ValueError):   # not a real day that year
+                    when = date(y, MONTHS[mon], int(d))
+                    if when <= on:
+                        out.add(when)
+                        break
+    return out
+
+
+def choose(meeting_date: date, later_meetings: list[dict], others: list[date] | None = None,
+           undated: bool = True) -> dict | None:
     """This meeting's minutes document, from the earlier-minutes documents on the committee's following meetings
     (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON: each document's ``title`` and
     ``url``, and, from Modern.gov since 7 December 2026, the ``item`` it is attached to). ``others``, the dates of
@@ -191,18 +213,28 @@ def choose(meeting_date: date, later_meetings: list[dict], others: list[date] | 
 
     Where the committee met twice that day (a date in ``others``), only a document dated with the day is taken, and
     only where it is the one so dated: "draft Extraordinary Minutes - 10 Nov 20" and "draft Ordinary Minutes - 10 Nov
-    20" (Portsmouth's council) can't be told apart by their day."""
+    20" (Portsmouth's council) can't be told apart by their day.
+
+    A day and month written without a year is read as the latest such day on or before the meeting carrying the
+    document (_without_year), unless the committee met twice that day; a document so dated with another day is no
+    undated one. With ``undated`` false (a full
+    council meeting held under another committee came between: ingest.py), no document is taken by a rule for
+    documents that give no day, since that meeting's minutes may be the ones meant."""
     twice = others is not None and meeting_date in others
     for n, later in enumerate(later_meetings[:8]):
         attached = [d for d in json.loads(later["earlier_minutes"]) if not d.get("own")] \
             if later.get("earlier_minutes") else []
         docs = [d for d in attached if _SAYS_MINUTES.search(d["title"]) or not _PAPER.search(d["title"])]
         on = later.get("date")
-        dated = [d for d in docs if meeting_date in dates_in(d["title"], on)]
+        # (a day without a year only where the committee met once that day)
+        dated = [d for d in docs if meeting_date in dates_in(d["title"], on)
+                 | (set() if twice else _without_year(d["title"], on))]
         if dated:
             return None if twice and len({d["url"] for d in dated}) > 1 else dated[0]
         if n >= 3 or twice:
             continue
+        # a document dated by day and month alone is another day's minutes, not an undated one
+        docs = [d for d in docs if not _without_year(d["title"], on)]
         # a document whose own title gives no date, attached to an agenda item whose title gives this meeting's
         # ("Council held on 5th December 2023": Caerphilly, sources/meeting.py); the first, where there are several.
         # It must say it is minutes, or bear the item's own title (Caerphilly's "Cabinet held on 22nd July 2026."):
@@ -221,12 +253,46 @@ def choose(meeting_date: date, later_meetings: list[dict], others: list[date] | 
             return dated[0]
         # (not where the item it is attached to names another day: "Record of Previous Decision Meeting - 16 March
         # 2018" with "Minutes of previous meeting", Portsmouth)
-        undated = [d for d in docs if not dates_in(d["title"]) and dates_in(d.get("item") or "", on) <= {meeting_date}]
-        if n == 0 and len(attached) == 1 and undated:
-            return undated[0]   # the very next meeting approves one set of minutes, with no date given
+        if not undated:
+            continue
+        no_day = [d for d in docs if not dates_in(d["title"]) and dates_in(d.get("item") or "", on) <= {meeting_date}]
+        if n == 0 and len(attached) == 1 and no_day:
+            return no_day[0]    # the very next meeting approves one set of minutes, with no date given
         found = _of_previous_meeting(meeting_date, docs, on, n == 0, others)
         if found:
             return found
+    return None
+
+
+# An agenda item approving minutes that names a body other than the council itself ("Minutes of Cabinet", "Minutes
+# of Other Committees", "West Yorkshire Combined Authority - Minutes"): choose_elsewhere takes nothing from it.
+OTHER_BODY = re.compile(r"\b(?:cabinet|executive|committees?|sub-committees?|authority|board|panel|forum|partnership|"
+                        r"other|joint)\b", re.I)
+
+
+def choose_elsewhere(meeting_date: date, later_meetings: list[dict]) -> dict | None:
+    """A full council meeting's minutes, approved at a meeting of the council that Modern.gov keeps under another
+    committee: Kirklees's annual and extraordinary councils are committees of their own, and the minutes of each are
+    approved at the next meeting of the council, whichever committee holds it ("7. Minutes 17.03.21" at the annual
+    council of 19 May 2021; "1. 19.05.21 Annual Council" at the ordinary council of 14 July). ``later_meetings`` are
+    the council's following full council meetings held, of every committee, nearest first.
+
+    Only a document whose own title gives this meeting's day is taken (or, where its title gives none, whose item's
+    title does), never an undated one; only at an item naming no other body (OTHER_BODY), never a paper (_PAPER) nor
+    confidential or exempt minutes; and only where it is the one such document. The caller makes sure that no other
+    meeting read fell on that day."""
+    for later in later_meetings[:3]:
+        on = later.get("date")
+        docs = [d for d in json.loads(later.get("earlier_minutes") or "[]") if not d.get("own")
+                and not OTHER_BODY.search(d.get("item") or "") and not _SET_APART.search(d["title"])
+                and (_SAYS_MINUTES.search(d["title"]) or not _PAPER.search(d["title"]))]
+        dated = [d for d in docs if meeting_date in dates_in(d["title"], on) | _without_year(d["title"], on)
+                 or (not dates_in(d["title"]) and not _without_year(d["title"], on)
+                     and meeting_date in dates_in(d.get("item") or "", on))]
+        if len({d["url"] for d in dated}) == 1:
+            return dated[0]
+        if dated:
+            return None     # two documents of the day: which is the council's own is not guessed
     return None
 
 

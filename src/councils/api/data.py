@@ -44,7 +44,7 @@ from councils.registry import (
     succession,
     withheld_codes,
 )
-from councils.sources.documents import DECISION, SCAN
+from councils.sources.documents import DECISION, NOT_HELD, SCAN
 
 KIND_LABEL = {"council": "Full council", "cabinet": "Cabinet", "policy": "Policy committee", "board": "Board",
               "mayor": "Mayor’s decisions", "scrutiny": "Overview and scrutiny"}
@@ -132,12 +132,12 @@ GAP_COUNTED = {
     "refused": "minutes the council’s site wouldn’t serve to the site",
     "scanned": "minutes that are images of pages the site couldn’t read",
     "unknown": "minutes the site couldn’t read, for a reason not recorded",
-    "cancelled": "cancelled or postponed",
+    "cancelled": "cancelled, postponed or withdrawn",
     "not_yet": "from the last 120 days, whose minutes may not be published yet",
 }
 MINUTES_GAP = {
     "not_yet": "minutes not published yet",
-    "cancelled": "cancelled or postponed",
+    "cancelled": "cancelled, postponed or withdrawn",
     "refused": "we couldn’t read its minutes",
     "scanned": "we couldn’t read its minutes",
     "unknown": "we couldn’t read its minutes",
@@ -147,7 +147,7 @@ MINUTES_GAP = {
 
 def why_no_minutes(counts: dict[str, int]) -> str:
     """Why a council's meetings without minutes text have none, from the causes ``councils gaps`` counts, most first:
-    "Of the 268 without: 228 no minutes document found, 34 cancelled or postponed, 5 from the last 120 days, whose
+    "Of the 268 without: 228 no minutes document found, 34 cancelled, postponed or withdrawn, 5 from the last 120 days, whose
     minutes may not be published yet, 1 minutes the site couldn’t read, for a reason not recorded."."""
     shown = sorted(((n, c) for c, n in counts.items() if n and c in GAP_COUNTED), key=lambda x: (-x[0], x[1]))
     if not shown:
@@ -413,7 +413,8 @@ class Data:
             recorded = "coalesce(minutes_gap, '')" if "minutes_gap" in columns else "''"
             window = int(self.settings.modgov.get("refetch_days", 120))
             for gss, why, n in con.execute(
-                    "SELECT gss, CASE WHEN regexp_matches(coalesce(status, ''), 'cancel|postpon', 'i') THEN 'cancelled' "
+                    f"SELECT gss, CASE WHEN regexp_matches(coalesce(status, ''), '{NOT_HELD.pattern}', 'i') "
+                    "THEN 'cancelled' "
                     f"WHEN date > current_date - INTERVAL {window} DAY THEN 'not_yet' "
                     f"WHEN {recorded} IN ('refused', 'scanned', 'no_document') THEN {recorded} ELSE 'unknown' END, "
                     "count(*) FROM meetings WHERE coalesce(items_with_minutes, 0) = 0 GROUP BY ALL").fetchall():

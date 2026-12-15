@@ -171,7 +171,7 @@ Each stored meeting with no minutes text is counted under one cause:
 | Cause | What it means |
 |---|---|
 | `not_yet` | The meeting is newer than 120 days (`[modgov] refetch_days`), so its minutes may not be approved yet. The update reads them when they come |
-| `cancelled` | Its stored status says it was cancelled or postponed, so there are no minutes to find |
+| `cancelled` | Its stored status says it was cancelled, postponed or withdrawn, so there are no minutes to find |
 | `refused` | A minutes document was found for it, but the site refused to serve documents to the crawler. A letter is the remedy ([`outreach/`](../outreach/)), never a way round |
 | `scanned` | Its minutes document was fetched and held under 200 characters of text, and OCR gave none either (decision 40), or the document was too long to read or OCR isn't installed |
 | `no_document` | No minutes document was found for it, on its own page or on a later agenda. The minutes may be published elsewhere on the site, or under a title the reader doesn't know |

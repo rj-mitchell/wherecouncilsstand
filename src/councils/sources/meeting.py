@@ -31,10 +31,16 @@ from councils.sources.modgov import parse_date
 # "To agree the public minutes of the Policy and Resources Committee meeting held on 18 January 2024" is the City of
 # London's; its non-public and confidential minutes, at items of their own, are never published. "To approve as a
 # correct record the Minutes of the Ordinary Council meeting held on 11 February 2020" is Portsmouth's.
-MINUTES_ITEM = re.compile(r"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?|confirmation of (?:the )?|to (?:approve|confirm|agree)"
+# The word is also read before a date ("Minute - 28 August 2025": Edinburgh), and up to two words may name the body
+# whose minutes are approved ("Confirmation of Cabinet minutes - 08/09/2020": Torfaen), never "exempt" or
+# "confidential" ones: the minutes of business taken in private are left out, as on Cannock Chase's packs (decision 41).
+_BODY = r"(?:(?!exempt\b|confidential\b|restricted\b|private\b)[a-z&]+ ){0,2}"
+_DAY = r"\s*[-–:]?\s*\d{1,2}(?:st|nd|rd|th)?(?:\s+[a-z]{3,9},?\s+|[./])(?:\d{1,2}[./])?\d{2,4}\b"
+MINUTES_ITEM = re.compile(rf"^\W*(?:\d+[.)]?\s*)?(?:approval of (?:the )?{_BODY}|confirmation of (?:the )?{_BODY}"
+                          r"|to (?:approve|confirm|agree)"
                           r"(?: and (?:sign|confirm|adopt))?(?: as (?:a )?(?:correct|true) records?)? (?:the )?"
                           r"(?:following )?(?:public )?)?"
-                          r"(?:minutes\b|minute\b(?=\s+(?:of|for)\b))"
+                          rf"(?:minutes\b|minute\b(?=\s+(?:of|for)\b|{_DAY}))"
                           r"|minutes of (?:the )?(?:last|previous|meeting)|^cofnodion"
                           r"|\brecords? of (?:the )?(?:previous|last) (?:decision )?meetings?\b", re.I)
 # An item that only introduces the minutes to be approved, each of which is an item of its own after it, named by the
@@ -60,6 +66,16 @@ MEETING_HELD = re.compile(r"^(?=.{0,90}$)[^.:;]*\b(?:held on|cynhaliwyd ar)\s+(?
 # meeting's own minutes, never an earlier meeting's: they are kept with the earlier minutes marked ``own``
 # (documents.choose leaves them out; documents.own_document takes them).
 THIS_MEETING = re.compile(r"^\W*(?:\d+[.)]?\s*)?minutes (?:of|for) this meeting\b", re.I)
+
+
+def own_name_off(title: str, committee: str) -> str:
+    """An item's title without the committee's own name before it ("City of Edinburgh Council - Minute of 12 March
+    2020" on the council's own agenda, beside "Culture and Communities Committee - Minute of 28 January 2020", which
+    stays as it is: another body's minutes are never taken for the committee's). "" where the title doesn't begin
+    with the name."""
+    name = r"\s+".join(re.escape(w) for w in re.sub(r"^the\s+", "", committee.strip(), flags=re.I).split())
+    found = re.match(rf"^\W*(?:\d+[.)]?\s*)?(?:the\s+)?{name}\s*[-–:,]\s*", title, re.I) if name else None
+    return title[found.end():] if found else ""
 # A document on a meeting's own agenda, at an item that isn't a minutes item, titled as minutes and dated with the
 # meeting's own day and no other: Rochford's older meetings carry every paper at one item "Papers", "Agenda Pack -
 # Council - 18 June 2024" beside "Minutes - Council - 18 June 2024" (15 December 2026). It is kept as the meeting's
@@ -133,7 +149,8 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         if THIS_MEETING.match(title):
             minutes_item = True
             earlier_minutes += [{"title": doc, "url": url, "item": title, "own": True} for doc, url in docs if url]
-        elif MINUTES_ITEM.search(title) or (following and held) or MEETING_HELD.match(title):
+        elif MINUTES_ITEM.search(title) or MINUTES_ITEM.search(own_name_off(title, ctx.committee_title)) \
+                or (following and held) or MEETING_HELD.match(title):
             # the item's own title too: a document called "Minutes" is found by the date in the item's title
             # ("Council held on 5th December 2023": documents.choose)
             minutes_item = True

@@ -5,7 +5,7 @@ This says why, meeting by meeting, from the store and the cache alone: nothing i
 
 Each stored meeting with no minutes text has one cause:
 
-* ``cancelled``: its stored status says it was cancelled or postponed, so there are no minutes to find;
+* ``cancelled``: its stored status says it was cancelled, postponed or withdrawn, so there are no minutes to find;
 * ``not_yet``: it is newer than ``[modgov] refetch_days`` (120), so its minutes may not be approved yet;
 * ``refused``: a minutes document was found for it, but the site refused to serve documents to the crawler;
 * ``scanned``: its minutes document was fetched and held under 200 characters of text, and OCR gave none
@@ -40,7 +40,7 @@ CAUSES = ("not_yet", "cancelled", "refused", "scanned", "no_document", "unknown"
 RECORDED = ("refused", "scanned", "no_document")      # what a load writes in a meeting's ``minutes_gap``
 # causes that work could change: the others come by themselves, or never
 TO_GAIN = ("refused", "scanned", "no_document", "unknown")
-_CANCELLED = documents.NOT_HELD       # "Cancelled", "Postponed", "Moved; moved to 19 June"
+_CANCELLED = documents.NOT_HELD       # "Cancelled", "Postponed", "Moved; moved to 19 June", "Withdrawn"
 
 
 def cause(m: dict[str, Any], later: list[dict[str, Any]], system: str, cache, today: date, refetch_days: int) -> str:
