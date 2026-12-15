@@ -29,13 +29,21 @@ from councils.parse.clean import clip
 log = logging.getLogger(__name__)
 _OBJ = r"(?:original |substantive |amended |revised |above )?(?:motion|amendment|recommendations?|resolutions?|budget|proposals?|report|substantive motion|item|objection)"
 _TRAIL = rf"(?:\s+(?:the\s+)?amendment\s+(?:\d{{1,2}}|[A-Z])\b|\s+the\s+(?:first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th)\s+amendment\b|\s+(?:the\s+)?{_OBJ}\s*\(\w{{1,3}}\)(?:\s*(?:,|and)\s*\(\w{{1,3}}\))*|\s+(?:the|this|that)\s+(?!following\b)(?:(?!\b(?:are|were|was|is|be|been|recorded|follows|below|vot\w+|none|nil|abstain\w*|abstention\w*|absent|against|councill?ors?|cllrs?)\b)[^:;.()]){{1,90}}?(?=\s*:(?!\d))|\s+(?:on\s+|from\s+)?(?:the|this|that|these|those)\s+{_OBJ}(?:\s+(?:to|for|on|relating to|in respect of)\s[^:;.()]{{1,90}}?(?=\s*:))?)?(?:\s+as amended)?(?:\s*\(as (?:adjusted|amended)\))?(?:\s+below)?(?:,?\s+(?:being\s+)?present at the time of (?:the )?vot(?:e|ing))?(?:\s+were)?"
-_COUNT = r"(?:\s*\(\s*\d+\s*(?:total|votes?|members)?\s*\))?(?:\s*[-–]?\s*\d+\s*(?:members|councillors|votes)?)?"
+# "Abstentions – 16 being:-", "Abstentions – 1 vote being:" (Dumfries and Galloway): "being" after the count, before
+# the names
+_COUNT = r"(?:\s*\(\s*\d+\s*(?:total|votes?|members)?\s*\))?(?:\s*[-–]?\s*\d+\s*(?:members|councillors|votes?)?(?:\s+being)?)?"
+# A Scottish division's options named with their counts, with no "for": "Motion – 17 votes being:- Katie Hagmann,
+# ...", "Amendment – 10 votes being:- ...", "Counter Amendment – 22 votes being:- ..." (Dumfries and Galloway). Each is
+# the side of those voting for that option, as "For the motion:" is; only with the count and "votes being", since
+# "Motion" alone begins many a sentence. ("Motion – 13 being:-": "votes" left out)
+_OPTION_VOTES = r"(?:counter[- ])*(?:motion|amendment(?:\s+(?:\d{1,2}|[A-Z])\b)?)\s*(?:[–—-]|:-?)\s*\d+\s+(?:votes?\s+)?being"
+DIVISION_ONE_OPTION = "one option of a division read, and not the other"
 # "Those voting", "Members who voted", "Those Members voting" (Staffordshire)
 _WHO = r"(?:(?:those\s+(?:members\s+|councillors\s+)?|members\s+|councillors\s+)(?:who\s+)?)?"
 SIDES = {
     # "Those Members voting in support of the recommendations:" (Staffordshire): "in support" only after "voting"
-    "for": rf"(?<!\bnot\s){_WHO}(?:(?:votes?\s+|voting\s+|voted\s+)?(?:in\s+favour(?:\s+of)?|for)|(?:voting|voted)\s+in\s+support"
-           rf"(?:\s+of)?){_TRAIL}{_COUNT}",
+    "for": rf"(?<!\bnot\s)(?:{_WHO}(?:(?:votes?\s+|voting\s+|voted\s+)?(?:in\s+favour(?:\s+of)?|for)|(?:voting|voted)\s+in\s+support"
+           rf"(?:\s+of)?){_TRAIL}{_COUNT}|{_OPTION_VOTES})",
     # "Members Not in Favour of the Recommendations (37)" (Newham)
     "against": rf"{_WHO}(?:votes?\s+|voting\s+|voted\s+)?(?:against|againt|not\s+in\s+favour(?:\s+of)?){_TRAIL}{_COUNT}",
     "abstain": rf"{_WHO}(?:voting\s+to\s+)?(?:abstentions?|abtentions?|absentions?|abstenions?|abstensions?|astentions?|abstained|abstaining|abstain|abstained from voting)(?:\s+(?:from|on)\s+(?:the\s+vote|voting))?{_TRAIL}{_COUNT}",
@@ -52,6 +60,8 @@ HEADING = re.compile(
              rf"|(?<=(?-i:ABSTENTIONS))|(?<=(?-i:ABSTENTION))|(?<=(?-i:ABSENTIONS))|(?<=(?-i:Against))|(?<=(?-i:AGAINST)))"
              rf"\s+(?=(?-i:[A-Z][a-z]))"
              rf"|\s+(?=(?:none|nil)\b)"
+             # "Abstention – 1 being John Denerley." (Dumfries and Galloway): "being" and a name, with no colon
+             rf"|(?<=\bbeing)\s+(?=(?-i:[A-Z][a-z]))"
              # "Those abstaining were Prof J W Raine (1)" (Worcestershire): "were" and a title, with no colon
              rf"|(?<=\bwere)\s+(?=(?-i:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+(?-i:[A-Z]))))"
              for side, pattern in SIDES.items()),
@@ -70,6 +80,7 @@ _STOP = re.compile(
     r"|(?-i:The)\s+chair(?:man)?\b|the\s+chair(?:man)?\b(?!\s*[;,])"
     r"|one abstention|decisions?:"
     r"|(?:(?-i:COUNCIL)\s+)?decision\s+(?-i:[A-Z])"   # "... and Reid. Decision Council agreed the amendment."
+    r"|decision\s+\d{1,3}(?:\.\d{1,3})+\s+(?-i:[A-Z])"   # "... and John Young. Decision 3.4 AGREED ..." (Dumfries and Galloway)
     r"|a recorded vote|a named vote|(?<!,\s)\(\w\)\s|\d+\.\s"     # "(b) ...", not "Hayes, (G) Hook, (J) Hook" (Teignbridge)
     r"|(?:motion|amendment|recommendations?|proposals?|objection)s? (?:was |were )?(?:carried|lost|fell|defeated|agreed)\b"
     r"|total (?:equals|votes|number|for|against|abstain\w*|abstentions?|in favour)\b|totals?\s*[:=]\s*\d))"
@@ -1376,15 +1387,258 @@ def _dash_elections(flat: str) -> int:
     return sum(1 for n in runs if n >= 2)
 
 
+# A roll call written one member to a line, each with their vote after a dash or a colon: "Cllr Apel – Abstain",
+# "Cllr Bangert – For", "The Chair (Cllr Apel): For", "Cllr Burkhart – Absent", "Mr Wilding - Against" (Chichester)
+_ROLL_NONE = (r"absent(?:\s+(?:for|from)\s+(?:the\s+)?(?:vote|meeting|room))?|apologies|not present|did not vote|not voting"
+              r"|left the meeting")
+_ROLL_LINE = re.compile(
+    r"^\s*(?P<name>(?-i:[A-Z])[\w'’.-]*(?:\s+\(?[\w'’.-]+\)?){0,5}?)\s*(?:[–—-]|:)\s*"
+    rf"(?P<word>for|in favour|against|abstain(?:ed|ing)?|abstentions?|{_ROLL_NONE})\s*\.?\s*$", re.I)
+# Part of such a line, the rest of it on the next: "Mrs Apel –" above "Against", "Cllr Apel" above "– For", "Cllr"
+# above "Ballantyne – For", "Cllr Donna" above "Johnson – For" (Chichester, minutes whose lines wrap in narrow columns)
+_ROLL_PART = re.compile(r"^\s*(?:(?:cllr|councill?or|mr|mrs|ms|miss|dr|rev|the)\.?\s+|(?:cllr|councill?or)\.?$)*"
+                        r"(?:(?-i:[A-Z])[\w'’.-]*\s*){0,3}(?:[–—-]\s*)?$", re.I)
+_ROLL_TITLE_FIRST = re.compile(r"^\s*(?:cllr|councill?or|mr|mrs|ms|miss|dr|rev)\.?(?:\s+(?-i:[A-Z])[\w'’-]*)?\s*$", re.I)
+# The roll call's own totals after it: "For = 22", "Against = 7"; "Total votes – 29 For, 4 Abstain, 3 Absent";
+# "Totals = 21 For, 6 Abstain, 9 Absent."; "27 Members voted in favour, 1 Member abstained and 8 Members were absent.";
+# "The vote was not carried 22 against, 12 for and 2 absent."; "Totals of 22 for, 9 against, 4 abstained and 1 no vote."
+# Or as a sentence of the two sides' counts: "The vote was carried by 30 votes to 4 with two absent members.", "The
+# vote was carried 20 votes to 15 with one absent member.", "The vote was carried unanimously by 35 votes with one
+# absent member."
+_ROLL_SIDE = r"(?P<{g}>in\s+favour|favour|for|against|abst\w*|absent|apologies)"
+_ROLL_COUNT = re.compile(
+    rf"\b{_ROLL_SIDE.format(g='side')}\s*[=:–—-]\s*(?P<n>\d+)\b"
+    rf"|\b(?P<m>\d+)\s+(?:(?:members?|councill?ors?|votes?)\s+)?(?:(?:were|was|having|voted|voting)\s+)*(?:in\s+)?"
+    rf"{_ROLL_SIDE.format(g='side2')}\b", re.I)
+# The words a line of those totals is made of, besides its numbers
+_ROLL_TOTAL_WORDS = {"total", "totals", "vote", "votes", "voting", "voted", "for", "in", "favour", "against", "abstain",
+                     "abstained", "abstaining", "abstention", "abstentions", "abst", "absent", "apologies", "member",
+                     "members", "councillor", "councillors", "were", "was", "and", "the", "with", "not", "carried",
+                     "lost", "agreed", "defeated", "result", "results", "of", "no", "by", "to", "as", "follows",
+                     "unanimous", "unanimously", "one", "two", "three", "four", "five"}
+_ROLL_VOTES_TO = re.compile(r"\b(\d+)\s+votes?\s+to\s+(\d+)\b", re.I)
+_ROLL_UNANIMOUS = re.compile(r"\bunanimous(?:ly)?\s+(?:by|with)\s+(\d+)\s+votes?\b", re.I)
+ROLL_TOTALS = "the roll call’s names don’t add up to the totals printed after it"
+ROLL_NO_TOTALS = "a roll call with no totals printed after it"
+
+
+def _roll_side(word: str) -> str:
+    w = " ".join(word.lower().split())
+    return "for" if w in ("for", "in favour", "favour") else "against" if w == "against" \
+        else "none" if re.fullmatch(_ROLL_NONE, w) else "abstain"
+
+
+def _is_total_line(line: str) -> bool:
+    words = re.findall(r"[^\W\d_]+|\d+", line)
+    return bool(words) and all(w.isdigit() or w.lower() in _ROLL_TOTAL_WORDS for w in words)
+
+
+def _roll_calls(text: str, members: list[Member], refused: list[str]) -> tuple[list[Vote], str]:
+    """Named votes set out as a roll call, one member to a line with their vote after a dash or a colon, and the
+    text with them taken out (so that ``_parse`` doesn't read each "– For" as a side's heading). Five such lines or
+    more make a roll call, a page's furniture or up to three other lines between them allowed; a line wrapped in two
+    is joined where the first is the start of a name (``_ROLL_PART``); every member is listed, those absent too. Its
+    totals must be printed straight after it, in lines of nothing but counts and the words of totals, and each
+    side's count there must be the number of members listed with that vote (absent members' too, where it is
+    given); a side with votes and no count, or a member listed twice, leaves it out. A roll call left out is counted
+    (``refused``)."""
+    lines = text.split("\n")
+    found: dict[int, tuple[int, re.Match]] = {}      # first line -> (last line, the entry)
+    k = 0
+    while k < len(lines):
+        if k + 1 < len(lines) and lines[k].strip() and not _ROLL_LINE.match(lines[k]) and \
+                _ROLL_PART.match(lines[k]) and (both := _ROLL_LINE.match(f"{lines[k].strip()} {lines[k + 1].strip()}")) \
+                and (not _ROLL_LINE.match(lines[k + 1]) or _ROLL_TITLE_FIRST.match(lines[k])):
+            found[k] = (k + 1, both)
+            k += 2
+        elif m := _ROLL_LINE.match(lines[k]):
+            found[k] = (k, m)
+            k += 1
+        else:
+            k += 1
+    runs: list[list[int]] = []
+    for i in sorted(found):
+        if runs and i - found[runs[-1][-1]][0] <= 4 and not any(
+                _ROLL_COUNT.search(lines[k]) and not _FURNITURE.fullmatch(lines[k])
+                for k in range(found[runs[-1][-1]][0] + 1, i)):
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    out: list[Vote] = []
+    block = 0
+    matcher = Matcher(members)
+    for run in runs:
+        entries = []
+        for i in run:
+            m = found[i][1]
+            name = re.sub(r"^(?:councill?or|cllr)\.?\s+", "", m.group("name").replace("’", "'").strip(), flags=re.I)
+            entries.append((name, _roll_side(m.group("word"))))
+        voted = [(n, side) for n, side in entries if side != "none"]
+        if len(entries) < 5 or len(voted) < 2 or not all(looks_like_name(n) for n, _ in entries):
+            continue
+        end = found[run[-1]][0] + 1                   # the line after the roll call
+        # the totals: the lines straight after it made of nothing but counts and the words of totals ("Totals:",
+        # "For =", "30", "Against =", "0", ...; "The vote was not carried 22", "against, 12 for and 2 absent.")
+        after = []
+        for line in lines[end:end + 12]:
+            if not _is_total_line(line):
+                break
+            after.append(line)
+        window = "\n".join(after)
+        printed: dict[str, int] = {}
+        for c in _ROLL_COUNT.finditer(window):
+            side = _roll_side(c.group("side") or c.group("side2"))
+            printed[side] = printed.get(side, 0) + int(c.group("n") or c.group("m"))
+        if u := _ROLL_UNANIMOUS.search(window):
+            printed.setdefault("for", int(u.group(1)))
+            printed.setdefault("against", 0)
+        pairs = [(int(a), int(b)) for a, b in _ROLL_VOTES_TO.findall(window)]
+        counts = {side: sum(1 for _, s in entries if s == side) for side in ("for", "against", "abstain", "none")}
+        printed_any = bool(printed or pairs)
+        cut = end + (len(after) if printed_any else 0)
+        lines[run[0]:cut] = [""] * (cut - run[0])
+        if not printed_any:
+            refused.append(ROLL_NO_TOTALS)
+            block += 1
+            continue
+        # "carried by 30 votes to 4": the two sides' counts, in an order that follows the outcome, so only the pair
+        if len({n.lower() for n, _ in entries}) < len(entries) or "for" not in printed and not pairs or any(
+                printed.get(side) != n for side, n in counts.items() if n and side not in ("none", "for", "against")
+                or n and side in ("for", "against") and not pairs) or any(
+                counts[side] != n for side, n in printed.items()) or any(
+                sorted(p) != sorted((counts["for"], counts["against"])) for p in pairs):
+            log.debug("roll call: printed %s, listed %s", printed, counts)
+            refused.append(ROLL_TOTALS)
+            block += 1
+            continue
+        excerpt = "Name | Vote … (" + str(len(voted)) + " members)"
+        # the sentence announcing it ("The recorded vote on the Amendment Motion was as follows:")
+        before = re.split(r"(?<=[\w)])[.;]\s", flatten("\n".join(lines[max(0, run[0] - 3):run[0]])))[-1]
+        # what was decided: said with the totals ("The vote was not carried 22 against, ..."), in the sentence after
+        # them ("In a vote the Amendment Motion was carried."), or in the one announcing the vote ("In a recorded
+        # vote the following resolution was agreed:")
+        outcome = _outcome(window) or _outcome(re.split(r"(?<=\w)\.\s", flatten("\n".join(lines[cut:cut + 3])))[0][:200]) \
+            or _outcome(before)
+        for name, side in voted:
+            out.append(Vote(block, side, name, matcher.match(name), outcome, _question(before), excerpt))
+        block += 1
+    return out, "\n".join(lines)
+
+
+# A table of members and their votes whose two columns a PDF's text gives one after the other: "Name", a line for
+# each member ("Cllr Adshead"), then "Vote" and a line for each member's vote ("For"), with the table's totals
+# ("For:", "Against:", "Abstentions:" and "17", "5", "0") beside them (Rossendale)
+_COLUMN_HEAD = {"names": re.compile(r"^\s*(?:names?|councill?ors?|members?)\s*:?\s*$", re.I),
+                "words": re.compile(r"^\s*(?:votes?|voted|voting)\s*:?\s*$", re.I)}
+_COLUMN_NAME = re.compile(r"^\s*(?:councill?or|cllr)\.?\s+(?-i:[A-Z])[\w'’.-]*(?:\s+[\w'’.-]+){0,3}\s*$", re.I)
+_COLUMN_WORD = re.compile(r"^\s*(?:for|against|abstain(?:ed)?|abstention)\s*$", re.I)
+_COLUMN_LABEL = re.compile(r"^\s*(?:(?P<side>for|against|abstentions?|abstain(?:ed)?)\s*:|total\s+(?P<total>for|against|"
+                           r"abstentions?|abstain(?:ed)?)\s*:?)\s*$", re.I)
+_COLUMN_NUMBER = re.compile(r"^\s*(\d{1,3})\s*$")
+COLUMNS_APART = "a table’s column of names and column of votes don’t pair up, or don’t add up to its totals"
+
+
+def _column_tables(text: str, members: list[Member], refused: list[str]) -> tuple[list[Vote], str]:
+    """Named votes from a table whose column of names and column of votes the text gives one after the other
+    (``_COLUMN_HEAD``), and the text with them taken out. From the table's heading ("Name", "Vote") on, only its own
+    lines may follow: a councillor's name alone, a side alone, a label of the totals ("For:", "Total Against") or a
+    count alone. The names and the votes come in runs, a run of names and a run of votes of the same length for each
+    page the table spans, in either order ("Name", 13 names, "Vote", 13 votes, 12 names, 12 votes: Rossendale), and
+    pair up line by line. The table's totals must be given, a label for each count in the same order, and each count
+    must be the number of votes on its side. Anything else (runs of different lengths, as where a cell is empty or a
+    name is over two lines, or no totals) leaves the vote out, counted in ``refused``."""
+    lines = text.split("\n")
+    out: list[Vote] = []
+    block = 0
+    matcher = Matcher(members)
+    i = 0
+    while i < len(lines):
+        if not any(rx.match(lines[i]) for rx in _COLUMN_HEAD.values()):
+            i += 1
+            continue
+        heads: set[str] = set()
+        runs: list[tuple[str, list[str]]] = []       # ("names" or "words", the lines), in order
+        labels: list[str] = []
+        numbers: list[int] = []
+        j = i
+        last = ""                                     # the kind of the line before, blank lines aside
+        while j < len(lines):
+            line = lines[j]
+            kind = next((k for k, rx in _COLUMN_HEAD.items() if rx.match(line)), None)
+            if kind:
+                if kind in heads:
+                    break
+                heads.add(kind)
+                last = "head"
+            elif not line.strip():
+                pass
+            elif _COLUMN_NAME.match(line) or _COLUMN_WORD.match(line):
+                kind = "names" if _COLUMN_NAME.match(line) else "words"
+                if last != kind:
+                    runs.append((kind, []))
+                runs[-1][1].append(line.strip())
+                last = kind
+            elif m := _COLUMN_LABEL.match(line):
+                labels.append(_roll_side(m.group("side") or m.group("total")))
+                last = "label"
+            elif m := _COLUMN_NUMBER.match(line):
+                numbers.append(int(m.group(1)))
+                last = "number"
+            else:
+                break
+            j += 1
+        names = [n for kind, run in runs if kind == "names" for n in run]
+        if heads != {"names", "words"} or len(names) < 5:
+            i += 1
+            continue
+        lines[i:j] = [""] * (j - i)
+        pairs = [(runs[k], runs[k + 1]) for k in range(0, len(runs) - 1, 2)]
+        # each page's columns a run of three lines or more, but the last page's: a name and its vote one after the
+        # other, row by row (Rossendale, 2019), come in an order that the text's tiny offsets decide, so which vote is
+        # whose can't be told
+        paired = len(runs) % 2 == 0 and all({a[0], b[0]} == {"names", "words"} and len(a[1]) == len(b[1])
+                                            and (len(a[1]) >= 3 or n == len(pairs) - 1) for n, (a, b) in enumerate(pairs))
+        rows = [(n, _roll_side(w)) for a, b in pairs if paired
+                for n, w in zip(*(a[1], b[1]) if a[0] == "names" else (b[1], a[1]), strict=True)]
+        counts = {side: sum(1 for _, s in rows if s == side) for side in ("for", "against", "abstain")}
+        printed = dict(zip(labels, numbers, strict=False))
+        written = [re.sub(r"^(?:councill?or|cllr)\.?\s+", "", n.replace("’", "'"), flags=re.I) for n, _ in rows]
+        if not paired or len(labels) != len(numbers) or len(set(labels)) != len(labels) or \
+                not {"for", "against"} <= set(labels) or any(counts[side] != n for side, n in printed.items()) or \
+                any(n and side not in printed for side, n in counts.items()) or \
+                len({n.lower() for n in written}) < len(written):
+            log.debug("columns: runs %s, totals %s %s", [(k, len(r)) for k, r in runs], labels, numbers)
+            refused.append(COLUMNS_APART)
+            block += 1
+            i = j
+            continue
+        excerpt = "Name | Vote … (" + str(len(written)) + " members)"
+        before = re.split(r"(?<=[\w)])[.;]\s", flatten("\n".join(lines[max(0, i - 4):i])))[-1]
+        outcome = _outcome(re.split(r"(?<=\w)\.\s", flatten("\n".join(lines[j:j + 3])))[0][:200]) or _outcome(before)
+        for name, (_, side) in zip(written, rows, strict=True):
+            out.append(Vote(block, side, name, matcher.match(name), outcome, _question(before), excerpt))
+        block += 1
+        i = j
+    return out, "\n".join(lines)
+
+
 def parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
     """Every named vote in one agenda item's minutes (``_parse``), and an election set out as nominees and their
-    supporters after a dash, which has no heading to find it by, left out and counted (Darlington)."""
+    supporters after a dash, which has no heading to find it by, left out and counted (Darlington). A roll call
+    written one member to a line comes first (``_roll_calls``); the votes after it are numbered after it."""
     refused = refused if refused is not None else []
+    left_out: list[str] = []
+    rolls, text = _roll_calls(text, members, left_out)
+    first = len(left_out) + len({v.block for v in rolls})     # a roll call left out keeps its number too
+    columns, text = _column_tables(text, members, left_out)
+    rolls += [Vote(v.block + first, v.side, v.name, v.member_id, v.outcome, v.question, v.excerpt) for v in columns]
+    refused += left_out
+    first = len(left_out) + len({v.block for v in rolls})
     before = refused.count(ELECTION)
     out = _parse(text, members, strict, refused)
     if refused.count(ELECTION) == before:
         refused += [ELECTION] * _dash_elections(flatten(without_page_marks(text)))
-    return out
+    return rolls + [Vote(v.block + first, v.side, v.name, v.member_id, v.outcome, v.question, v.excerpt) for v in out]
 
 
 def _parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
@@ -1488,6 +1742,7 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
             continue
         if not re.search(r"(?:[:\-–—)\d]|\)\.)\s*$", h.group(0)) \
                 and not re.search(rf"vot|favour|those|members|{_OBJ}", h.group(0), re.I) \
+                and not re.search(r"\d\s+being\s*$", h.group(0)) \
                 and not re.fullmatch(r"(?-i:Abstentions?|Abstenions?|Absentions?|Against|ABSTENTIONS?|ABSENTIONS?"
                                      r"|AGAINST)\s+", h.group(0)) \
                 and not (re.fullmatch(r"(?-i:For|FOR|Against|AGAINST|Abstain|ABSTAIN|Abstained|ABSTAINED|Abstentions?"
@@ -1573,6 +1828,7 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
     # A division with more than two options (a motion and amendments 1, 2 and 3) can't be shown as two sides: it's
     # left out (found in Edinburgh's minutes, where all the options' supporters were otherwise read as "for").
     scottish: set[int] = set()
+    divisions: set[int] = set()              # the first side of each division's options: it starts a vote
     many_options = False
     i = 0
     option = re.compile(r"\b(?:motion|amendment)\b", re.I)
@@ -1589,6 +1845,8 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
                         break
                     motions += 1
                 j += 1
+            if j - i >= 2:
+                divisions.add(id(h))
             if j - i == 2 and motions == 1:
                 k = i if _is_amendment(h.group(0)) else i + 1      # the amendment's supporters: the second side
                 sides[k] = (sides[k][0], "against", *sides[k][2:])
@@ -1599,6 +1857,13 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
                 refused.append(f"a division between {j - i} options")
                 for k in range(i, j):
                     sides[k] = (sides[k][0], sides[k][1], None, *sides[k][3:])
+            elif re.match(rf"\s*{_OPTION_VOTES}", h.group(0), re.I):
+                # "Motion – 10 votes being:- ..." with the other option's list not read ("Amendment being 22 votes
+                # being:-", "Amendment :- 13 votes being:-": Dumfries and Galloway): a vote with a side missing
+                log.debug("one option of a division read: left out")
+                many_options = True
+                refused.append(DIVISION_ONE_OPTION)
+                sides[i] = (h, side, None, *sides[i][3:])
             i = max(j, i + 1)
         else:
             i += 1
@@ -1607,8 +1872,10 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
         # a side named again starts a new vote, and so does one far from the last list (another vote's lists)
         # (for a side given after its names, from where its names start: Fareham's "... voting in favour" is not
         # the side of a heading's vote 10,000 characters before)
+        # A division's options start a vote of their own: "Counter Amendment – 16 votes being:- ..." read as the
+        # side against, after the abstentions of a division left out, is the next vote's (Dumfries and Galloway)
         names_at = begins.get(id(entry[0]))
-        if not blocks or entry[1] in {e[1] for e in blocks[-1]} or \
+        if not blocks or entry[1] in {e[1] for e in blocks[-1]} or id(entry[0]) in divisions or \
                 (names_at if names_at is not None else entry[0].start()) - blocks[-1][-1][3] > 200 \
                 and (names_at is not None or not _is_trailing(entry[0])):
             blocks.append([])
