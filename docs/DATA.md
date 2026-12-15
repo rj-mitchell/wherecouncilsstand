@@ -639,6 +639,20 @@ What the layouts gained:
 - An extraordinary or special meeting held the same day as another meeting of the committee (Stafford's council, 14
   April 2026) keeps its own minutes in the same day's row, as an annual meeting's do.
 
+**Public Minutes** (Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh; read since 15 December 2026, by
+the owner's decision recorded under decision 41). The councils' Public Minutes pages are empty until their script
+fills them from the supplier's service, `www.decisiontime.online/face`, with the council's key, which the pages' own
+script carries. The `public-minutes` layout asks the service as the pages do: `getMeetings/<council's
+key>/<committee's key>/0/0/0` lists every meeting of a committee since 2015, each with the id of its published
+minutes (`publicMinuteID`), and `getDocument/<council's key>/<id>/pdf` is the minutes. A meeting the service marks
+as not public is left out. Armagh City, Banbridge and Craigavon's annual meetings are a committee of their own in the
+service, read with the council's, and its Governance, Resources and Strategy Committee (since June 2019) with the
+Governance, Policy and Resources Committee it replaced. The minutes list who was present by rank ("Aldermen",
+"Councillors"), a name to a line. Trial, since September 2025: Armagh City, Banbridge and Craigavon 35 meetings, 31
+with minutes, 32 to 38 members at each council meeting (of 41), and 8 named votes (15 left out);
+Fermanagh and Omagh 38 meetings, 32 with minutes, 30 to 39 members at each council meeting (of 40), and 2 named votes
+(24 left out).
+
 What these sites leave out: Antrim and Newtownabbey, Lisburn and Castlereagh, Stafford and Orkney publish named
 votes in two columns or a grid that the PDF's text pulls apart, so most are refused, rightly; four Antrim and
 Newtownabbey PDFs give text without line breaks, so no members are read from them; a minutes document in the old
@@ -650,8 +664,6 @@ Not yet read:
 - **Cannock Chase**: its meetings list fits `listing`, but it publishes no minutes on its own, only inside the next
   meeting's papers pack ("Minutes of the Meeting of the Council ... 30 September 2026" after the agenda), which
   would need the minutes cut out of the pack.
-- **Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh** (Public Minutes): the pages are filled by script
-  from a JSON service on another host (`decisiontime.online`), which nothing has asked yet.
 - **Mole Valley**, whose minutes are in a public SharePoint folder, and the other councils on pages of their own
   design not yet looked at.
 - Sites that refuse or don't answer a development machine, so their pages have not been seen, though some may

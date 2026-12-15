@@ -10,9 +10,8 @@ Before sending:
 
 - Put the server's address in place of `[the server's IP address, as given in the letter sent]`, in the email only,
   never in the repository. Every letter but Glasgow's and Public Minutes' needs it.
-- Put the address of Public Minutes' supplier in its To: line: its pages name no company, so ask either council's
-  democratic services who supplies it, or leave the letter until the reader for Public Minutes is written (its sites
-  answer the server, so nothing waits on it).
+- Public Minutes' letter is not to be sent: the owner decided on 15 December 2026 that its two councils are read
+  from its service directly (docs/DECISIONS.md, 41).
 - Fill in the Sent and Reply columns here and in the charity's `family/LETTERS.md` (the log of record).
 
 None of the 16 councils in `2026-11/` was loaded on 3 December 2026 (the live site's `/api/councils`), and the
@@ -47,7 +46,7 @@ rough ONS mid-year estimates, not checked: check them before quoting.
 | 24 | `2026-12/east-renfrewshire.txt` | linda.hutchison@eastrenfrewshire.gov.uk, jennifer.graham@eastrenfrewshire.gov.uk | East Renfrewshire, once its pages are set up (website refuses) | 0.10m | | |
 | 25 | `2026-12/stirling.txt` | democratic-services@stirling.gov.uk | Stirling, once its pages are set up (website refuses) | 0.09m | | |
 | 26 | `2026-11/post/isle-of-anglesey.txt` | By post: Democratic Services, Council Offices, Llangefni LL77 7TW | Isle of Anglesey (site doesn't answer) | 0.07m | | |
-| 27 | `2026-12/public-minutes.txt` | To be filled in (see above) | A feed or export, or agreement, for Armagh City, Banbridge and Craigavon and Fermanagh and Omagh, before their reader is written | 0.34m | | |
+| 27 | `2026-12/public-minutes.txt` | Not needed: since 15 December 2026 both councils are read from Public Minutes' service directly, by the owner's decision (docs/DECISIONS.md, 41) | Nothing more: Armagh City, Banbridge and Craigavon and Fermanagh and Omagh | 0.34m | | |
 | 28 | `2026-12/glasgow-named-votes.txt` | emma.rodger@glasgow.gov.uk | Named votes for Glasgow, which has minutes for 216 meetings and none today; a yes is unlikely | 0.63m (already listed) | | |
 
 What each address rests on, and how sure it is:
