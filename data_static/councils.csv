@@ -1,6 +1,6 @@
 gss,reference,name,nation,type,region,website,modgov_url,modgov_status,modgov_source,system
 E07000223,ADU,Adur District Council,england,district,E12000008,https://www.adur-worthing.gov.uk,https://democracy.adur-worthing.gov.uk,ok,local-democracy-uk,modgov
-E07000032,AMB,Amber Valley Borough Council,england,district,E12000004,https://www.ambervalley.gov.uk,,none,,modgov
+E07000032,AMB,Amber Valley Borough Council,england,district,E12000004,https://www.ambervalley.gov.uk,https://www.ambervalley.gov.uk/council/committees-and-meetings/,ok,council website,docsite
 E07000224,ARU,Arun District Council,england,district,E12000008,https://www.arun.gov.uk,https://democracy.arun.gov.uk,ok,local-democracy-uk,modgov
 E07000170,ASH,Ashfield District Council,england,district,E12000004,https://www.ashfield.gov.uk,https://ashfield.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000105,ASF,Ashford Borough Council,england,district,E12000008,https://www.ashford.gov.uk,https://ashford.moderngov.co.uk,ok,local-democracy-uk,modgov
@@ -253,7 +253,7 @@ E06000033,SOS,Southend-on-Sea Borough Council,england,unitary,E12000006,https://
 E07000213,SPE,Spelthorne Borough Council,england,district,E12000008,https://www.spelthorne.gov.uk,https://democracy.spelthorne.gov.uk,ok,local-democracy-uk,modgov
 E07000240,SAL,St Albans City and District Council,england,district,E12000006,https://www.stalbans.gov.uk,https://stalbans.moderngov.co.uk,ok,local-democracy-uk,modgov
 E08000013,SHN,St Helens Council,england,metropolitan,E12000002,https://www.sthelens.gov.uk,https://sthelens.moderngov.co.uk,ok,local-democracy-uk,modgov
-E07000197,STA,Stafford Borough Council,england,district,E12000005,https://www.staffordbc.gov.uk,,none,,modgov
+E07000197,STA,Stafford Borough Council,england,district,E12000005,https://www.staffordbc.gov.uk,https://www.staffordbc.gov.uk/committee-meetings,ok,council website,docsite
 E10000028,STS,Staffordshire County Council,england,county,E12000005,https://www.staffordshire.gov.uk,https://staffordshire.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000198,STF,Staffordshire Moorlands District Council,england,district,E12000005,https://www.staffsmoorlands.gov.uk,https://democracy.staffsmoorlands.gov.uk,ok,local-democracy-uk,modgov
 E07000243,STV,Stevenage Borough Council,england,district,E12000006,https://www.stevenage.gov.uk,https://democracy.stevenage.gov.uk,ok,local-democracy-uk,modgov
@@ -315,8 +315,8 @@ E10000034,WOR,Worcestershire County Council,england,county,E12000005,https://www
 E07000229,WOT,Worthing Borough Council,england,district,E12000008,https://www.adur-worthing.gov.uk,https://democracy.adur-worthing.gov.uk,ok,local-democracy-uk,modgov
 E07000238,WYC,Wychavon District Council,england,district,E12000005,https://www.wychavon.gov.uk,https://mgov.wychavon.gov.uk/modern.gov,ok,researched,modgov
 E07000128,WYR,Wyre Borough Council,england,district,E12000002,https://www.wyre.gov.uk,https://wyre.moderngov.co.uk,ok,local-democracy-uk,modgov
-E07000239,WYE,Wyre Forest District Council,england,district,E12000005,https://www.wyreforestdc.gov.uk,,none,,modgov
 N09000001,N09000001,Antrim and Newtownabbey Borough Council,northern_ireland,district,northern_ireland,https://antrimandnewtownabbey.gov.uk,https://antrimandnewtownabbey.gov.uk/council/committees-meetings/,ok,council website,docsite
+E07000239,WYE,Wyre Forest District Council,england,district,E12000005,https://www.wyreforestdc.gov.uk,https://forms.wyreforestdc.gov.uk/council/meetings/main.htm,ok,council website,docsite
 N09000011,N09000011,Ards and North Down Borough Council,northern_ireland,district,northern_ireland,https://www.ardsandnorthdown.gov.uk,https://www.ardsandnorthdown.gov.uk/Minutes,ok,council website,docsite
 N09000002,N09000002,"Armagh City, Banbridge and Craigavon Borough Council",northern_ireland,district,northern_ireland,https://www.armaghbanbridgecraigavon.gov.uk,,none,,modgov
 N09000003,N09000003,Belfast City Council,northern_ireland,district,northern_ireland,https://www.belfastcity.gov.uk,https://minutes.belfastcity.gov.uk,ok,researched,modgov
