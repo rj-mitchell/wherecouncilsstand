@@ -54,6 +54,11 @@ MAX_SIDE = 5000
 # A page that takes longer than this is given up on, and the document with it.
 OCR_PAGE_SECONDS = 120
 
+# A meeting that wasn't held, by its status: "Cancelled", "Postponed", "Moved; moved to 19 June" (Portsmouth), "Moved;
+# This meeting has been moved to 20 October" (Lichfield). A status of "Moved" alone is left as it is: the City of
+# London's Court of Common Council of 12 December 2025 is "Moved", and was held that day.
+NOT_HELD = re.compile(r"cancel|postpon|moved to\b", re.I)
+
 MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                       "september", "october", "november", "december"], 1)}
 MONTHS |= {m[:3]: i for m, i in list(MONTHS.items())} | {"sept": 9}
@@ -65,8 +70,9 @@ def dates_in(title: str, before: date | None = None) -> set[date]:
     Six figures are day, month and year ("011123"), but some councils write year, month and day ("260604 P&R Final",
     "260625 Council Minute - Final": East Dunbartonshire). Given ``before``, the date of the meeting whose agenda
     carries the document, six figures that read as a real date both ways are read the way that gives the latest day
-    on or before it: minutes are approved after the meeting, at the next ones. Without it, day first, as always."""
-    t = title.lower().replace("_", " ")
+    on or before it: minutes are approved after the meeting, at the next ones. Without it, day first, as always.
+    Figures joined by underscores are read as by dashes ("Minutes_ Council - 25_10_2022": Rochford)."""
+    t = re.sub(r"(?<=\d)_(?=\d)", "-", title.lower()).replace("_", " ")
     out: set[date] = set()
 
     def add(y: int, m: int, d: int) -> None:
@@ -112,34 +118,129 @@ def _six_figures(run: str, before: date | None) -> tuple[int, int, int]:
     return day_first
 
 
-def choose(meeting_date: date, later_meetings: list[dict]) -> dict | None:
-    """This meeting's minutes document, from the earlier-minutes documents on the committee's following meetings
-    (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON: each document's ``title`` and
-    ``url``, and, from Modern.gov since 7 December 2026, the ``item`` it is attached to)."""
-    for n, later in enumerate(later_meetings[:3]):
-        docs = [d for d in json.loads(later["earlier_minutes"]) if not d.get("own")] \
-            if later.get("earlier_minutes") else []
-        on = later.get("date")
-        dated = [d for d in docs if meeting_date in dates_in(d["title"], on)]
-        if dated:
-            return dated[0]
-        # a document whose own title gives no date, attached to an agenda item whose title gives this meeting's
-        # ("Council held on 5th December 2023": Caerphilly, sources/meeting.py); the first, where there are several
-        dated = [d for d in docs if not dates_in(d["title"]) and meeting_date in dates_in(d.get("item") or "", on)]
-        if dated:
-            return dated[0]
-        undated = [d for d in docs if not dates_in(d["title"])]
-        if n == 0 and len(docs) == 1 and undated:
-            return undated[0]   # the very next meeting approves one set of minutes, with no date given
+# An agenda item approving the minutes of the committee's own meeting before ("To Approve as a Correct Record The
+# Minutes of the Previous Meeting", "Minutes of the Last Meeting"), not those of another committee laid before it for
+# noting ("Minutes of the Overview & Scrutiny Committee"), which a full council's agenda often carries too.
+PREVIOUS_MEETING = re.compile(r"\b(?:previous|last) (?:decision )?meetings?\b", re.I)
+_MONTH_NAMED = re.compile(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)"
+                          r"\b(?:,?\s+((?:19|20)\d\d)\b)?", re.I)
+_SET_APART = re.compile(r"\b(?:confidential|exempt|part (?:2|ii|b))\b", re.I)
+
+
+def _of_previous_meeting(meeting_date: date, docs: list[dict], on: date | None, first: bool,
+                         others: list[date] | None) -> dict | None:
+    """This meeting's minutes among the documents at the next meetings' item approving the minutes of the meeting
+    before (PREVIOUS_MEETING) whose titles give no day: Lichfield's "December Council Minutes", "February 2025
+    Council Minutes", "Council - Minutes of the Previous Meeting", at an agenda that also carries the minutes of
+    other committees for noting, each at an item of its own (15 December 2026).
+
+    A title naming a month ("Draft July Council Minutes", "Council Minutes - May 2024") is this meeting's only where
+    the month (and the year, where it is given) is the meeting's, the meeting is the committee's only one in that
+    month (``others``: the dates of the committee's other meetings), and no other document there names that month.
+    A title naming no month is taken only from the very next meeting (``first``), as the one document at that item.
+    Confidential and exempt minutes are never taken."""
+    at_item = [d for d in docs if PREVIOUS_MEETING.search(d.get("item") or "") and not dates_in(d["title"])
+               and dates_in(d.get("item") or "", on) <= {meeting_date}
+               and not _SET_APART.search(d["title"]) and not _SET_APART.search(d.get("item") or "")]
+    if not at_item:
+        return None
+
+    def named(d: dict) -> list[tuple[int, int | None]]:
+        return [(MONTHS[m.lower()], int(y) if y else None) for m, y in _MONTH_NAMED.findall(d["title"])]
+
+    def fits(month: int, year: int | None) -> bool:
+        if month != meeting_date.month:
+            return False
+        if year is not None:
+            return year == meeting_date.year
+        return on is not None and 0 < (on - meeting_date).days < 183
+
+    alone = others is not None and not any((o.year, o.month) == (meeting_date.year, meeting_date.month)
+                                           for o in others)
+    by_month = [d for d in at_item if any(fits(m, y) for m, y in named(d))]
+    if by_month:
+        return by_month[0] if alone and len(by_month) == 1 else None
+    plain = [d for d in at_item if not named(d)]
+    if first and len(at_item) == 1 and plain:
+        return plain[0]
     return None
 
 
-def own_document(meeting: dict) -> dict | None:
+# A paper that is not minutes, though attached at a minutes item and dated with the meeting: Portsmouth's council
+# agendas carry the reports and amendments of the meeting whose minutes they approve beside them ("1. Report - Capital
+# Strategy Report March 2021 9-2-21 FINAL", "Proposition (Agenda Items 9 through to 14 ...)": 15 December 2026).
+# A title that says it is minutes or a record is still taken ("Minutes and Report ...").
+_PAPER = re.compile(r"\b(?:reports?|append(?:ix|ices)|annex(?:es)?|amendments?|propositions?|motions?|agenda|pack|"
+                    r"presentation|questions?|petitions?)\b", re.I)
+_SAYS_MINUTES = re.compile(r"minute|\bmins\b|\brecords?\b", re.I)
+
+
+def _norm_title(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+
+
+def choose(meeting_date: date, later_meetings: list[dict], others: list[date] | None = None) -> dict | None:
+    """This meeting's minutes document, from the earlier-minutes documents on the committee's following meetings
+    (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON: each document's ``title`` and
+    ``url``, and, from Modern.gov since 7 December 2026, the ``item`` it is attached to). ``others``, the dates of
+    the committee's other meetings, lets a document titled by its month alone be taken (_of_previous_meeting).
+    A paper that says it is a report, an appendix, an amendment and the like (_PAPER), and not that it is minutes,
+    is never taken. A document whose own title gives the meeting's day is looked for at the next eight meetings
+    (Portsmouth's Cabinet approves the records of 11 and 17 June 2019 on 9 July, after two meetings between); the
+    rest only at the next three.
+
+    Where the committee met twice that day (a date in ``others``), only a document dated with the day is taken, and
+    only where it is the one so dated: "draft Extraordinary Minutes - 10 Nov 20" and "draft Ordinary Minutes - 10 Nov
+    20" (Portsmouth's council) can't be told apart by their day."""
+    twice = others is not None and meeting_date in others
+    for n, later in enumerate(later_meetings[:8]):
+        attached = [d for d in json.loads(later["earlier_minutes"]) if not d.get("own")] \
+            if later.get("earlier_minutes") else []
+        docs = [d for d in attached if _SAYS_MINUTES.search(d["title"]) or not _PAPER.search(d["title"])]
+        on = later.get("date")
+        dated = [d for d in docs if meeting_date in dates_in(d["title"], on)]
+        if dated:
+            return None if twice and len({d["url"] for d in dated}) > 1 else dated[0]
+        if n >= 3 or twice:
+            continue
+        # a document whose own title gives no date, attached to an agenda item whose title gives this meeting's
+        # ("Council held on 5th December 2023": Caerphilly, sources/meeting.py); the first, where there are several.
+        # It must say it is minutes, or bear the item's own title (Caerphilly's "Cabinet held on 22nd July 2026."):
+        # Portsmouth's item "Minutes of the Ordinary Council meeting held on 17 March 2020" holds only "Allocation of
+        # Committee seats 2020-2021" and a proposition.
+        dated = [d for d in docs if not dates_in(d["title"]) and meeting_date in dates_in(d.get("item") or "", on)
+                 and (_SAYS_MINUTES.search(d["title"]) or _norm_title(d["title"]) == _norm_title(d.get("item") or ""))]
+        if dated:
+            return dated[0]
+        # the item gives this meeting's day, and the document's title the same day and month of another year: the
+        # year mistyped, as in January ("P&R Public DRAFT Mins 18.01.23" at "To agree the public minutes of the Policy
+        # and Resources Committee meeting held on 18 January 2024": the City of London)
+        dated = [d for d in docs if dates_in(d.get("item") or "", on) == {meeting_date} and dates_in(d["title"], on)
+                 and {(x.month, x.day) for x in dates_in(d["title"], on)} == {(meeting_date.month, meeting_date.day)}]
+        if dated:
+            return dated[0]
+        # (not where the item it is attached to names another day: "Record of Previous Decision Meeting - 16 March
+        # 2018" with "Minutes of previous meeting", Portsmouth)
+        undated = [d for d in docs if not dates_in(d["title"]) and dates_in(d.get("item") or "", on) <= {meeting_date}]
+        if n == 0 and len(attached) == 1 and undated:
+            return undated[0]   # the very next meeting approves one set of minutes, with no date given
+        found = _of_previous_meeting(meeting_date, docs, on, n == 0, others)
+        if found:
+            return found
+    return None
+
+
+def own_document(meeting: dict, same_day: bool = False) -> dict | None:
     """The meeting's own minutes, attached to its own agenda at an item "Minutes of this Meeting" (sources/meeting.py,
-    THIS_MEETING): the first such document whose title gives no other day than the meeting's."""
+    THIS_MEETING): the first such document whose title gives no other day than the meeting's. Else a document there
+    titled as minutes with the meeting's day (sources/meeting.py, OWN_DATED), unless ``same_day``: another meeting
+    read with it fell on that day, whose minutes it may be."""
     docs = json.loads(meeting["earlier_minutes"]) if meeting.get("earlier_minutes") else []
     for d in docs:
-        if d.get("own") and dates_in(d["title"], meeting["date"]) <= {meeting["date"]}:
+        if d.get("own") is True and dates_in(d["title"], meeting["date"]) <= {meeting["date"]}:
+            return d
+    for d in docs:
+        if d.get("own") == "dated" and not same_day and dates_in(d["title"], meeting["date"]) == {meeting["date"]}:
             return d
     return None
 

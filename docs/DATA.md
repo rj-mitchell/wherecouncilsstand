@@ -106,6 +106,34 @@ What was found:
   - Some councils attach a meeting's own minutes to its own agenda, at a last item "Minutes of this Meeting"
     (Ashford). That document is the meeting's own minutes, unless its title names another day, and it is never
     offered to the meeting before.
+  - Added 15 December 2026 (Portsmouth, Lichfield, Rochford, the City of London; minutes for over 130 more of
+    their meetings in trials, and some wrong choices put right):
+    - More wordings are minutes items: "To agree the public minutes of ... held on <date>", "To approve as a correct
+      record the Minutes of ...", and "Record of Previous Decision Meeting - <date>" (Portsmouth's Cabinet). So are
+      items titled by a day alone ("12 December 2025") under a heading "Minutes" with no document of its own (the
+      City of London's Court of Common Council).
+    - A meeting that wasn't held (its status cancelled, postponed or "moved to" another day) is given no minutes and
+      isn't counted between two meetings, so the next meeting's minutes of "the previous meeting" go to the last
+      meeting held.
+    - The previous meeting's minutes, by month. At the next meeting's item approving "the minutes of the previous
+      (or last) meeting", a document whose title gives no day is this meeting's if it names this meeting's month
+      (and year, where given), the meeting is the committee's only one that month, and it is the only such
+      document there ("December Council Minutes": Lichfield). One naming no month is taken only from the very next
+      meeting, as the one document at that item. Other committees' minutes, and confidential or exempt minutes, are
+      never taken.
+    - Own minutes among a meeting's papers. A document on a meeting's own agenda titled as minutes and dated with
+      that day and no other is its own minutes, where the agenda has no minutes item and no other meeting read
+      fell on that day (Rochford's older meetings carry every paper at one item, "Papers"). Agendas, packs,
+      reports, numbered papers and "last" or "previous" minutes are never taken so.
+    - Papers aren't minutes. A document titled as a report, appendix, amendment, proposition, motion, agenda, pack,
+      presentation, question or petition is never taken unless its title also says minutes or record. One found
+      only by the date in its item's title must say it is minutes, or carry the item's own title (Portsmouth's
+      council agendas carry the reports of the meeting whose minutes they approve).
+    - A mistyped year. Where the item gives this meeting's day and the document the same day and month of another
+      year, the document is taken ("P&R Public DRAFT Mins 18.01.23" for 18 January 2024: the City of London).
+    - Two meetings in one day. Where a committee met twice that day, only a document dated with the day is taken,
+      and only if it is the one so dated. A document carrying the meeting's own date is looked for up to eight
+      meetings ahead (the rest at the next three).
 - A committee whose meetings can't be listed (East Hampshire's council meetings, once, November 2026) is tried
   again; if it fails twice, nothing is stored for the council, so the next load or update tries again, rather than
   storing it with a committee missing.

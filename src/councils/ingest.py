@@ -280,15 +280,23 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
     for it in items:
         by_meeting[it["meeting_id"]].append(it)
     by_committee: dict[int, list[dict]] = defaultdict(list)
+    days: dict[date, int] = defaultdict(int)       # how many meetings read fell on each day
     for m in meetings:
         by_committee[m["committee_id"]].append(m)
+        days[m["date"]] += 1
     extra = []
     for ms in by_committee.values():
         ms.sort(key=lambda m: m["date"])
+        # A meeting that wasn't held (documents.NOT_HELD, as ``councils gaps`` counts it) has no minutes, and the next
+        # meeting's minutes of "the previous meeting" are those of the last one held: so it is neither given minutes
+        # nor counted between the two (Lichfield's council meetings cancelled in 2021 were given the minutes of the
+        # meeting before them, 15 December 2026).
+        ms = [m for m in ms if not documents.NOT_HELD.search(m.get("status") or "")]
         for n, m in enumerate(ms):
             if m["items_with_minutes"] or (date.today() - m["date"]).days < 21:
                 continue
-            doc = documents.own_document(m) or documents.choose(m["date"], ms[n + 1:])
+            doc = documents.own_document(m, same_day=days[m["date"]] > 1) or \
+                documents.choose(m["date"], ms[n + 1:], [x["date"] for x in ms if x is not m])
             if not doc:
                 m["minutes_gap"] = "no_document"
                 continue
