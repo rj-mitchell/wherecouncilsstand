@@ -407,3 +407,18 @@ def test_a_grid_page_missing_from_the_cache_is_reached_from_the_meeting_page_fet
     text, extra, fresh = cmis.fetch_meeting(client, ref)
     assert fresh and text == meeting and extra == [("gridAttended", attended2)]
     assert client.cached("meeting/1506_gridAttended_2", expect=cmis.MEETING_PAGE) == attended2
+
+
+def test_minutes_titled_year_first_and_never_a_minute_volume():
+    """North Ayrshire and Norfolk title minutes year first in six figures ("260520 Council Minute", "260302 Cabinet
+    minutes."); North Ayrshire's council page also lists the "Minute Volume" it notes, the other committees' minutes,
+    under the same date (December 2026)."""
+    own = [{"title": "260325 Council Minute", "url": "earlier"}, {"title": "260520 Minute Volume", "url": "volume"},
+           {"title": "260520 Council Minute", "url": "own"}]
+    assert cmis.own_minutes(own, date(2026, 5, 20))["url"] == "own"
+    assert not cmis._is_minutes("260520 Minute Volume")
+    assert cmis.own_minutes([{"title": "260302 Cabinet minutes.", "url": "c"}], date(2026, 3, 2))["url"] == "c"
+    # at the next meeting: "2. 260217 - Cabinet Minute", on the agenda of 17 March 2026
+    later = [{"date": date(2026, 3, 17), "docs": [{"title": "2. 260217 - Cabinet Minute", "url": "a"}]}]
+    assert cmis.choose(date(2026, 2, 17), later)["url"] == "a"
+    assert cmis.choose(date(2017, 2, 26), later) is None

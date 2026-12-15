@@ -513,13 +513,17 @@ def pdf_text(data: bytes) -> str:
 
 
 def _is_minutes(title: str) -> bool:
-    return bool(re.search(r"\bminute", title, re.I)) and not re.search(r"summary of decisions|action|appendi|minute (?:no|number)", title, re.I)
+    """A document titled as a meeting's minutes. Not a "Minute Volume" ("260520 Minute Volume", North Ayrshire): the
+    minutes of other committees, bound together for the council to note, dated by the council meeting that notes
+    them and listed on its page beside its own minute."""
+    return bool(re.search(r"\bminute", title, re.I)) and not re.search(
+        r"summary of decisions|action|appendi|minute (?:no|number)|\bvolume\b", title, re.I)
 
 
 def title_dates(title: str, on_or_before: date) -> set[date]:
     """Dates in a document title (documents.dates_in), and dates written without a year ("Public Minutes of 9 February
     Cabinet meeting", Warwick), taken as the latest such day on or before the meeting whose page lists it."""
-    out = documents.dates_in(title)
+    out = documents.dates_in(title, on_or_before)
     for d, mon in re.findall(r"\b(?=(\d{1,2})(?:\s?(?:st|nd|rd|th))?\s+([a-z]{3,9})\b(?!\.?,?\s+\d{2,4}\b))", title.lower()):
         if mon in documents.MONTHS:
             for y in (on_or_before.year, on_or_before.year - 1):

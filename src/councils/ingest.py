@@ -269,8 +269,9 @@ def _keep_stored(root: Path, gss: str, res: Result, meetings: list[dict], items:
 def _minutes_from_documents(settings: Settings, client: Client, meetings: list[dict], items: list[dict],
                             res: Result) -> list[dict]:
     """For meetings whose minutes aren't in the web service, read them from the minutes document attached to the
-    committee's next meeting (sources/documents.py). A scanned document is read by OCR, and its text marked as
-    read from a scan (decision 40). Stops at the first refusal: a site that blocks one document blocks them all.
+    meeting's own agenda as "Minutes of this Meeting", else to the committee's next meeting (sources/documents.py).
+    A scanned document is read by OCR, and its text marked as read from a scan (decision 40). Stops at the first
+    refusal: a site that blocks one document blocks them all.
 
     Why a meeting was left without minutes is recorded on it (``minutes_gap``, for ``councils gaps``): no document
     was found, the site refused it (or had refused one earlier in this load, so it wasn't asked for), or the document
@@ -287,7 +288,7 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
         for n, m in enumerate(ms):
             if m["items_with_minutes"] or (date.today() - m["date"]).days < 21:
                 continue
-            doc = documents.choose(m["date"], ms[n + 1:])
+            doc = documents.own_document(m) or documents.choose(m["date"], ms[n + 1:])
             if not doc:
                 m["minutes_gap"] = "no_document"
                 continue
