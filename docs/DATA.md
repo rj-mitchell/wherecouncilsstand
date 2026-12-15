@@ -349,7 +349,7 @@ What was found:
     ("Minutes of Meetings of Committees, Sub-Committees and Panels") is not a meeting's minutes.
   - Trials since May 2018: Luton 25 to 67 of 210 meetings with minutes, West Dunbartonshire 43 to 80 of 86, North
     Lanarkshire 42 to 56 of 61, every document's heading carrying the meeting's date. Luton's Executive publishes
-    only decision sheets, which aren't read as minutes (decision 42). Birmingham is unchanged: its Cabinet's pages
+    only decision sheets, which are read as its decision record ("Decision records published as documents", below). Birmingham is unchanged: its Cabinet's pages
     for 2018 to 2022 carry no minutes at all.
 - Some CMIS PDFs have cross-reference offsets a few bytes out, from an update CMIS appends (Sunderland). pdfminer
   reads none of their text; the offsets are corrected (`cmis.repair_pdf`) and the document read again.
@@ -558,6 +558,47 @@ stored meetings had decisions and no minutes.
 - `minutes_gap` still says why the meeting has no minutes, so `councils gaps` counts it under its cause, and under
   `with_decisions` as well.
 - The pages and briefings never call such text minutes (decision 42 gives the words).
+
+### Decision records published as documents (the owner, 15 December 2026)
+
+Some councils publish no minutes for a meeting, only a document recording its decisions, on the meeting's own page:
+Luton's Executive publishes a "Decision Sheet" for each meeting (133 of its 137 meetings since 2018 had no minutes),
+which its next meeting approves "as a correct record". The owner decided on 15 December 2026 that such documents
+count, where the alternative is that they aren't used at all. They are read as the web service's decisions are,
+under the same words, the same rating rule and the same replacement by minutes:
+
+- Only a meeting that still has no minutes after every rule above, and (on Modern.gov) no decisions in the web
+  service, is read so. Minutes from any source always come first, and since every load reads minutes first, minutes
+  found later take the decision record's place.
+- Only a document on the meeting's own page: CMIS's documents of the meeting itself, not those at an agenda item
+  (there a decision sheet is the last meeting's, put for approval); on Modern.gov, a document at an item of the
+  meeting's own agenda that approves no minutes or records; on a council's own website, the meeting's own documents.
+- Its title says it is a decision record: "Decision Sheet", "Public Decision Sheet", "Decision Notice", "Decision
+  Record", "Record of Decisions", "Summary of Decisions", "Notice of decisions taken at ...". Never a notice of
+  decisions to be taken or a forward plan ("Schedule of Key Decisions"), a call-in, decisions by officers, under
+  delegation or urgency or by one member, an appendix or report, a hearing's decision, an earlier meeting's record
+  ("Record of Previous Decision Meeting"), or a private or exempt one ("Private Decision Sheet"). A title that names
+  a body names the meeting's own (a cabinet's record for a cabinet, a council's for a council; never "Record of
+  Decisions of Bedfordshire Fire & Rescue Authority").
+- Its date is the meeting's. A title dated with the meeting's day is taken (any other day in it may only be up to a
+  week later, the day it was published); one dated with another day never is. A title with no date is taken only if
+  it is the only decision record on the page, and only if its first lines give the meeting's date. A dated one whose
+  first lines give another day is dropped too: Luton's "10. Public Decision Sheet - 20 July 2026" holds the sheet of
+  22 June. Several records dated the meeting's day are all read.
+- The text is the document's own, split into the agenda's items where their titles are found in it, else kept as
+  one item titled "Decision record", which the pages name by its meeting. Nothing is taken from it for the
+  attendance. A scanned record, with no text of its own, is not read: an item's text is marked either as a decision
+  record or as read by OCR, and OCR's text must be held to decision 40's stricter rule.
+- The meeting keeps `items_with_minutes` 0, `minutes_document` empty and its `minutes_gap`; `items_with_decisions`
+  counts the items read. Names of people who aren't councillors are removed from it as from minutes (decisions 9
+  and 20).
+- Trials (15 December 2026): Luton since May 2018, 125 of its Executive's 137 meetings gained a decision record (4
+  had minutes; all 125 documents are headed with the meeting's date; two were left out, one titled with another
+  year and the one above).
+  Norwich since 2018 gained two Cabinet meetings (6 March 2024 and its latest) and Norfolk since 2022 two (10 May
+  2023 and its latest): their other meetings have minutes. Warwick and North East Lincolnshire gained only their
+  latest meetings, whose minutes aren't out yet. Ashford, North Ayrshire, Sunderland and Cannock Chase were
+  unchanged.
 
 ## Meetings: councils' own websites (decision 41)
 

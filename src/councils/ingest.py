@@ -352,4 +352,44 @@ def _minutes_from_documents(settings: Settings, client: Client, meetings: list[d
                               "declaration_count": 0, "documents": 0, "url": doc["url"]})
             m["minutes_document"] = doc["url"]
             m["items_with_minutes"] = sum(1 for i in own if len(i["minutes_text"]) > 40) or (1 if not parts else 0)
+    extra += _decisions_from_documents(client, meetings, by_meeting, res)
+    for m in meetings:
+        m.pop("_decision_documents", None)
     return items + extra
+
+
+def _decisions_from_documents(client: Client, meetings: list[dict], by_meeting: dict[str, list[dict]],
+                              res: Result) -> list[dict]:
+    """For meetings left with neither minutes nor decisions in the record, the record of the meeting's decisions
+    attached to its own agenda as a document (documents.decision_documents: Hertfordshire's "Executive Decision
+    Record", at an item of its own), read in the minutes' place and stored as the decision record (decision 42).
+    Never a document at an item approving minutes or records: there it is an earlier meeting's. A scanned record is
+    not read (documents.decision_text). Minutes found at a later load take its place, since each load reads minutes
+    first. Returns the items to add."""
+    extra: list[dict] = []
+    for m in meetings:
+        if m["items_with_minutes"] or m.get("items_with_decisions") or documents.NOT_HELD.search(m.get("status") or ""):
+            continue
+        texts, urls = [], []
+        for doc, dated in documents.decision_documents(m.get("_decision_documents") or [], m["date"],
+                                                       m.get("committee_title") or "", m.get("kind") or ""):
+            if res.documents_refused and not client.has_document(doc["url"]):
+                return extra                # refused earlier in this load: not asked for
+            try:
+                data = client.document(doc["url"])
+            except ModgovError as e:
+                log.warning("%s decision record: %s", m["meeting_id"], e)
+                continue
+            if data is None:
+                res.documents_refused = True
+                return extra
+            text = documents.decision_text(data)
+            if not text or not documents.decision_heading(text, m["date"], dated):
+                log.info("%s: %s isn't read as its decision record", m["meeting_id"], doc["title"])
+                continue
+            texts.append(text.strip())
+            urls.append(doc["url"])
+        if texts:
+            res.documents_read += len(texts)
+            extra += documents.put_decisions(m, by_meeting.get(m["meeting_id"], []), "\n\n".join(texts), urls[0])
+    return extra

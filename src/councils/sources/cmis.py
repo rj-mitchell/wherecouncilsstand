@@ -17,7 +17,9 @@ CMIS is an ASP.NET (DotNetNuke) site with no web service, so its pages are read 
 Minutes are rarely entered per agenda item; usually they are a document on the meeting's own page ("Minutes of the
 Full Council meeting held on 27 January 2026") or at the item of the next meeting that approves them. The document
 is read and split into the agenda's items, or kept whole as one "Minutes" item. Where the attendance grids are empty,
-the "Present:" list at the top of the minutes is read instead.
+the "Present:" list at the top of the minutes is read instead. A meeting with no minutes whose own page carries the
+record of its decisions ("Decision Sheet - 25th June 2018": Luton's Executive) is read from that, as the decision
+record (decision 42).
 
 Every response is cached under ``raw/cmis/<council>/`` (gzip), so a council is fetched once and parsed often.
 Requests honour robots.txt (sources/robots.py): a site that forbids crawling is not read, and a refusal, bot check
@@ -999,7 +1001,7 @@ def meeting_rows(gss: str, council: str, committee: CommitteeRef, kind: str, ref
         "attendees": len(attendance),
         "url": ref.url,
         "minutes_gap": "",      # set where its minutes are looked for as a document (_read_minutes)
-        "items_with_decisions": 0,          # only Modern.gov publishes decisions apart from minutes (decision 42)
+        "items_with_decisions": 0,          # set where a decision record is read for want of minutes (_read_decisions)
         "_documents": all_documents(page),
         "_own_documents": page["documents"],
     }
@@ -1221,6 +1223,50 @@ def _read_minutes(settings: Settings, client: Client, meetings: list[dict], item
             extra += got
             if not any(a["meeting_id"] == m["meeting_id"] for a in attendance):
                 attendance += att_by_meeting[m["meeting_id"]]    # read from the minutes' "Present:" list
+    if not forbidden:
+        extra += _read_decisions(client, meetings, by_meeting, res)
+    return extra
+
+
+def _read_decisions(client: Client, meetings: list[dict], by_meeting: dict[str, list[dict]], res) -> list[dict]:
+    """For meetings still without minutes, the council's record of the meeting's decisions, as a document on the
+    meeting's own page (documents.decision_documents: Luton's Executive "Decision Sheet - 25th June 2018"), read in
+    the minutes' place and stored as the decision record (decision 42). Only the page's own documents, never one
+    attached to an agenda item: there a decision sheet is an earlier meeting's, put for approval. Nothing is taken
+    from it for the attendance. A scanned record is not read: an item's text is either a decision record or read by
+    OCR, and OCR's text must be held to its stricter rule (decision 40). Minutes found at a later load take its
+    place, since each load reads minutes first."""
+    extra: list[dict] = []
+    for m in meetings:
+        if m["items_with_minutes"] or documents.NOT_HELD.search(m.get("status") or ""):
+            continue
+        chosen = documents.decision_documents(m.get("_own_documents", []), m["date"], m.get("committee_title") or "",
+                                              m.get("kind") or "",
+                                              dates=lambda d, on=m["date"]: title_dates(d["title"], on))
+        texts, urls = [], []
+        for doc, dated in chosen:
+            if not client.allowed(doc["url"]):
+                res.documents_refused = True
+                return extra
+            try:
+                data = client.document(doc["url"])
+            except Refused:
+                res.documents_refused = True
+                return extra
+            except CmisError as e:
+                log.warning("%s decision record: %s", m["meeting_id"], e)
+                continue
+            text = documents.decision_text(data, pdf_text) if data else ""
+            if not text:
+                continue
+            if not documents.decision_heading(text, m["date"], dated):
+                log.info("%s: %s is headed %s", m["meeting_id"], doc["title"], sorted(heading_dates(text)))
+                continue
+            texts.append(text.strip())
+            urls.append(doc["url"])
+        if texts:
+            res.documents_read += len(texts)
+            extra += documents.put_decisions(m, by_meeting.get(m["meeting_id"], []), "\n\n".join(texts), urls[0])
     return extra
 
 

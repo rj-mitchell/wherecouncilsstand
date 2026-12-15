@@ -6,7 +6,8 @@ Modern.gov publishes a meeting's decisions within days ("Printed decisions"), of
 some councils publish only those for their cabinets. The text is stored as the item's with ``minutes_source``
 "decision", so that everything shown or said from it calls it the decision record and never minutes, and the
 meeting still counts as having no minutes (``items_with_minutes`` 0, ``items_with_decisions`` the number read).
-Minutes found later, in the record or as a document (ingest.py), take the decisions' place."""
+Minutes found later, in the record or as a document (ingest.py), take the decisions' place. Where the record holds
+no decisions either, a decision record attached to the meeting's own agenda as a document may be read (ingest.py)."""
 
 from __future__ import annotations
 
@@ -135,6 +136,7 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
     minutes_item = False    # whether any item is a minutes item
     following = False       # under an item introducing the minutes to approve, each an item of its own (FOLLOWING_MINUTES)
     decisions = []          # each item's published decision, as HTML: read only if the meeting has no minutes
+    decision_docs = []      # the documents at the agenda's other items, among which a decision record may be
     for n, it in enumerate(root.iterfind("agendaitems/agendaitem")):
         decisions.append(_t(it, "decisionnonemptyhtmlbody"))
         iid = _t(it, "agendaitemid")
@@ -159,6 +161,9 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
             own_dated += [{"title": doc, "url": url, "item": title, "own": "dated"} for doc, url in docs
                           if url and OWN_DATED.search(doc) and not NOT_OWN_DATED.search(doc)
                           and dates_in(doc, d) == {d}]
+            # the record of the meeting's decisions may be among the documents of its own agenda, read only if the
+            # meeting has neither minutes nor decisions in the record (ingest.py)
+            decision_docs += [{"title": doc, "url": url, "item": title} for doc, url in docs if url]
         following = bool(FOLLOWING_MINUTES.search(heading)) or (not title and bool(MINUTES_ITEM.search(heading.strip()))) \
             or (following and held) or (not docs and bool(re.fullmatch(r"\W*(?:\d+[.)]?\s*)?minutes\W*", title, re.I)))
         items.append({
@@ -235,5 +240,7 @@ def rows(root: etree._Element, ctx: Context, listed: date | None = None) -> tupl
         "url": f"{base}/ieListDocuments.aspx?CId={ctx.committee_id}&MId={mid}",
         "minutes_gap": "",      # set where its minutes are looked for as a document (ingest.py)
         "items_with_decisions": with_decisions,
+        # not stored: the documents at items that approve no minutes, for a decision record (ingest.py)
+        "_decision_documents": decision_docs,
     }
     return meeting, items, attendance
