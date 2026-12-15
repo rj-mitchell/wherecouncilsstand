@@ -316,27 +316,27 @@ E07000229,WOT,Worthing Borough Council,england,district,E12000008,https://www.ad
 E07000238,WYC,Wychavon District Council,england,district,E12000005,https://www.wychavon.gov.uk,https://mgov.wychavon.gov.uk/modern.gov,ok,researched,modgov
 E07000128,WYR,Wyre Borough Council,england,district,E12000002,https://www.wyre.gov.uk,https://wyre.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000239,WYE,Wyre Forest District Council,england,district,E12000005,https://www.wyreforestdc.gov.uk,,none,,modgov
-N09000001,N09000001,Antrim and Newtownabbey Borough Council,northern_ireland,district,northern_ireland,https://antrimandnewtownabbey.gov.uk,,none,,modgov
+N09000001,N09000001,Antrim and Newtownabbey Borough Council,northern_ireland,district,northern_ireland,https://antrimandnewtownabbey.gov.uk,https://antrimandnewtownabbey.gov.uk/council/committees-meetings/,ok,council website,docsite
 N09000011,N09000011,Ards and North Down Borough Council,northern_ireland,district,northern_ireland,https://www.ardsandnorthdown.gov.uk,https://www.ardsandnorthdown.gov.uk/Minutes,ok,council website,docsite
 N09000002,N09000002,"Armagh City, Banbridge and Craigavon Borough Council",northern_ireland,district,northern_ireland,https://www.armaghbanbridgecraigavon.gov.uk,,none,,modgov
 N09000003,N09000003,Belfast City Council,northern_ireland,district,northern_ireland,https://www.belfastcity.gov.uk,https://minutes.belfastcity.gov.uk,ok,researched,modgov
 N09000004,N09000004,Causeway Coast and Glens Borough Council,northern_ireland,district,northern_ireland,https://www.causewaycoastandglens.gov.uk,https://causewaycoastandglens.gov.uk/council/minutes,ok,council website,docsite
 N09000005,N09000005,Derry City and Strabane District Council,northern_ireland,district,northern_ireland,https://www.derrystrabane.com,https://meetings.derrycityandstrabanedistrict.com,ok,researched,modgov
 N09000006,N09000006,Fermanagh and Omagh District Council,northern_ireland,district,northern_ireland,https://www.fermanaghomagh.com,,none,,modgov
-N09000007,N09000007,Lisburn and Castlereagh City Council,northern_ireland,district,northern_ireland,https://www.lisburncastlereagh.gov.uk,,none,,modgov
+N09000007,N09000007,Lisburn and Castlereagh City Council,northern_ireland,district,northern_ireland,https://www.lisburncastlereagh.gov.uk,https://www.lisburncastlereagh.gov.uk/council-and-performance/meetings-and-minutes,ok,council website,docsite
 N09000009,N09000009,Mid Ulster District Council,northern_ireland,district,northern_ireland,https://www.midulstercouncil.org,https://mid-ulster.cmis-ni.org/midulster,ok,researched,cmis
-N09000008,N09000008,Mid and East Antrim Borough Council,northern_ireland,district,northern_ireland,https://www.midandeastantrim.gov.uk,,none,,modgov
+N09000008,N09000008,Mid and East Antrim Borough Council,northern_ireland,district,northern_ireland,https://www.midandeastantrim.gov.uk,https://www.midandeastantrim.gov.uk/Committee-Meetings,ok,council website,docsite
 N09000010,N09000010,"Newry, Mourne and Down District Council",northern_ireland,district,northern_ireland,https://www.newrymournedown.org,https://www.newrymournedown.org/council-committee-agenda-and-minutes,ok,council website,docsite
 S12000033,S12000033,Aberdeen City Council,scotland,unitary,scotland,https://www.aberdeencity.gov.uk,https://aberdeen.moderngov.co.uk,ok,researched,modgov
 S12000034,S12000034,Aberdeenshire Council,scotland,unitary,scotland,https://www.aberdeenshire.gov.uk,https://aberdeenshire.moderngov.co.uk,ok,researched,modgov
 S12000041,S12000041,Angus Council,scotland,unitary,scotland,https://www.angus.gov.uk,,none,,modgov
 S12000035,S12000035,Argyll and Bute Council,scotland,unitary,scotland,https://www.argyll-bute.gov.uk,https://www.argyll-bute.gov.uk/moderngov,ok,researched,modgov
 S12000036,S12000036,City of Edinburgh Council,scotland,unitary,scotland,https://www.edinburgh.gov.uk,https://democracy.edinburgh.gov.uk,ok,researched,modgov
-S12000005,S12000005,Clackmannanshire Council,scotland,unitary,scotland,https://www.clacks.gov.uk,,none,,modgov
+S12000005,S12000005,Clackmannanshire Council,scotland,unitary,scotland,https://www.clacks.gov.uk,https://www.clacks.gov.uk/council/meetings/,ok,council website,docsite
 S12000013,S12000013,Comhairle nan Eilean Siar,scotland,unitary,scotland,https://www.cne-siar.gov.uk,,none,,modgov
 S12000006,S12000006,Dumfries and Galloway Council,scotland,unitary,scotland,https://www.dumgal.gov.uk,https://dumfriesgalloway.moderngov.co.uk,ok,researched,modgov
 S12000042,S12000042,Dundee City Council,scotland,unitary,scotland,https://www.dundeecity.gov.uk,https://www.dundeecity.gov.uk/minutes,ok,council website,docsite
-S12000008,S12000008,East Ayrshire Council,scotland,unitary,scotland,https://www.east-ayrshire.gov.uk,,none,,modgov
+S12000008,S12000008,East Ayrshire Council,scotland,unitary,scotland,https://www.east-ayrshire.gov.uk,https://www.east-ayrshire.gov.uk/mvc/committees,ok,council website,docsite
 S12000045,S12000045,East Dunbartonshire Council,scotland,unitary,scotland,https://www.eastdunbarton.gov.uk,https://eastdunbarton.moderngov.co.uk,ok,researched,modgov
 S12000010,S12000010,East Lothian Council,scotland,unitary,scotland,https://www.eastlothian.gov.uk,,none,,modgov
 S12000011,S12000011,East Renfrewshire Council,scotland,unitary,scotland,https://www.eastrenfrewshire.gov.uk,,none,,modgov
@@ -347,7 +347,7 @@ S12000018,S12000018,Inverclyde Council,scotland,unitary,scotland,https://www.inv
 S12000019,S12000019,Midlothian Council,scotland,unitary,scotland,https://www.midlothian.gov.uk,https://midlothian.cmis.uk.com/live,ok,researched,cmis
 S12000021,S12000021,North Ayrshire Council,scotland,unitary,scotland,https://www.north-ayrshire.gov.uk,https://north-ayrshire.cmis.uk.com/north-ayrshire,ok,researched,cmis
 S12000050,S12000050,North Lanarkshire Council,scotland,unitary,scotland,https://www.northlanarkshire.gov.uk,https://northlanarkshire.cmis.uk.com,ok,researched,cmis
-S12000023,S12000023,Orkney Islands Council,scotland,unitary,scotland,https://www.orkney.gov.uk,,none,,modgov
+S12000023,S12000023,Orkney Islands Council,scotland,unitary,scotland,https://www.orkney.gov.uk,https://www.orkney.gov.uk/council-and-democracy/meetings-and-events/committees-sub-committees-and-boards,ok,council website,docsite
 S12000048,S12000048,Perth and Kinross Council,scotland,unitary,scotland,https://www.pkc.gov.uk,https://perth-and-kinross.cmis.uk.com/perth-and-kinross,ok,researched,cmis
 S12000038,S12000038,Renfrewshire Council,scotland,unitary,scotland,https://www.renfrewshire.gov.uk,https://renfrewshire.cmis.uk.com/renfrewshire,ok,researched,cmis
 S12000026,S12000026,Scottish Borders Council,scotland,unitary,scotland,https://www.scotborders.gov.uk,https://scottishborders.moderngov.co.uk,ok,researched,modgov

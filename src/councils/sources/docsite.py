@@ -8,8 +8,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
 
 * **sections**: one or more pages listing the committee's meetings under dated headings ("31st July 2026",
   "28 September 2026 @ 2.30pm"), each followed by links to its documents (Tees Valley's WordPress pages, Hampshire
-  and the Solent's). A meeting is a date at the start of a heading or a short paragraph; the document links after it,
-  up to the next date, are its own.
+  and the Solent's). A meeting is a date at the start of a heading or a short paragraph, or after the meeting's time
+  ("9.30 am | Thursday 1st February 2024": Clackmannanshire), or a table's cell that holds a date ("29 Oct 26": East
+  Ayrshire's table of meetings, a row for each); the document links after it, up to the next date, are its own. A
+  link that opens a document in a viewer, giving it the document's address ("r?f=http://.../Minutes.pdf"), is taken
+  as the document itself.
 * **filtered**: as **listing**, where the list's address already asks for the one committee, so every dated link on
   it is one of its meetings whatever the meeting is called (Causeway Coast and Glens).
 * **documents**: one or more pages listing the committee's minutes themselves, each a document with its meeting's
@@ -29,6 +32,11 @@ Each authority's committees in scope, and the pages that list their meetings, ar
 * **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
   a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
   minutes where the page links no minutes document.
+* **calendar**: an iCalendar feed of the committee's meetings, each event linking to the meeting's own page with its
+  documents (Orkney's calendars, which its pages draw by script). Where the committee's minutes are published only
+  on another body's meeting pages, as papers put to it, the committee's ``match`` is that body's feed and a pattern
+  the minutes' addresses fit; those meetings are read for the minutes alone (Orkney's Policy and Resources
+  Committee, whose minutes go to the General Meeting of the Council).
 * **listing**: a list of meetings, each linking to a page of its own ("Cumbria Combined Authority Board: 17 July
   2026", "2025.09.26 - Executive Board"), with its documents. The list's further pages ("?page=1") and council years
   ("2025/26") are followed (Cumbria's LocalGov Drupal directory, Hull and East Yorkshire's Jadu directory). A meeting
@@ -103,11 +111,12 @@ class Committee:
     gss: str
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
-    layout: str             # "sections", "listing", "filtered", "pages", "documents", "table" or "docsets"
+    layout: str             # "sections", "listing", "filtered", "pages", "calendar", "documents", "table" or "docsets"
     pages: tuple[str, ...]
     # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
     # committee's names on the site's search form, joined by "|". "listing" and "table": a pattern the meeting's
-    # name fits, in place of the committee's title
+    # name fits, in place of the committee's title. "calendar": another body's feed, a space, and a pattern: the
+    # committee's minutes on that body's meeting pages
     match: str = ""
 
 
@@ -129,7 +138,12 @@ _MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|a
          r"|nov(?:ember)?|dec(?:ember)?)"
 _WEEKDAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?"
 _DAY_MONTH_YEAR = re.compile(rf"(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})", re.I)
-_LEADING_DATE = re.compile(rf"^\s*{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})\b", re.I)
+_TIME_FIRST = r"(?:\d{1,2}(?:[.:]\d\d)?\s*[ap]\.?m\.?\s*[|,\-–]?\s*)?"         # "9.30 am | " before the date
+_LEADING_DATE = re.compile(rf"^\s*{_TIME_FIRST}{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})\b",
+                           re.I)
+# a date that is the whole of the text, with the year in two figures ("29 Oct 26"): only whole, since two figures
+# after a month could be anything in a longer text
+_SHORT_YEAR = re.compile(rf"^\s*{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d\d)\s*$", re.I)
 _ISO_DOTTED = re.compile(r"\b(20\d\d)[.\-/](\d{1,2})[.\-/](\d{1,2})\b")
 _DAY_SLASHED = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(20\d\d)\b")
 
@@ -140,11 +154,20 @@ def _month(word: str) -> int:
 
 
 def leading_date(text: str) -> date | None:
-    """A date at the start of a heading: "31st July 2026", "28 September 2026 @ 2.30pm", "Friday 28th June 2019"."""
+    """A date at the start of a heading: "31st July 2026", "28 September 2026 @ 2.30pm", "Friday 28th June 2019",
+    after the time of the meeting ("9.30 am | Thursday 1st February 2024 | Kilncraigs": Clackmannanshire); or the
+    whole of it, with the year in two figures ("29 Oct 26", in a table of meetings: East Ayrshire)."""
     m = _LEADING_DATE.match(text)
-    if not m:
+    short = None if m else _SHORT_YEAR.match(text)
+    if not m and not short:
         return None
     with contextlib.suppress(ValueError, KeyError):
+        if short:
+            # this century's, unless that is more than a year ahead ("16 Dec 99" is 1999: East Ayrshire's list
+            # goes back to 1995)
+            year = 2000 + int(short.group(3))
+            return date(year if year <= date.today().year + 1 else year - 100, _month(short.group(2)),
+                        int(short.group(1)))
         return date(int(m.group(3)), _month(m.group(2)), int(m.group(1)))
     return None
 
@@ -202,6 +225,8 @@ class Meeting:
     url: str                                   # the page it is listed on, or its own page
     documents: list[Document] = field(default_factory=list)
     text: str = ""                             # its own page as text, where the page is the minutes ("pages")
+    # another body's meeting, whose page carries this committee's minutes: read for them, never stored as a meeting
+    elsewhere: bool = False
 
 
 def _doc(text: str):
@@ -229,6 +254,7 @@ _FILE = re.compile(r"\.(?:pdf|docx?)(?:\.aspx)?$", re.I)
 
 def is_document(href: str) -> bool:
     # the address unquoted: Newry, Mourne and Down writes the dot itself as "%2E" ("...%2D06%2D01%2Epdf")
+    href = viewed(href)
     return bool(_DOCUMENT.search(unquote(urlparse(href).path) + ("?" if urlparse(href).query else "")))
 
 
@@ -240,13 +266,30 @@ def file_name(url: str) -> str:
     return re.sub(r"\.aspx$", "", named[-1] if named else parts[-1], flags=re.I)
 
 
+_VIEWER = re.compile(r"(?:^|&)(?:f|file|url)=(https?(?::|%3A)[^&#]+)", re.I)
+
+
+def viewed(url: str) -> str:
+    """The document itself, where a link opens it in a viewer that is given its address
+    ("https://docs.east-ayrshire.gov.uk/r?f=http://docs.east-ayrshire.gov.uk/.../Council%20-%2029%20October%202026.pdf":
+    East Ayrshire's PDF viewer, which is a page, not the document); any other link as it is."""
+    m = _VIEWER.search(urlparse(url).query)
+    if not m:
+        return url
+    target = m.group(1)
+    if re.match(r"https?%3A", target, re.I):
+        target = unquote(target)
+    return target if _DOCUMENT.search(unquote(urlparse(target).path)) else url
+
+
 def _label(a) -> str:
     """A link's text without its size ("(PDF, 1.14MB)", "(3.03mb)")."""
     return re.sub(r"\(\s*(?:pdf|word|docx?)?,?\s*[\d.]+\s*[kmg]b\s*\)", "", _clean(a.text_content()), flags=re.I).strip()
 
 
 def parse_sections(text: str, page_url: str) -> list[Meeting]:
-    """Meetings under dated headings on a page, each with the document links that follow it."""
+    """Meetings under dated headings on a page, or in the dated cells of a table of meetings, each with the document
+    links that follow it."""
     root = _content(_doc(text))
     out: list[Meeting] = []
     current: Meeting | None = None
@@ -256,17 +299,17 @@ def parse_sections(text: str, page_url: str) -> list[Meeting]:
         if el.tag == "a":
             href = el.get("href") or ""
             if current is not None and href and is_document(href):
-                url = urljoin(page_url, href)
+                url = viewed(urljoin(page_url, href))
                 if all(d.url != url for d in current.documents):
                     current.documents.append(Document(_label(el), url))
             continue
-        if el.tag not in ("h1", "h2", "h3", "h4", "h5", "h6", "p", "strong", "b", "dt", "summary", "button"):
+        if el.tag not in ("h1", "h2", "h3", "h4", "h5", "h6", "p", "strong", "b", "dt", "summary", "button", "td", "th"):
             continue
         if el.xpath("ancestor::a"):
             continue
         words = _clean(el.text_content())
         d = leading_date(words)
-        if d is None or (el.tag in ("p", "dt") and len(words) > 240):
+        if d is None or (el.tag in ("p", "dt") and len(words) > 240) or (el.tag in ("td", "th") and len(words) > 60):
             continue
         if current is None or current.date != d:
             current = next((m for m in out if m.date == d), None)
@@ -333,6 +376,20 @@ def parse_listing(text: str, page_url: str, committee: str, filtered: bool = Fal
         elif re.fullmatch(r"(?:19|20)\d\d\s*/\s*\d\d", words):
             more.append(url.split("#")[0])
     return meetings, list(dict.fromkeys(more))
+
+
+def parse_calendar(text: str) -> list[tuple[date, str]]:
+    """The meetings in an iCalendar feed of a committee's meetings, as (date, page): each event's start and its
+    address, the meeting's own page (Orkney's calendars, which its pages draw by script and which link nowhere)."""
+    text = re.sub(r"\r?\n[ \t]", "", text)                 # a long line is folded onto the next
+    out = []
+    for event in re.findall(r"^BEGIN:VEVENT\s*$(.*?)^END:VEVENT", text, re.M | re.S):
+        start = re.search(r"^DTSTART[^:\r\n]*:(\d{4})(\d\d)(\d\d)", event, re.M)
+        url = re.search(r"^URL[^:\r\n]*:(https?://\S+)", event, re.M)
+        if start and url:
+            with contextlib.suppress(ValueError):
+                out.append((date(int(start[1]), int(start[2]), int(start[3])), url[1]))
+    return out
 
 
 _EARLIEST = date(2010, 1, 1)        # no page read here lists minutes older than this as a meeting to load
@@ -484,7 +541,7 @@ def parse_meeting_page(text: str, page_url: str) -> list[Document]:
     for a in root.iter("a"):
         href = a.get("href") or ""
         if href and is_document(href):
-            url = urljoin(page_url, href)
+            url = viewed(urljoin(page_url, href))
             if all(d.url != url for d in out):
                 out.append(Document(_label(a), url))
     return out
@@ -1026,7 +1083,7 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                     had = found.setdefault(m.date, m)
                     if had is not m:
                         had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
-    elif committee.layout in ("listing", "filtered", "pages"):
+    elif committee.layout in ("listing", "filtered", "pages", "calendar"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
         while todo and len(seen) < 60:
@@ -1034,8 +1091,10 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
             if url in seen:
                 continue
             seen.add(url)
-            got, more = parse_listing(client.page(url, max_age_days=age), url, committee.title,
-                                      filtered=committee.layout in ("filtered", "pages"), match=committee.match)
+            text = client.page(url, max_age_days=age)
+            got, more = (parse_calendar(text), []) if committee.layout == "calendar" else \
+                parse_listing(text, url, committee.title, filtered=committee.layout in ("filtered", "pages"),
+                              match=committee.match)
             for d, link in got:
                 refs.setdefault(link, d)
             todo += [u for u in more if u not in seen]
@@ -1050,7 +1109,28 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 m.text = page_text(text)
     else:
         raise SiteError(f"unknown layout {committee.layout!r}")
-    return sorted(found.values(), key=lambda m: m.date)
+    return sorted(list(found.values()) + _minutes_elsewhere(client, committee, start, end), key=lambda m: m.date)
+
+
+def _minutes_elsewhere(client: Client, committee: Committee, start: date, end: date) -> list[Meeting]:
+    """Another body's meetings whose pages carry this committee's minutes, as papers put to them: a "calendar"
+    committee's ``match`` is that body's feed and a pattern its minutes' addresses fit ("...ical-feed?calendars=36864
+    minute-policy-and-resources": Orkney's Policy and Resources Committee, whose minutes are published only on the
+    pages of the General Meeting of the Council they go to). Each is a later meeting for ``choose_minutes``, with only
+    the documents that fit."""
+    if committee.layout != "calendar" or not committee.match:
+        return []
+    feed, _, pattern = committee.match.partition(" ")
+    out = []
+    for d, link in sorted(parse_calendar(client.page(feed, max_age_days=0.9)), key=lambda x: x[0]):
+        if d < start or d > min(end, date.today()):
+            continue
+        recent = (date.today() - d).days < client.refetch_days
+        docs = [x for x in parse_meeting_page(client.page(link, max_age_days=0.9 if recent else None), link)
+                if re.search(pattern.strip(), unquote(x.url), re.I)]
+        if docs:
+            out.append(Meeting(d, link, docs, elsewhere=True))
+    return out
 
 
 def fetch(settings: Settings, council: Council, start: date, end: date, update: bool = False):
@@ -1084,7 +1164,7 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
                 return res, [], [], []
             listed = [m for m in listed if m.date <= date.today()]
             for n, m in enumerate(listed):
-                if m.date < start or m.date > end:
+                if m.date < start or m.date > end or m.elsewhere:
                     continue
                 try:
                     row, its, att = _meeting(client, council, c, kind, m, listed[n + 1:], res)
@@ -1199,10 +1279,12 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
     return meeting, items, attendance
 
 
+# the headings of a list of who was there ("MEMBERS PARTICIPATING:" and "OFFICERS PARTICIPATING:" at East Ayrshire)
 _LIST_HEADER = re.compile(
-    r"^\s*(?P<h>present|members\s+present|councill?ors\s+present|in\s+attendance|also\s+(?:present|in\s+attendance)|"
+    r"^\s*(?P<h>present|members\s+(?:present|participating)|councill?ors\s+present|in\s+attendance|"
+    r"also\s+(?:present|in\s+attendance)|"
     r"apolog(?:y|ies)(?:\s+for\s+absence)?(?:\s+(?:were\s+)?(?:received|submitted)(?:\s+(?:from|by))?)?|absent|"
-    r"officers?(?:\s+(?:in\s+attendance|present))?)\b\s*(?::-|:|–|—|-)?\s*(?P<rest>.*)$", re.I)
+    r"officers?(?:\s+(?:in\s+attendance|present|participating))?)\b\s*(?::-|:|–|—|-)?\s*(?P<rest>.*)$", re.I)
 # The headings of a roll written by rank, which need their colon to be read as headings ("Aldermen:", "Councillors:"
 # and "In the Chair:" at Ards and North Down): without it they are the start of any sentence about councillors.
 _ROLL_HEADER = re.compile(r"^\s*(?:in\s+the\s+chair|alderm[ae]n|councill?ors)\s*:\s*(?P<rest>.*)$", re.I)
