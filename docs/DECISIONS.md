@@ -719,6 +719,12 @@ posted. North Warwickshire has a Modern.gov site, but since it began in May 2026
 minutes there, while its own website has every meeting's minutes since 2020: a council whose meetings system holds no
 minutes is read from where it publishes them (the owner kept this, 15 December 2026).
 
+Added the same day: Chelmsford, East Riding of Yorkshire, Vale of Glamorgan, Mole Valley and North East Lincolnshire
+(docs/DATA.md). Mole Valley publishes its minutes in SharePoint folders shared by a public link: SharePoint lets any
+visitor who opens the link see the folders, by a cookie it sets for them, and the reader opens the link as a visitor
+does at each load. That is the link working as published, not a way round a refusal; a sign-in page in place of a
+folder stops the load.
+
 Also decided by the owner on 15 December 2026: the two councils on Public Minutes (Armagh City, Banbridge and
 Craigavon, and Fermanagh and Omagh) are read directly from the service that fills its pages, run by its supplier at
 www.decisiontime.online, asked as the councils' own pages ask it, under the crawler's own name, without waiting for an

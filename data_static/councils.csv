@@ -41,7 +41,7 @@ E07000106,CAT,Canterbury City Council,england,district,E12000008,https://www.can
 E07000069,CAS,Castle Point Borough Council,england,district,E12000006,https://www.castlepoint.gov.uk,https://castlepoint.cmis.uk.com/castlepoint,ok,researched,cmis
 E06000056,CBF,Central Bedfordshire Council,england,unitary,E12000006,https://www.centralbedfordshire.gov.uk,https://centralbeds.moderngov.co.uk,ok,council website,modgov
 E07000130,CHA,Charnwood Borough Council,england,district,E12000004,https://www.charnwood.gov.uk,https://charnwood.moderngov.co.uk,ok,local-democracy-uk,modgov
-E07000070,CHL,Chelmsford City Council,england,district,E12000006,https://www.chelmsford.gov.uk,,none,,modgov
+E07000070,CHL,Chelmsford City Council,england,district,E12000006,https://www.chelmsford.gov.uk,https://www.chelmsford.gov.uk/committee-meetings/,ok,council website,docsite
 E07000078,CHT,Cheltenham Borough Council,england,district,E12000009,https://www.cheltenham.gov.uk,https://democracy.cheltenham.gov.uk,ok,local-democracy-uk,modgov
 E07000177,CHR,Cherwell District Council,england,district,E12000008,https://www.cherwell-dc.gov.uk,https://modgov.cherwell.gov.uk,blocked,local-democracy-uk,modgov
 E06000049,CHE,Cheshire East Council,england,unitary,E12000002,https://www.cheshireeast.gov.uk,https://moderngov.cheshireeast.gov.uk,ok,local-democracy-uk,modgov
@@ -79,7 +79,7 @@ E07000040,EDE,East Devon District Council,england,district,E12000009,https://eas
 E07000085,EHA,East Hampshire District Council,england,district,E12000008,https://www.easthants.gov.uk,https://easthants.moderngov.co.uk,ok,local-democracy-uk,modgov
 E07000242,EHE,East Hertfordshire District Council,england,district,E12000006,https://www.eastherts.gov.uk,https://democracy.eastherts.gov.uk,ok,local-democracy-uk,modgov
 E07000137,ELI,East Lindsey District Council,england,district,E12000004,https://www.e-lindsey.gov.uk,https://democracy.e-lindsey.gov.uk,ok,local-democracy-uk,modgov
-E06000011,ERY,East Riding of Yorkshire Council,england,unitary,E12000003,https://www.eastriding.gov.uk/,,none,,modgov
+E06000011,ERY,East Riding of Yorkshire Council,england,unitary,E12000003,https://www.eastriding.gov.uk/,https://www.eastriding.gov.uk/council/committees/minutes-and-agendas/,ok,council website,docsite
 E07000193,EST,East Staffordshire Borough Council,england,district,E12000005,https://www.eaststaffsbc.gov.uk,,none,,modgov
 E07000244,ESK,East Suffolk Council,england,district,E12000006,https://www.eastsuffolk.gov.uk,https://eastsuffolk.cmis.uk.com/eastsuffolk,ok,researched,cmis
 E10000011,ESX,East Sussex County Council,england,county,E12000008,https://www.eastsussex.gov.uk,https://democracy.eastsussex.gov.uk,ok,local-democracy-uk,modgov
@@ -176,7 +176,7 @@ E07000203,MSU,Mid Suffolk District Council,england,district,E12000006,https://ww
 E07000228,MSS,Mid Sussex District Council,england,district,E12000008,https://www.midsussex.gov.uk,https://midsussex.moderngov.co.uk,ok,local-democracy-uk,modgov
 E06000002,MDB,Middlesbrough Borough Council,england,unitary,E12000001,https://www.middlesbrough.gov.uk,https://moderngov.middlesbrough.gov.uk,ok,local-democracy-uk,modgov
 E06000042,MIK,Milton Keynes City Council,england,unitary,E12000008,https://www.milton-keynes.gov.uk/,https://milton-keynes.moderngov.co.uk,ok,local-democracy-uk,modgov
-E07000210,MOL,Mole Valley District Council,england,district,E12000008,https://www.molevalley.gov.uk,,none,,modgov
+E07000210,MOL,Mole Valley District Council,england,district,E12000008,https://www.molevalley.gov.uk,https://www.molevalley.gov.uk/councillors-decision-making/,ok,council website,docsite
 E07000091,NEW,New Forest District Council,england,district,E12000008,https://www.newforestdc.gov.uk,https://democracy.newforest.gov.uk,ok,local-democracy-uk,modgov
 E07000175,NEA,Newark and Sherwood District Council,england,district,E12000004,https://www.newark-sherwooddc.gov.uk,https://democracy.newark-sherwooddc.gov.uk,ok,local-democracy-uk,modgov
 E08000021,NET,Newcastle City Council,england,metropolitan,E12000001,https://www.newcastle.gov.uk,https://democracy.newcastle.gov.uk,ok,local-democracy-uk,modgov
@@ -184,7 +184,7 @@ E07000195,NEC,Newcastle-under-Lyme Borough Council,england,district,E12000005,ht
 E10000020,NFK,Norfolk County Council,england,county,E12000006,https://www.norfolk.gov.uk,https://norfolkcc.cmis.uk.com/norfolkcc,ok,researched,cmis
 E07000043,NDE,North Devon District Council,england,district,E12000009,https://www.northdevon.gov.uk,https://democracy.northdevon.gov.uk,ok,local-democracy-uk,modgov
 E07000038,NED,North East Derbyshire District Council,england,district,E12000004,https://www.ne-derbyshire.gov.uk,https://ne-derbyshire.moderngov.co.uk,ok,probed,modgov
-E06000012,NEL,North East Lincolnshire Council,england,unitary,E12000003,https://www.nelincs.gov.uk,,none,,modgov
+E06000012,NEL,North East Lincolnshire Council,england,unitary,E12000003,https://www.nelincs.gov.uk,https://www.nelincs.gov.uk/meetings/,ok,council website,docsite
 E07000099,NHE,North Hertfordshire District Council,england,district,E12000006,https://www.north-herts.gov.uk,https://democracy.north-herts.gov.uk,ok,local-democracy-uk,modgov
 E07000139,NKE,North Kesteven District Council,england,district,E12000004,https://www.n-kesteven.gov.uk,https://democracy.n-kesteven.gov.uk,ok,council website,modgov
 E06000013,NLN,North Lincolnshire Council,england,unitary,E12000003,https://www.northlincs.gov.uk,https://northlincolnshire.moderngov.co.uk,ok,local-democracy-uk,modgov
@@ -379,5 +379,5 @@ W06000023,W06000023,Powys Council,wales,unitary,wales,,https://powys.moderngov.c
 W06000016,W06000016,Rhondda Cynon Taf Council,wales,unitary,wales,,https://rctcbc.moderngov.co.uk,ok,local-democracy-uk,modgov
 W06000011,W06000011,Swansea Council,wales,unitary,wales,,https://democracy.swansea.gov.uk,ok,local-democracy-uk,modgov
 W06000020,W06000020,Torfaen Council,wales,unitary,wales,,https://torfaen.moderngov.co.uk,ok,probed,modgov
-W06000014,W06000014,Vale of Glamorgan Council,wales,unitary,wales,https://www.valeofglamorgan.gov.uk,,none,,modgov
+W06000014,W06000014,Vale of Glamorgan Council,wales,unitary,wales,https://www.valeofglamorgan.gov.uk,https://www.valeofglamorgan.gov.uk/en/our_council/Council-Structure/minutes%2C_agendas_and_reports/minutes%2C_agendas_and_reports.aspx,ok,council website,docsite
 W06000006,W06000006,Wrexham Council,wales,unitary,wales,,https://moderngov.wrexham.gov.uk,ok,local-democracy-uk,modgov

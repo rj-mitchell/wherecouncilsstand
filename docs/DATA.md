@@ -639,6 +639,39 @@ What the layouts gained:
 - An extraordinary or special meeting held the same day as another meeting of the committee (Stafford's council, 14
   April 2026) keeps its own minutes in the same day's row, as an annual meeting's do.
 
+Five more were set up on 15 December 2026 in the same way:
+
+| Council | Site and layout | Committees | Trial |
+|---|---|---|---|
+| Chelmsford | The list of committee meetings, which `?Type=` narrows to one committee and `?date=` opens to past meetings since September 2020 (`filtered`; `match` leaves out cancelled meetings) | Full Council, Cabinet | 16 meetings, 14 with minutes; 41 to 55 at council meetings; 3 named votes |
+| East Riding of Yorkshire | One page listing every committee's papers since January 2021 by name ("entry=the_cabinet_minutes_18_november_2025"), the committee's told by `match`. Each entry's Download link holds the PDF's address in a `data-asset-directory-download` attribute | Full Council, The Cabinet | 29 meetings, 28 with minutes; 53 to 66 at council meetings; 5 named votes |
+| Vale of Glamorgan | A page for each committee listing its meetings by year since 2020 (`filtered`). The links say only "View Agenda and Minutes"; the date is in the address, year first ("2025/25-09-29.aspx") | Council (with the annual meeting's page), Cabinet | 32 meetings, all with minutes; 47 to 54 at council meetings; its recorded votes are tables of ticks the PDF pulls apart, all refused |
+| Mole Valley | Public SharePoint folders shared by a link, a folder for each council year and in it one for each meeting (`sharepoint`, below) | Council, Cabinet | 17 meetings, all with minutes; 29 to 38 at council meetings |
+| North East Lincolnshire | WordPress's The Events Calendar, by category, past and coming meetings (`filtered`; `match` leaves out cancelled and postponed meetings, and the cabinet category's working groups and sub-committee). Its Modern.gov site is the combined county authority's | Council, Cabinet | 28 meetings, 27 with minutes; 32 to 42 at council meetings; 10 named votes |
+
+What the layouts gained with them:
+
+- **sharepoint** (Mole Valley): the share link is asked for at every load, since visiting it is what lets SharePoint
+  serve the folders and files it shares to anyone; three folders deep; folders for years before the archive's start
+  are not opened, and only the current year's are asked for again. A file named with a day and month alone
+  ("Minutes - 2nd December.pdf") takes its year from the council year's folder. A page with no folder list (a
+  sign-in page) stops the load and is not kept.
+- **listing** and **filtered** test `match` against a link's text, then its address, so it can be anchored to the
+  text ("^(?:Full Council|Annual Meeting)\b"), find a name in the address (East Riding), or leave links out
+  ("^(?!.*cancelled)"). On a **filtered** list, a link without a date takes its list item's `<time datetime>` or a
+  year-first date starting its address; WordPress's "/page/2/" pager is followed.
+- Documents: a `data-*download*` attribute holding a document's address, and a link below the meeting's own page
+  (WordPress's attachment pages), are documents. Dates are read with underscores ("18_november_2025") and as two
+  figures each, year first, where they start a file's name ("25-09-29-Minutes.pdf"); a file whose name has no date
+  takes its folder's ("/26-01-08/Minutes.pdf"). A minutes file whose name carries another meeting's date is never
+  taken, whatever its link says (Vale of Glamorgan's cabinet page links "23rd July 2026" to the council's
+  "26-07-13-Minutes.pdf").
+- Who was there: a date printed between "Present:" and the names (East Riding since September 2026) no longer ends
+  the list.
+
+Checked on the cached pages of every earlier website council's trial: their meetings, minutes and attendance are
+unchanged.
+
 **Public Minutes** (Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh; read since 15 December 2026, by
 the owner's decision recorded under decision 41). The councils' Public Minutes pages are empty until their script
 fills them from the supplier's service, `www.decisiontime.online/face`, with the council's key, which the pages' own
@@ -664,8 +697,7 @@ Not yet read:
 - **Cannock Chase**: its meetings list fits `listing`, but it publishes no minutes on its own, only inside the next
   meeting's papers pack ("Minutes of the Meeting of the Council ... 30 September 2026" after the agenda), which
   would need the minutes cut out of the pack.
-- **Mole Valley**, whose minutes are in a public SharePoint folder, and the other councils on pages of their own
-  design not yet looked at.
+- The other councils on pages of their own design not yet looked at.
 - Sites that refuse or don't answer a development machine, so their pages have not been seen, though some may
   answer the server: East Staffordshire and Inverclyde (the connection fails); Comhairle nan Eilean Siar and East
   Lothian (CloudFront "Request blocked"); Angus, East Renfrewshire, Fife and South Ayrshire (Cloudflare's check);
