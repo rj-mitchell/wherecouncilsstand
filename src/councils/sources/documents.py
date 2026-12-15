@@ -59,8 +59,13 @@ MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "
 MONTHS |= {m[:3]: i for m, i in list(MONTHS.items())} | {"sept": 9}
 
 
-def dates_in(title: str) -> set[date]:
-    """Dates written in a document title, in the forms councils use."""
+def dates_in(title: str, before: date | None = None) -> set[date]:
+    """Dates written in a document title, in the forms councils use.
+
+    Six figures are day, month and year ("011123"), but some councils write year, month and day ("260604 P&R Final",
+    "260625 Council Minute - Final": East Dunbartonshire). Given ``before``, the date of the meeting whose agenda
+    carries the document, six figures that read as a real date both ways are read the way that gives the latest day
+    on or before it: minutes are approved after the meeting, at the next ones. Without it, day first, as always."""
     t = title.lower().replace("_", " ")
     out: set[date] = set()
 
@@ -84,8 +89,27 @@ def dates_in(title: str) -> set[date]:
         elif len(run) == 8:
             add(int(run[4:]), int(run[2:4]), int(run[:2]))
         else:
-            add(int(run[4:]), int(run[2:4]), int(run[:2]))
+            add(*_six_figures(run, before))
     return out
+
+
+def _six_figures(run: str, before: date | None) -> tuple[int, int, int]:
+    """(year, month, day) of six figures: day first, unless ``before`` is given and year first reads as a later
+    day on or before it (dates_in)."""
+    day_first = (int(run[4:]), int(run[2:4]), int(run[:2]))
+    if before is None:
+        return day_first
+
+    def real(y: int, m: int, d: int) -> date | None:
+        try:
+            return date(2000 + y, m, d)
+        except ValueError:
+            return None
+
+    a, b = real(*day_first), real(int(run[:2]), int(run[2:4]), int(run[4:]))
+    if b is not None and b <= before and (a is None or a > before or b > a):
+        return int(run[:2]), int(run[2:4]), int(run[4:])
+    return day_first
 
 
 def choose(meeting_date: date, later_meetings: list[dict]) -> dict | None:
@@ -93,18 +117,30 @@ def choose(meeting_date: date, later_meetings: list[dict]) -> dict | None:
     (nearest first). Each meeting dict has ``date`` and ``earlier_minutes`` (JSON: each document's ``title`` and
     ``url``, and, from Modern.gov since 7 December 2026, the ``item`` it is attached to)."""
     for n, later in enumerate(later_meetings[:3]):
-        docs = json.loads(later["earlier_minutes"]) if later.get("earlier_minutes") else []
-        dated = [d for d in docs if meeting_date in dates_in(d["title"])]
+        docs = [d for d in json.loads(later["earlier_minutes"]) if not d.get("own")] \
+            if later.get("earlier_minutes") else []
+        on = later.get("date")
+        dated = [d for d in docs if meeting_date in dates_in(d["title"], on)]
         if dated:
             return dated[0]
         # a document whose own title gives no date, attached to an agenda item whose title gives this meeting's
         # ("Council held on 5th December 2023": Caerphilly, sources/meeting.py); the first, where there are several
-        dated = [d for d in docs if not dates_in(d["title"]) and meeting_date in dates_in(d.get("item") or "")]
+        dated = [d for d in docs if not dates_in(d["title"]) and meeting_date in dates_in(d.get("item") or "", on)]
         if dated:
             return dated[0]
         undated = [d for d in docs if not dates_in(d["title"])]
         if n == 0 and len(docs) == 1 and undated:
             return undated[0]   # the very next meeting approves one set of minutes, with no date given
+    return None
+
+
+def own_document(meeting: dict) -> dict | None:
+    """The meeting's own minutes, attached to its own agenda at an item "Minutes of this Meeting" (sources/meeting.py,
+    THIS_MEETING): the first such document whose title gives no other day than the meeting's."""
+    docs = json.loads(meeting["earlier_minutes"]) if meeting.get("earlier_minutes") else []
+    for d in docs:
+        if d.get("own") and dates_in(d["title"], meeting["date"]) <= {meeting["date"]}:
+            return d
     return None
 
 
