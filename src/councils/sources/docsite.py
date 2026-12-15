@@ -1686,6 +1686,8 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         # the meeting's own page is its minutes, written out as text (the "pages" layout)
         texts, used, gap = [m.text], [m.url], ""
     text = "\n\n".join(t.strip() for t in texts)
+    # no minutes: the record of the meeting's decisions on its own page, read in their place (decision 42)
+    decided = ([], []) if text else _decision_record(client, committee, kind, m, key, res)
     items = []
     if text:
         items.append({"item_id": f"{key}:minutes", "meeting_id": key, "gss": gss, "date": m.date,
@@ -1739,7 +1741,36 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         "attendees": len(attendance), "url": m.url, "minutes_gap": "" if text else gap,
         "items_with_decisions": 0,
     }
+    if decided[0]:
+        items = documents.put_decisions(meeting, [], "\n\n".join(decided[0]), decided[1][0])
+        meeting["items"] = len(items)
     return meeting, items, attendance
+
+
+def _decision_record(client: Client, committee: Committee, kind: str, m: Meeting, key: str,
+                     res) -> tuple[list[str], list[str]]:
+    """(texts, addresses) of the record of a meeting's decisions among its own documents, for a meeting with no
+    minutes: "Decision Notice – Cabinet 7th December 2026" on North East Lincolnshire's page for the meeting, before
+    its minutes are published (documents.decision_documents, by the link's text; the dates in the file's name count
+    as the title's, and its words may not say it is anything else). Never a document on another meeting's page."""
+    docs = [{"title": d.label, "url": d.url, "item": re.sub(r"[-_+]+", " ", _file_name(d.url)), "_doc": d}
+            for d in m.documents]
+    texts, used = [], []
+    for doc, dated in documents.decision_documents(docs, m.date, committee.title, kind,
+                                                   dates=lambda d: document_dates(d["_doc"].label, d["_doc"].url)):
+        try:
+            data = client.document(doc["url"])
+        except Refused:
+            raise
+        except SiteError as e:
+            log.warning("%s decision record: %s", key, e)
+            continue
+        text = documents.decision_text(data, cmis.pdf_text) if data else ""
+        if text and documents.decision_heading(text, m.date, dated):
+            res.documents_read += 1
+            texts.append(text.strip())
+            used.append(doc["url"])
+    return texts, used
 
 
 # the headings of a list of who was there ("MEMBERS PARTICIPATING:" and "OFFICERS PARTICIPATING:" at East Ayrshire)

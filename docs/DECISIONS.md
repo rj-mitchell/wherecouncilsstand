@@ -749,7 +749,8 @@ How it is done:
 
 - **Reading.** Modern.gov's web service gives each agenda item's published decision beside its minutes
   (`decisionnonemptyhtmlbody`). Where no item of a meeting has minutes, each item's decision is stored as its text
-  with `minutes_source` "decision" (`sources/meeting.py`). The other systems publish no such record.
+  with `minutes_source` "decision" (`sources/meeting.py`). The other systems publish no such record in their data,
+  but some councils publish one as a document (below, 15 December 2026).
 - **Minutes come first.** A meeting with minutes for any item is read from its minutes alone. Minutes found later,
   in the record or as a document, take the decisions' place at the next update (`ingest.py`).
 - **Never called minutes.** A named vote's page says "From the decision record" and "Read from the decision record
@@ -773,6 +774,17 @@ How it is done:
 
 What it cannot do: a decision record is not a record of the meeting. It gives no debate, no questions, and usually
 no votes, and a council may publish decisions for some items only.
+
+**Decision records published as documents.** Decided 15 December 2026, by the owner. Luton's Executive publishes no
+minutes, only a "Decision Sheet" for each meeting, which its next meeting approves as a correct record. Asked whether
+such documents should be read, the owner said: "That and similar should count as minutes, if the alternative is
+they're not used at all." So a decision record published as a document on the meeting's own page ("Decision Sheet",
+"Record of Decisions", "Decision Notice") is read for a meeting that has no minutes, on CMIS, Modern.gov and the
+councils' own websites, under everything above: it is called the decision record, never minutes; the meeting still
+counts as one without minutes for the rating; and minutes found later take its place. Forward plans, call-ins,
+officers' and single members' decisions, other bodies' records and exempt ones are never read so (docs/DATA.md,
+"Decision records published as documents"). A scanned decision record is not read by OCR, as nothing decided says
+its text may be held to decision 40's rule for scans. Luton's trial: 125 more Executive meetings read, 4 to 129 of 137.
 
 ## 43. The question box, as Where MPs Stand has it
 

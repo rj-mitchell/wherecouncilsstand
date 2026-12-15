@@ -311,6 +311,133 @@ def own_document(meeting: dict, same_day: bool = False) -> dict | None:
     return None
 
 
+# Decision records published as documents (decision 42)
+#
+# Where a meeting has no minutes, some councils publish the record of its decisions as a document on the meeting's
+# own page instead: Luton's Executive "Decision Sheet - 25th June 2018" and "Public Decision Sheet - 9 October 2023",
+# which its next meeting approves "as a correct record"; Norwich's "Public Cabinet Decision Notice - 03-12-2025";
+# Warwick's "Summary of Decisions 27 November 2025"; Norfolk's "260629 Summary of Decisions"; Hertfordshire's
+# "Executive Decision Record"; North East Lincolnshire's "Decision Notice – Cabinet 7th December 2026". Such a
+# document is read in the minutes' place, as the decision record (the owner, 15 December 2026).
+DECISION_RECORD = re.compile(
+    r"\bdecisions?[ -](?:sheets?|notices?|records?|lists?)\b"
+    # "Record of Decisions", "Record Of Cabinet Exec Decisions From 11 Jan 2022", "Recordof Exec Decisions"
+    r"|\brecord\s?of\s+(?:the\s+)?(?:[a-z&]+\s+){0,3}decisions\b"
+    # "Summary of Decisions", "Schedule of Decisions", "Notice of decisions taken at cabinet"
+    r"|\b(?:summary|schedule|list|notice)\s+of\s+(?:the\s+)?(?:[a-z&]+\s+){0,2}decisions\b"
+    r"|^\W*(?:\d+[.)]?\s*)?decisions\W*$", re.I)
+# Never a decision record of the meeting: a notice of decisions still to be taken or a forward plan ("Notice of
+# decisions to be taken at cabinet", "Schedule of Key Decisions"), a call-in ("Decision Notice for IT Infrastructure
+# Refresh Call in"), decisions taken by officers, under delegation or urgency or by one member ("Update On Special
+# Urgency Decisions", "Chief Executive Decision Notice - Allocation of Seats", "Cabinet Member Decisions"), an
+# appendix or report about one ("Revised Appendix G 1-19 to the Executive Decision Sheet of 11.2.19"), a hearing's
+# decision, the record of an earlier meeting put for approval ("Record of Previous Decision Meeting"), or business
+# taken in private ("Private Decision Sheet - 11 September 2023").
+NOT_DECISION_RECORD = re.compile(
+    r"\bto\s+be\s+(?:taken|made|considered)\b|\bforward\s+plan|\bkey\s+decisions?\b|\bplanned\b"
+    r"|\bcall(?:ed)?[\s-]*in\b|\bofficers?\b|\bchief\s+executive\b|\bdelegat|\burgen(?:t|cy)\b"
+    r"|\bcabinet\s+members?\b|\bportfolio\b|\bindividual\b|\bleader'?s\b"
+    r"|\bappendi(?:x|ces)\b|\bappx\b|\bannex|\breports?\b|\bupdate\b|\bbriefing\b|\bhearings?\b|\bstandards\b"
+    r"|\bappeals?\b|\breview\b|\bprevious\b|\blast\b|\bearlier\b|\bprior\b"
+    r"|\bprivate\b|\bexempt\b|\bconfidential\b|\bpart\s+(?:2|ii|b)\b|\brestricted\b|\bnot\s+for\s+publication\b",
+    re.I)
+# A body a title may name. A decision record naming one names the meeting's own committee: "Record Of Cabinet Exec
+# Decisions" for a cabinet, "Council - Summary of Decisions" for a council, never "Record of Decisions of
+# Bedfordshire Fire & Rescue Authority" for either. A cabinet is also its executive.
+_BODY_WORD = re.compile(r"\b(?:cabinet|exec(?:utive)?|council|committee|sub-committee|board|panel|authority|fire|"
+                        r"police|forum|partnership|joint|scrutiny|commission)\b", re.I)
+# What a document made into one item is called, where its text can't be split into the agenda's items
+DECISION_ITEM = "Decision record"
+
+
+def _bodies(text: str) -> set[str]:
+    return {"cabinet" if w.lower().startswith(("exec", "cabinet")) else w.lower() for w in _BODY_WORD.findall(text)}
+
+
+def is_decision_record(title: str, committee_title: str, kind: str, item: str = "") -> bool:
+    """A document titled as the record of a meeting's decisions (DECISION_RECORD), and as nothing that isn't
+    (NOT_DECISION_RECORD), naming no body but the meeting's own committee. ``item``, the agenda item it is attached
+    to (Modern.gov), must not say it is something else either, nor name another body."""
+    own = _bodies(committee_title) | {"cabinet" if kind == "cabinet" else "council" if kind == "council" else ""}
+    return bool(DECISION_RECORD.search(title)) and not NOT_DECISION_RECORD.search(f"{title} {item}") \
+        and not (_bodies(title) | _bodies(item)) - own
+
+
+def decision_dated(dates: set[date], meeting_date: date) -> bool | None:
+    """Whether a decision record's title, with these dates in it, is dated the meeting's day: True where it gives
+    that day and no other but a day in the week after it, the day the record was published ("20.10.13 Record of
+    Executive Decisions published 14 October 2020"); False where it gives another day; None where it gives none."""
+    if not dates:
+        return None
+    return meeting_date in dates and all(0 <= (d - meeting_date).days <= 7 for d in dates)
+
+
+def decision_documents(docs: list[dict], meeting_date: date, committee_title: str, kind: str,
+                       dates: Callable[[dict], set[date]] | None = None) -> list[tuple[dict, bool]]:
+    """The meeting's own decision record among the documents on its own page (each a dict with ``title`` and
+    ``url``, and the ``item`` it is attached to where there is one): ``[(document, dated)]``, ``dated`` whether its
+    title gives the meeting's day. The documents titled as decision records (is_decision_record) and dated that day
+    are taken, all of them; else one titled so with no date, only where it is the one such document on the page, and
+    only if its heading then gives the meeting's day (decision_heading). A record dated with another day is never
+    taken, and makes an undated one there unsure: none is taken. ``dates`` reads a document's dates, by default from
+    its title (dates_in, and a day and month without a year as _without_year reads them)."""
+    def read(d: dict) -> set[date]:
+        return dates(d) if dates else dates_in(d["title"], meeting_date) | _without_year(d["title"], meeting_date)
+
+    found = [d for d in docs if d.get("url")
+             and is_decision_record(d["title"], committee_title, kind, d.get("item") or "")]
+    seen: set[str] = set()
+    uniq = []
+    for d in found:
+        if d["url"] not in seen:
+            seen.add(d["url"])
+            uniq.append((d, decision_dated(read(d), meeting_date)))
+    dated = [(d, True) for d, ok in uniq if ok]
+    if dated:
+        return dated
+    if len(uniq) == 1 and uniq[0][1] is None:
+        return [(uniq[0][0], False)]
+    return []
+
+
+def decision_heading(text: str, meeting_date: date, dated: bool) -> bool:
+    """Whether a decision record's opening lines agree with the meeting: they must give its day where the title gives
+    none ("Executive 9th October 2023"), and may give no other day alone where it does."""
+    heading = dates_in(re.sub(r"\s+", " ", text[:600]))
+    return meeting_date in heading if not dated else (not heading or meeting_date in heading)
+
+
+def decision_text(data: bytes, text_of: Callable[[bytes], str] | None = None) -> str:
+    """A decision record's own text, as minutes_text reads a document's; "" where it has under MIN_TEXT characters
+    of its own. A scanned record is not read by OCR: an item's text is marked either as a decision record or as read
+    by OCR, and text read by OCR must be held to its stricter rule (decision 40)."""
+    text = clean((text_of or pdf_text)(data))
+    return text if len(text.strip()) >= MIN_TEXT else ""
+
+
+def put_decisions(meeting: dict, items: list[dict], text: str, url: str) -> list[dict]:
+    """Put a decision record's text into the meeting's items, as their published decisions (``minutes_source``
+    "decision"): split into the agenda's items where their titles can be found in it (split_into_items), else as one
+    item, DECISION_ITEM. The meeting still has no minutes: ``items_with_decisions`` is set, ``items_with_minutes``
+    and ``minutes_document`` are left as they are. Returns the items to add."""
+    own = sorted(items, key=lambda i: i["position"])
+    parts = split_into_items(text, own) if own else None
+    extra = []
+    if parts:
+        for it in own:
+            if it["item_id"] in parts and not it["minutes_text"]:
+                it["minutes_text"], it["minutes_source"], it["vote_tables"] = parts[it["item_id"]], DECISION, ""
+    else:
+        extra.append({"item_id": f"{meeting['meeting_id']}:decisions", "meeting_id": meeting["meeting_id"],
+                      "gss": meeting["gss"], "date": meeting["date"], "year": meeting["year"],
+                      "position": -1 if own else 0, "number": "", "title": DECISION_ITEM, "agenda_text": "",
+                      "minutes_text": text.strip(), "minutes_source": DECISION, "vote_tables": "",
+                      "is_decision": False, "is_restricted": False, "is_call_in": False, "declaration_count": 0,
+                      "documents": 0, "url": url})
+    meeting["items_with_decisions"] = sum(1 for i in own + extra if i["minutes_source"] == DECISION)
+    return extra
+
+
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 

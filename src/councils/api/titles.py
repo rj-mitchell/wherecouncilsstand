@@ -285,14 +285,15 @@ def shorten(text: str, limit: int, end: str = "…") -> str:
     return " ".join(words).rstrip(" ,;:–-") + end
 
 
-_MINUTES_ONLY = re.compile(r"^(?:\d+\.?\s*)?(?:the\s+)?minutes?(?:\s+of\s+(?:the\s+)?(?:previous\s+|last\s+)?meeting)?"
-                           r"[\s.:]*$", re.I)
+# (or "Decision record": a meeting's decision record held as one item, decision 42)
+_MINUTES_ONLY = re.compile(r"^(?:\d+\.?\s*)?(?:(?:the\s+)?minutes?(?:\s+of\s+(?:the\s+)?(?:previous\s+|last\s+)?meeting)?"
+                           r"|decision\s+record)[\s.:]*$", re.I)
 BUDGET = re.compile(r"\b(?:budgets?|council\s+tax|precepts?)\b", re.I)
 
 
 def item_name(v: dict[str, Any], keep: str = "") -> str:
     """An item's title as a page names it: in sentence case, and not "Minutes" (the whole meeting's minutes held as
-    one item), for which the meeting is named instead."""
+    one item) or "Decision record" (its decision record so held), for which the meeting is named instead."""
     item = (v.get("item") or "").strip()
     if not item or _MINUTES_ONLY.match(item):
         return {"council": "Full council meeting", "cabinet": "Cabinet meeting", "policy": "Policy committee meeting",
