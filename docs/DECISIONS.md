@@ -717,7 +717,14 @@ are read in ways that need saying here. Amber Valley's committee pages are drawn
 which the reader asks as the site's own pages do, posting only the fields those pages send, as Suffolk's forms are
 posted. North Warwickshire has a Modern.gov site, but since it began in May 2026 it has published no agendas or
 minutes there, while its own website has every meeting's minutes since 2020: a council whose meetings system holds no
-minutes is read from where it publishes them.
+minutes is read from where it publishes them (the owner kept this, 15 December 2026).
+
+Also decided by the owner on 15 December 2026: the two councils on Public Minutes (Armagh City, Banbridge and
+Craigavon, and Fermanagh and Omagh) are read directly from the service that fills its pages, run by its supplier at
+www.decisiontime.online, asked as the councils' own pages ask it, under the crawler's own name, without waiting for an
+answer to the letter to Public Minutes. Its robots.txt forbids every address; under decision 21 that is no barrier,
+and a refusal from the service would still stop the load. Reason: the minutes are the councils' public record, the
+pages show them to anyone, and the service is how the pages get them.
 
 ## 42. Decision records, where a meeting has no minutes
 

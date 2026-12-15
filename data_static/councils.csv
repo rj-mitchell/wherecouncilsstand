@@ -318,11 +318,11 @@ E07000128,WYR,Wyre Borough Council,england,district,E12000002,https://www.wyre.g
 N09000001,N09000001,Antrim and Newtownabbey Borough Council,northern_ireland,district,northern_ireland,https://antrimandnewtownabbey.gov.uk,https://antrimandnewtownabbey.gov.uk/council/committees-meetings/,ok,council website,docsite
 E07000239,WYE,Wyre Forest District Council,england,district,E12000005,https://www.wyreforestdc.gov.uk,https://forms.wyreforestdc.gov.uk/council/meetings/main.htm,ok,council website,docsite
 N09000011,N09000011,Ards and North Down Borough Council,northern_ireland,district,northern_ireland,https://www.ardsandnorthdown.gov.uk,https://www.ardsandnorthdown.gov.uk/Minutes,ok,council website,docsite
-N09000002,N09000002,"Armagh City, Banbridge and Craigavon Borough Council",northern_ireland,district,northern_ireland,https://www.armaghbanbridgecraigavon.gov.uk,,none,,modgov
+N09000002,N09000002,"Armagh City, Banbridge and Craigavon Borough Council",northern_ireland,district,northern_ireland,https://www.armaghbanbridgecraigavon.gov.uk,https://abc.public-minutes.com,ok,council website,docsite
 N09000003,N09000003,Belfast City Council,northern_ireland,district,northern_ireland,https://www.belfastcity.gov.uk,https://minutes.belfastcity.gov.uk,ok,researched,modgov
 N09000004,N09000004,Causeway Coast and Glens Borough Council,northern_ireland,district,northern_ireland,https://www.causewaycoastandglens.gov.uk,https://causewaycoastandglens.gov.uk/council/minutes,ok,council website,docsite
 N09000005,N09000005,Derry City and Strabane District Council,northern_ireland,district,northern_ireland,https://www.derrystrabane.com,https://meetings.derrycityandstrabanedistrict.com,ok,researched,modgov
-N09000006,N09000006,Fermanagh and Omagh District Council,northern_ireland,district,northern_ireland,https://www.fermanaghomagh.com,,none,,modgov
+N09000006,N09000006,Fermanagh and Omagh District Council,northern_ireland,district,northern_ireland,https://www.fermanaghomagh.com,https://fermanaghomagh.public-minutes.com,ok,council website,docsite
 N09000007,N09000007,Lisburn and Castlereagh City Council,northern_ireland,district,northern_ireland,https://www.lisburncastlereagh.gov.uk,https://www.lisburncastlereagh.gov.uk/council-and-performance/meetings-and-minutes,ok,council website,docsite
 N09000009,N09000009,Mid Ulster District Council,northern_ireland,district,northern_ireland,https://www.midulstercouncil.org,https://mid-ulster.cmis-ni.org/midulster,ok,researched,cmis
 N09000008,N09000008,Mid and East Antrim Borough Council,northern_ireland,district,northern_ireland,https://www.midandeastantrim.gov.uk,https://www.midandeastantrim.gov.uk/Committee-Meetings,ok,council website,docsite

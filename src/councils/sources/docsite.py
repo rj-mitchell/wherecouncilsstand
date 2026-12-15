@@ -35,6 +35,13 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   GetMeetingsByCommitteeRef for the committee's meetings (its reference in the service, "CNL", is its ``match`` in
   the file), GetCommitteeDocs for each meeting's documents, and StreamCommitteeDoc for a document, by its id. The
   file's second address, if given, is the page that shows a meeting's documents, linked as the meeting's page.
+* **public-minutes**: Public Minutes, which Armagh City, Banbridge and Craigavon and Fermanagh and Omagh publish
+  their meetings on: its pages are filled by script from its supplier's service (``www.decisiontime.online/face``),
+  asked as the pages ask it, with the council's key from the pages' own script. Each of the committee's
+  ``getMeetings`` lists in the file (``.../getMeetings/<council's key>/<committee's key>/0/0/0``, several where the
+  council's annual meetings are a committee of their own) gives its meetings, each with the id of its published
+  minutes, fetched as ``.../getDocument/<council's key>/<id>/pdf``. The committee's ``match`` is the council's
+  Public Minutes site, where a meeting's page is ``<site>/#<meeting's key>``.
 * **pages**: as **filtered**, where each meeting's own page is its minutes, written out as text and not attached as
   a document (Dundee: a list of dates, "21/09/2026", each linking to the minute). The page's text is read as the
   minutes where the page links no minutes document.
@@ -119,13 +126,13 @@ class Committee:
     id: int                 # its position among the authority's committees in the file, from 1
     title: str
     layout: str             # "sections", "listing", "filtered", "pages", "calendar", "documents", "table",
-                            # "docsets" or "feeds"
+                            # "docsets", "feeds" or "public-minutes"
     pages: tuple[str, ...]
     # "documents": a pattern its documents' addresses match, where a page lists others' too. "docsets": the
     # committee's names on the site's search form, joined by "|". "listing" and "table": a pattern the meeting's
     # name fits, in place of the committee's title. "calendar": another body's feed, a space, and a pattern: the
     # committee's minutes on that body's meeting pages. "feeds": the committee's references in the service
-    # ("CNL"), joined by "|"
+    # ("CNL"), joined by "|". "public-minutes": the council's Public Minutes site, for links to its meetings
     match: str = ""
 
 
@@ -590,6 +597,42 @@ def feeds_form(url: str) -> tuple[str, dict[str, str]]:
     q = dict(parse_qsl(u.query))
     return u._replace(query="").geturl(), {"docId": q.get("docId", ""), "uniqueToken": "", "authUserName": "",
                                            "committeeRef": q.get("committeeRef", "")}
+
+
+# Public Minutes: the list of a committee's meetings its pages ask its supplier's service for
+_PUBLIC_MINUTES = re.compile(r"^(?P<service>https?://[^?#]+/face)/getMeetings/(?P<key>[0-9a-f]+)/[0-9a-f]+/", re.I)
+
+
+def public_minutes_meetings(text: str, list_url: str, site: str = "") -> list[Meeting]:
+    """A "public-minutes" committee's meetings from its list (``getMeetings``), each with its published minutes as a
+    document, under the meeting's title and date ("Minutes of Full Council Meeting (Officers), 26 October 2026"),
+    and linked to its page on the council's Public Minutes ``site``. Meetings the service marks as not public are
+    left out."""
+    m = _PUBLIC_MINUTES.match(list_url)
+    if not m:
+        raise SiteError(f"not a Public Minutes list of meetings: {list_url}")
+    try:
+        rows = json.loads(text)
+    except ValueError as e:
+        raise SiteError(f"the list of meetings isn't JSON: {list_url}") from e
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or str(r.get("publicStatus")) != "1":
+            continue
+        try:
+            d = date.fromisoformat(str(r.get("date") or "")[:10])
+        except ValueError:
+            continue
+        key = str(r.get("meetingKey") or "")
+        link = f"{site.rstrip('/')}/#{key}" if site and key else list_url
+        docs = []
+        minute = str(r.get("publicMinuteID") or "")
+        if r.get("publicMinutes") and minute.isdigit():
+            title = _clean(str(r.get("title") or r.get("committeeName") or ""))
+            docs.append(Document(f"Minutes of {title}, {d.day} {d:%B %Y}",
+                                 f"{m['service']}/getDocument/{m['key']}/{minute}/pdf"))
+        out.append(Meeting(d, link, docs))
+    return out
 
 
 def page_text(text: str) -> str:
@@ -1194,6 +1237,12 @@ def list_meetings(client: Client, committee: Committee, start: date, end: date) 
                 m = found.setdefault(d, Meeting(d, page))
                 m.documents += [x for x in feeds_documents(text, service, ref)
                                 if all(x.url != y.url for y in m.documents)]
+    elif committee.layout == "public-minutes":
+        for url in committee.pages:
+            for m in public_minutes_meetings(client.page(url, max_age_days=age), url, committee.match):
+                had = found.setdefault(m.date, m)
+                if had is not m:
+                    had.documents += [d for d in m.documents if all(d.url != x.url for x in had.documents)]
     elif committee.layout in ("listing", "filtered", "pages", "calendar"):
         todo, seen = list(committee.pages), set()
         refs: dict[str, date] = {}
