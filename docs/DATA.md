@@ -92,6 +92,20 @@ What was found:
   `mgConvert2PDF.aspx?ID=…`, which many sites, especially Civica-hosted `*.moderngov.co.uk` ones, put behind a
   browser check that refuses automated requests, although the web service itself answers. A document that is a
   scan is read by OCR ("Scanned minutes", below).
+- Which document is which meeting's minutes (`documents.choose`, used by every reader that reads documents), as
+  found on 15 December 2026:
+  - Six figures in a document's title are read as day, month, year ("011123"), but some councils write year,
+    month, day ("260604 P&R Final": East Dunbartonshire, North Ayrshire, Norfolk). Where both readings are real
+    days, the one taken is the latest day on or before the meeting whose agenda or page carries the document:
+    minutes are always approved after the meeting they record.
+  - Scottish councils call one meeting's minutes a "Minute" ("Minute of Council Meeting, 25 June 2026", "MINUTE FOR
+    APPROVAL"). An agenda item titled so is a minutes item, like "Minutes". The word alone counts only before "of"
+    or "for", so a minute's silence is never taken for minutes.
+  - A "Minute Volume" on a CMIS council meeting's page is the other committees' minutes, bound together for the
+    council to note. It is never that meeting's own minutes, though it carries the meeting's date.
+  - Some councils attach a meeting's own minutes to its own agenda, at a last item "Minutes of this Meeting"
+    (Ashford). That document is the meeting's own minutes, unless its title names another day, and it is never
+    offered to the meeting before.
 - A committee whose meetings can't be listed (East Hampshire's council meetings, once, November 2026) is tried
   again; if it fails twice, nothing is stored for the council, so the next load or update tries again, rather than
   storing it with a committee missing.
@@ -581,11 +595,69 @@ on a meeting's own agenda is never that meeting's minutes, whatever dates it car
 been held when the paper was written. And a paper titled as the minutes of the last or previous meeting ("Item 3 -
 Minutes of last meeting"), on the next meeting's agenda, is the minutes of the meeting before.
 
-Not yet read: Mole Valley, whose minutes are in a public SharePoint folder; Clackmannanshire and Cannock Chase,
-whose lists of meetings are laid out in ways not yet read; Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh (Public
-Minutes); Comhairle nan Eilean Siar, East Lothian and East Staffordshire, whose sites answer the server but refuse
-or don't answer a development machine, so their pages have not been seen; and the other councils on pages of their
-own design, each of which needs its pages found and, for some, a new layout.
+Ten more were set up on 15 December 2026, each loaded in a trial since September 2025 from a development
+machine (members are those Open Council Data's lists have; votes are named votes read):
+
+| Council | Site and layout | Committees | Trial |
+|---|---|---|---|
+| Stafford | A page for each council year with every committee's papers (`documents`, the committee told by the address). The minutes links ("Minutes - Council 1 December 2026 (pdf 156kb)") lead to pages that redirect to the file, so a link whose text gives a file's kind and size is now a document wherever it leads | Council, Cabinet | 26 meetings, all with minutes; 24 to 32 present at council meetings |
+| Wyre Forest | An older committee site, `forms.wyreforestdc.gov.uk`, a static page for each committee listing every meeting's papers (`documents`) | Council, Cabinet | 16 meetings, all with minutes; 31 or 32 at council meetings; 2 named votes |
+| Amber Valley | The council's own JSON web service behind its committee pages (`feeds`, below) | Full Council, Cabinet | 20 meetings, 19 with minutes; 32 to 41 at council meetings; 1 named vote |
+| North Warwickshire | Jadu's meetings pages (`listing`). Its Modern.gov site, started in May 2026, publishes no agendas or minutes, so it is read from its own website instead | Full Council, Executive Board | 27 meetings since May 2025, 25 with minutes; 4 named votes |
+| Antrim and Newtownabbey | Kentico: a page for each year of the council's monthly meetings, of its special meetings, and of its committee, and one of its annual meetings (`documents`). Its files are served as `...-26-January-2026.pdf.aspx` | Council, Policy and Governance Committee | 31 meetings, all with minutes; 24 to 38 at council meetings |
+| Lisburn and Castlereagh | Liferay: one paged list of every committee's past meetings since February 2022, the date in the row beside the link (`listing`, with the committee's names as `match`) | Full Council, Corporate Services Committee | 33 meetings, 29 with minutes; 16 to 36 at council meetings; 3 named votes |
+| Mid and East Antrim | GOSS: one table of every committee's meetings since June 2025, a row each (`table`, below) | Full Council; Corporate Resources, Policy and Governance Committee | 26 meetings, 22 with minutes; 33 to 40 at council meetings; 4 named votes |
+| Clackmannanshire | The meetings archive, each meeting dated after its time ("9.30 am \| Thursday 1st February 2024"), its minute beneath (`sections`). It has no cabinet or policy committee | Council | 13 meetings, 9 with minutes; 16 to 18 at each; votes are counts only |
+| East Ayrshire | A table of each committee's meetings since 1995 (council) and 2007 (cabinet), dated "29 Oct 26", the papers opened through a PDF viewer whose address carries the document's (`sections`) | Council, Cabinet | 39 meetings, all with minutes; 28 to 32 at council meetings |
+| Orkney | The calendar's iCalendar feed of each committee's meetings, each event linking to the meeting's page (`calendar`, below) | General Meeting of the Council, Policy and Resources Committee | 18 meetings, 14 with minutes; 16 to 20 at each; 5 named votes |
+
+What the layouts gained:
+
+- **table**: one page with a table of every committee's meetings, the date, the meeting's name and its documents in
+  each row. A row is the committee's where a cell names it, or fits the committee's `match` ("^(?:Full
+  Council|Annual Meeting)\b"). GOSS puts two random characters before each file's name, which can run into a date
+  ("2515.06.26_CRPG_Mins"), so a year more than one ahead is never read as a date.
+- **calendar**: an iCalendar feed of the committee's meetings. Orkney publishes the council's minutes as drafts on
+  the next General Meeting's page, and its Policy and Resources Committee's only on the pages of the General
+  Meetings they go to: that committee's `match` names the council's feed and a pattern its minutes' addresses fit,
+  and those pages are read for its minutes only.
+- **feeds** (Amber Valley): its committee pages are drawn by script from the council's own service
+  (`info.ambervalley.gov.uk/WebServices/AVBCFeeds/DemocracyJSON.asmx`). The reader posts only the fields the site's
+  own pages send: a committee's meetings (`GetMeetingsByCommitteeRef`, the committee's reference, "CNL", as
+  `match`), each meeting's documents (`GetCommitteeDocs`; confidential ones are skipped), and the chosen minutes
+  (`StreamCommitteeDoc`, as the site's own form with no one signed in). Its answers are cached like any page.
+- **listing** takes a link's date from its table row where the link has none, follows Liferay's pager
+  (`?delta=60&start=`), and can take meetings of several names (`match`).
+- **sections** reads a date in a table cell as the start of a meeting, a date after a time, and two-figure years
+  ("29 Oct 26"), as last century's only where this century's would be more than a year ahead.
+- Documents: a viewer's link is replaced by the document's own address; Kentico's `.pdf.aspx` and Liferay's
+  `.pdf/<id>` addresses are documents, named by their file.
+- Who was there: "MEMBERS PARTICIPATING:" opens the list (East Ayrshire); a name written surname first, then
+  initials ("Aspin K M"), is turned round; a whole council's roll of up to 60 lines is read; a heading such as
+  "Councillors:" stays in the section already open, so councillors listed under "Apologies:" are never counted as
+  present; a name broken at its hyphen across two lines is read whole.
+- An extraordinary or special meeting held the same day as another meeting of the committee (Stafford's council, 14
+  April 2026) keeps its own minutes in the same day's row, as an annual meeting's do.
+
+What these sites leave out: Antrim and Newtownabbey, Lisburn and Castlereagh, Stafford and Orkney publish named
+votes in two columns or a grid that the PDF's text pulls apart, so most are refused, rightly; four Antrim and
+Newtownabbey PDFs give text without line breaks, so no members are read from them; a minutes document in the old
+binary Word format (`.doc`) is not read; and each year's new page has to be added to the file for Stafford and
+Antrim and Newtownabbey.
+
+Not yet read:
+
+- **Cannock Chase**: its meetings list fits `listing`, but it publishes no minutes on its own, only inside the next
+  meeting's papers pack ("Minutes of the Meeting of the Council ... 30 September 2026" after the agenda), which
+  would need the minutes cut out of the pack.
+- **Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh** (Public Minutes): the pages are filled by script
+  from a JSON service on another host (`decisiontime.online`), which nothing has asked yet.
+- **Mole Valley**, whose minutes are in a public SharePoint folder, and the other councils on pages of their own
+  design not yet looked at.
+- Sites that refuse or don't answer a development machine, so their pages have not been seen, though some may
+  answer the server: East Staffordshire and Inverclyde (the connection fails); Comhairle nan Eilean Siar and East
+  Lothian (CloudFront "Request blocked"); Angus, East Renfrewshire, Fife and South Ayrshire (Cloudflare's check);
+  Stirling ("The request is blocked").
 
 ## Party in control
 
