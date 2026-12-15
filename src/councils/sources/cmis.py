@@ -26,6 +26,7 @@ or 403 is never worked around (docs/DECISIONS.md, 2).
 
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import html as htmllib
@@ -340,6 +341,7 @@ def meeting_page(text: str, page_url: str) -> dict:
                               "//div[contains(concat(' ', @class, ' '), ' Section ')]"):
         names = section.xpath("./div[contains(concat(' ', @class, ' '), ' Name ')]")
         section_name = _clean(names[0].text_content()) if names else ""
+        heading = ""    # the section's last item not titled by a date alone, under which such items are listed
         for it in section.xpath(".//div[contains(concat(' ', @class, ' '), ' Item ')]"):
             title_el = it.xpath("./div[contains(concat(' ', @class, ' '), ' Title ')]")
             if not title_el:
@@ -352,12 +354,16 @@ def meeting_page(text: str, page_url: str) -> dict:
                 title = _clean(link[0].text_content())
             else:   # the title's own text, without the number and file size
                 title = _clean(" ".join([t.text or ""] + [c.tail or "" for c in t]))
+            under = heading
+            if not _DATED_ITEM.fullmatch(title):
+                heading = title
             details = it.xpath("./div[contains(concat(' ', @class, ' '), ' Details ')]")
             minute = it.xpath(".//div[contains(concat(' ', @class, ' '), ' MinuteDetails ')]")
             minutes_html = _inner_html(minute[0]) if minute else ""
             items.append({
                 "number": number,
                 "title": title,
+                "under": under,
                 "agenda_text": to_text(_inner_html(details[0])) if details else "",
                 "minutes_html": minutes_html if to_text(minutes_html) else "",
                 "documents": _documents_in(it, page_url),
@@ -515,15 +521,22 @@ def pdf_text(data: bytes) -> str:
 def _is_minutes(title: str) -> bool:
     """A document titled as a meeting's minutes. Not a "Minute Volume" ("260520 Minute Volume", North Ayrshire): the
     minutes of other committees, bound together for the council to note, dated by the council meeting that notes
-    them and listed on its page beside its own minute."""
+    them and listed on its page beside its own minute. Nor "Minutes of Meetings of Committees, Sub-Committees and
+    Panels" (North Lanarkshire), which is such a volume."""
     return bool(re.search(r"\bminute", title, re.I)) and not re.search(
-        r"summary of decisions|action|appendi|minute (?:no|number)|\bvolume\b", title, re.I)
+        r"summary of decisions|action|appendi|minute (?:no|number)|\bvolume\b|minutes of (?:the )?meetings of", title, re.I)
 
 
 def title_dates(title: str, on_or_before: date) -> set[date]:
-    """Dates in a document title (documents.dates_in), and dates written without a year ("Public Minutes of 9 February
-    Cabinet meeting", Warwick), taken as the latest such day on or before the meeting whose page lists it."""
+    """Dates in a document title (documents.dates_in), in figures with spaces, year first ("2026 02 26 Special Council
+    Minute", North Lanarkshire) or last ("Council 27 06 18 - Approved Minutes of Meeting", West Dunbartonshire), and dates written without a year ("Public Minutes of 9 February Cabinet meeting", Warwick), taken as the latest such day on or before the meeting whose page lists it."""
     out = documents.dates_in(title, on_or_before)
+    for y, m, d in re.findall(r"\b(20\d\d) (\d\d) (\d\d)\b", title):     # "2026 02 26 Special Council Minute"
+        with contextlib.suppress(ValueError):
+            out.add(date(int(y), int(m), int(d)))
+    for d, m, y in re.findall(r"\b(\d\d) (\d\d) (20\d\d|\d\d)\b", title):  # "Council 27 06 18 - Approved Minutes of Meeting"
+        with contextlib.suppress(ValueError):
+            out.add(date(int(y) + (2000 if len(y) == 2 else 0), int(m), int(d)))
     for d, mon in re.findall(r"\b(?=(\d{1,2})(?:\s?(?:st|nd|rd|th))?\s+([a-z]{3,9})\b(?!\.?,?\s+\d{2,4}\b))", title.lower()):
         if mon in documents.MONTHS:
             for y in (on_or_before.year, on_or_before.year - 1):
@@ -545,6 +558,29 @@ def own_minutes(docs: list[dict], meeting_date: date) -> dict | None:
     return None
 
 
+# A meeting's own minutes as some sites title them on its page, with no date ("Approved Minutes of Meeting", "Draft
+# Minutes of Meeting", "Approved Minutes of Special Meeting", "APPROVED Minutes of Meeting (Budget Setting)",
+# "Approved Minutes of Meeting 20 12 23": West Dunbartonshire; "Minute": North Lanarkshire). Only among the meeting's
+# own documents, never one attached to an agenda item: there such a title is the last meeting's minutes, put for
+# approval (Norwich's "Minutes"). It is taken only if its heading gives the meeting's date (heading_dates).
+_OWN_TITLE = re.compile(r"(?:(?:approved|draft|signed|confirmed|final)\s+)?minutes?(?:\s+of\s+(?:the\s+)?(?:(?:special|"
+                        r"requisitioned|extraordinary|statutory|budget|ordinary|annual)\s+)?meetings?)?\s*"
+                        r"(?:\d\d \d\d \d\d\s*)?(?:\([^)]*\))?", re.I)
+
+
+def own_undated(docs: list[dict]) -> dict | None:
+    """The meeting's own minutes among its page's own documents (not its agenda items'), titled as its minutes with
+    no date (_OWN_TITLE); approved minutes before a draft."""
+    own = [d for d in docs if _OWN_TITLE.fullmatch(d["title"].strip())]
+    own.sort(key=lambda d: bool(re.match(r"\s*draft", d["title"], re.I)))
+    return own[0] if own else None
+
+
+def heading_dates(text: str) -> set[date]:
+    """Dates in the opening lines of a minutes document ("held ... on Wednesday, 30 August 2023 at 4.06 p.m.")."""
+    return documents.dates_in(re.sub(r"\s+", " ", text[:600]))
+
+
 def choose(meeting_date: date, later: list[dict]) -> dict | None:
     """As documents.choose, reading dates written without a year too: this meeting's minutes among the minutes
     documents of the committee's following meetings ({"date", "docs"}, nearest first)."""
@@ -561,12 +597,30 @@ def all_documents(page: dict) -> list[dict]:
     return [d for it in page["items"] for d in it["documents"]] + page["documents"]
 
 
+_APPENDIX = re.compile(r"\bappendi(?:x|ces)\b", re.I)
+# an item titled by a meeting's date alone, and perhaps the kind of meeting: "1. 23 May 2023", "2.18th July 2023",
+# "2. Extraordinary Meeting on 19 February 2024", "3. 3 September 2026 - Extraordinary meeting"
+_KIND = r"(?:extraordinary|special|budget|annual)\s+(?:council\s+)?meeting"
+_DATED_ITEM = re.compile(rf"[\d.\s]*(?:{_KIND}\s+(?:on|of|held on)\s+)?(?:\w+day,?\s+)?\d{{1,2}}(?:st|nd|rd|th)?\s+"
+                         rf"[a-z]{{3,9}},?\s+\d{{4}}(?:\s*[-–(]?\s*{_KIND}\)?)?", re.I)
+
+
+def _minutes_listed(item: dict) -> bool:
+    """An item titled by the date of the meeting whose minutes it attaches, listed after a "Minutes" item: Luton's
+    "2. Minutes", then "1. 23 May 2023" and "2.18th July 2023", each with that meeting's minutes (and the minutes'
+    appendices, which are left out)."""
+    return bool(item.get("under")) and bool(MINUTES_ITEM.search(item["under"])) and bool(
+        _DATED_ITEM.fullmatch(item["title"]))
+
+
 def earlier_minutes(page: dict, meeting_date: date) -> list[dict]:
     """Minutes of earlier meetings on this meeting's page: at the item approving them, or among its documents titled
     as minutes, leaving out its own."""
     out = [d for it in page["items"] if MINUTES_ITEM.search(it["title"]) for d in it["documents"]]
+    out += [d for it in page["items"] if _minutes_listed(it) for d in it["documents"] if not _APPENDIX.search(d["title"])]
     out += [d for d in all_documents(page) if _is_minutes(d["title"])]
-    out = [d for d in out if meeting_date not in title_dates(d["title"], meeting_date)]
+    own = {d["url"] for d in page["documents"] if _OWN_TITLE.fullmatch(d["title"].strip())}
+    out = [d for d in out if meeting_date not in title_dates(d["title"], meeting_date) and d["url"] not in own]
     seen, uniq = set(), []
     for d in out:
         if d["url"] not in seen:
@@ -947,6 +1001,7 @@ def meeting_rows(gss: str, council: str, committee: CommitteeRef, kind: str, ref
         "minutes_gap": "",      # set where its minutes are looked for as a document (_read_minutes)
         "items_with_decisions": 0,          # only Modern.gov publishes decisions apart from minutes (decision 42)
         "_documents": all_documents(page),
+        "_own_documents": page["documents"],
     }
     return meeting, items, attendance
 
@@ -1080,6 +1135,7 @@ def fetch(settings: Settings, council: Council, start: date, end: date, update: 
             return res, [], [], []
     for m in meetings:
         m.pop("_documents", None)
+        m.pop("_own_documents", None)
     for a in attendance:
         a.pop("_person_url", None)
     # Members of the public and council staff aren't stored (docs/DECISIONS.md, 9).
@@ -1120,8 +1176,9 @@ def _read_minutes(settings: Settings, client: Client, meetings: list[dict], item
                         and (k == 0 or title_dates(d["title"], x["date"]))]
                 if k == 0 or docs:
                     later.append({"date": x["date"], "docs": docs})
-            doc = own_minutes([d for d in m.get("_documents", []) if d["url"] not in used], m["date"]) or \
-                choose(m["date"], later)
+            doc = own_minutes([d for d in m.get("_documents", []) if d["url"] not in used], m["date"])
+            undated = None if doc else own_undated([d for d in m.get("_own_documents", []) if d["url"] not in used])
+            doc = doc or undated or choose(m["date"], later)
             if not doc:
                 m["minutes_gap"] = "no_document"
                 continue
@@ -1149,6 +1206,13 @@ def _read_minutes(settings: Settings, client: Client, meetings: list[dict], item
             text, source = documents.minutes_text(settings, data, pdf_text)
             if not text:
                 m["minutes_gap"] = "scanned"
+                continue
+            dated = set() if title_dates(doc["title"], m["date"]) else heading_dates(text)
+            if m["date"] not in dated and (dated or doc is undated):
+                # a document whose title gives no date is taken only if its heading doesn't give another meeting's
+                # date; one of the meeting's own, titled only as minutes, only if its heading gives the meeting's
+                log.info("%s: %s is headed %s", m["meeting_id"], doc["title"], sorted(dated))
+                m["minutes_gap"] = "no_document"
                 continue
             res.documents_read += 1
             used.add(doc["url"])

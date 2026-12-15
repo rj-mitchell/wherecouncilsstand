@@ -68,7 +68,8 @@ Each authority's committees in scope, and the pages that list their meetings, ar
   inside the pack of a later meeting, as the first item put to it (Cannock Chase: "Full Papers - Council - 18
   November 2026" holds "Minutes of the Meeting of the Council ... On Wednesday 30 September 2026"). The packs of the
   committee's next three meetings are read for a section headed as the minutes of a meeting on its date, which is cut
-  out of the pack, up to "The meeting closed" (``minutes_in_pack``).
+  out of the pack, up to "The meeting closed" (``minutes_in_pack``). Minutes a meeting's own page does publish
+  (Hartlepool's "Download the Minutes", now and then) are read as **listing** reads them, and no pack then.
 
 A meeting's minutes are the document titled as minutes that carries its date, in its title or its file name
 ("Cabinet-minutes-25-July-2025.pdf", "Minutes-280619.pdf", "260928_Board-Minutes-Final.pdf"), from its own documents
@@ -856,6 +857,9 @@ _ANNUAL = re.compile(r"\bagm\b|annual (?:general )?meeting", re.I)
 # "20251112_special_council_minute.pdf")
 _EXTRAORDINARY = re.compile(r"(?<![a-z])(?:extraordinary|special)(?![a-z])", re.I)
 _ITEM_PAPER = re.compile(r"^\s*(?:agenda\s+)?item\s*\d", re.I)         # "Item 18. Volume of Minutes": a paper for an item
+# a link labelled by an item's number ("15. Minutes", "12. Confirmation of Minutes", "10.i Central Safety Committee
+# Minutes": Highland), not by a date: never a meeting's own undated minutes
+_NUMBERED = re.compile(r"^\s*\d{1,3}(?:\.(?:\d{1,2}|[ivx]{1,4}|[a-z])\b|\.|\))\s*[a-z]", re.I)
 
 
 _PREVIOUS = re.compile(r"\bminutes?\b.{0,12}\b(?:last|previous)\b", re.I)      # "Minutes of last meeting"
@@ -885,12 +889,20 @@ def _rank(doc: Document, own: bool) -> tuple[int, int]:
 
 # Minutes inside a later meeting's papers pack ("packs": Cannock Chase)
 
-_PACK = re.compile(r"\b(?:full\s+papers|full\s+agenda|agenda|reports?\s+pack|papers\s+pack)\b", re.I)
+_PACK = re.compile(r"\b(?:full\s+papers|full\s+agenda|agendas?|reports?\s+pack|papers\s+pack)\b", re.I)
 # "Minutes of the Meeting of the Council", "Minutes of the Extraordinary Meeting of the Council", or a heading broken
 # over lines whose first ends "of the" ("Minutes of the Meeting of the", "Cabinet")
 _PACK_MINUTES = re.compile(r"^\s*Minutes\s+of\s+(?:the|an?)\b.*\bmeeting\b", re.I)
+# or "MINUTES OF PROCEEDINGS" (to 2025) or "Minutes and Decision Record" (since 2026) on a line of its own, under the
+# body's name and over the date (Hartlepool, whose packs are "Download the Agendas and Reports"). Its packs print
+# other bodies' minutes so too ("Finance & Corporate Affairs Committee"), so only the council's are read
+_PACK_RECORD = re.compile(r"^\s*minutes\s+(?:of\s+proceedings|and\s+decision\s+record)\s*$", re.I)
+_PACK_COUNCIL = re.compile(r"^\s*(?:(?:extraordinary|special|annual|budget)\s+)?council\s*$", re.I)
+# an extract of minutes printed as a report's appendix, "EXTRACT" over the heading (Hartlepool): part of the minutes
+# only, never read
+_PACK_EXTRACT = re.compile(r"^\s*extract\s*$", re.I)
 _PACK_CLOSED = re.compile(r"^\s*(?:the\s+)?meeting\s+(?:closed|ended|finished|concluded|terminated)\b", re.I)
-_PACK_REPORT = re.compile(r"^\s*Item\s+No\.?\s*\d", re.I)
+_PACK_REPORT = re.compile(r"^\s*(?:Item\s+No\.?\s*\d|Report\s+of\s*:)", re.I)   # a report: "Item No. 6.1", "Report of:  Constitution Committee" (Hartlepool)
 # a page's footer: the meeting's name and date ("Council 30/09/26"), and the page's number on a line of its own
 _PACK_FOOTER = re.compile(r"^\s*(?:[A-Z][\w&,' -]{1,60}\s+\d{1,2}/\d{1,2}/\d{2,4}(?:\s+\d{1,3})?|\d{1,3})\s*$")
 
@@ -902,11 +914,25 @@ def minutes_in_pack(text: str, d: date) -> str:
     closed, or to the next such heading or the next report ("Item No. 6.1"). A date written without its year is
     taken by its day and month. Two meetings held that day give two sections, joined; the minutes of a meeting's
     exempt business ("Part 2"), printed after its public minutes under the same heading, are left out. A line saying minutes are to be approved ("To approve the Minutes of the meeting held on ...")
-    is no heading: it doesn't start with them. Page footers ("Council 30/09/26", "19") are left out. Empty if none."""
+    is no heading: it doesn't start with them. Page footers ("Council 30/09/26", "19") are left out. Hartlepool heads
+    its council's minutes "COUNCIL", "MINUTES OF PROCEEDINGS" (or "Minutes and Decision Record"), then the date, and
+    ends them "The meeting concluded"; a report starts "Report of:". Any heading of minutes, a committee's too, ends
+    the section before it, and an "EXTRACT" of minutes printed as an appendix is not read. Empty if none."""
     lines = text.split("\n")
-    heads = [i for i, ln in enumerate(lines) if _PACK_MINUTES.match(ln)]
+
+    def body(i: int) -> str:       # the line above a heading, blank lines aside
+        return next((ln for ln in reversed(lines[max(0, i - 4):i]) if ln.strip()), "")
+    def above(i: int) -> list[str]:  # the lines above a heading, blank lines aside, nearest first
+        return [ln for ln in reversed(lines[max(0, i - 6):i]) if ln.strip()]
+    # every heading of minutes ends the section before it, whosever minutes it heads (a committee's above its record
+    # ends there too, at the line naming the committee); only the council's are read
+    bounds = {i: i for i, ln in enumerate(lines) if _PACK_MINUTES.match(ln)}
+    bounds |= {i: next((j for j in range(i - 1, max(0, i - 5), -1) if lines[j].strip()), i)
+               for i, ln in enumerate(lines) if _PACK_RECORD.match(ln)}
+    heads = [i for i in sorted(bounds) if (_PACK_MINUTES.match(lines[i]) or _PACK_COUNCIL.match(body(i)))
+             and not any(_PACK_EXTRACT.match(ln) for ln in above(i)[:3])]
     out = []
-    for n, i in enumerate(heads):
+    for i in heads:
         top = [ln.strip() for ln in lines[i:i + 10] if ln.strip()]
         near = " ".join(top)[:300]
         when = text_date(near)
@@ -920,7 +946,7 @@ def minutes_in_pack(text: str, d: date) -> str:
             # the minutes of another meeting, or of the meeting's exempt business, printed in the public pack
             # under a heading of their own ("Part 2", "115. Request for Flexible Retirement"), which are not read
             continue
-        end = heads[n + 1] if n + 1 < len(heads) else len(lines)
+        end = min([b for h, b in bounds.items() if h > i], default=len(lines))
         for j in range(i + 1, end):
             if _PACK_CLOSED.match(lines[j]):
                 end = j + 1
@@ -940,8 +966,11 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
     the meeting's only one and no date is written on it at all; where the others are papers for items of business
     ("Download the Minutes" beside "Item 18. Volume of Minutes", on Jadu's meetings pages), it is the only one that
     isn't. A paper for an item on the meeting's own agenda is never its minutes, and one titled as the minutes
-    of the last or previous meeting, on the next meeting's agenda, is."""
+    of the last or previous meeting, on the next meeting's agenda, is. Where the meeting's own undated minutes are
+    found, no paper put to a later meeting is taken."""
     found: list[tuple[tuple[int, int], Document]] = []
+    later_papers: list[Document] = []
+    undated_own = False
     for n, m in enumerate([meeting] + later[:3]):
         for doc in m.documents:
             if not is_minutes(doc):
@@ -953,6 +982,7 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
                 # whatever date is written on it (Pendle)
                 if n == 1 and not dates - {m.date}:
                     found.append(((3, 1), doc))
+                    later_papers.append(doc)
                 continue
             if paper and n == 0:
                 # a paper put to the meeting is never the minutes of that meeting, which hadn't been held:
@@ -966,11 +996,21 @@ def choose_minutes(meeting: Meeting, later: list[Meeting]) -> list[Document]:
                 continue
             if meeting.date in dates:
                 found.append((_rank(doc, n == 0), doc))
-            elif n == 0 and not (named or _words_dates(doc.label)) and sum(
-                    1 for d in meeting.documents if is_minutes(d) and not _is_item_paper(d)) == 1:
+                if paper and n:
+                    later_papers.append(doc)
+            elif n == 0 and not (named or _words_dates(doc.label)) and not _NUMBERED.match(doc.label) and sum(
+                    1 for d in meeting.documents if is_minutes(d) and not _is_item_paper(d)
+                    and not _NUMBERED.match(d.label)) == 1:
                 # no date on it, though its folder may have one: East Ayrshire's June row links "Previous
-                # Minutes.pdf" in the folder of August's meeting, to which they were put
+                # Minutes.pdf" in the folder of August's meeting, to which they were put. Links labelled by an
+                # item's number are papers for items ("15. Minutes" beside "Read the Minutes": Highland)
                 found.append(((3, 0), doc))
+                undated_own = True
+    if undated_own:
+        # the meeting's own minutes, undated, before any paper put to a later meeting: Highland's council of 29 May
+        # 2025 has its own "Read the Minutes", and its next meeting a paper "Item 3ii. Draft Minute - Economy and
+        # Infrastructure Committee - 29 May 2025", another body's minutes of that day
+        found = [(r, d) for r, d in found if all(d is not x for x in later_papers)]
     if not found:
         return []
     def kind(d: Document) -> str:
@@ -1603,12 +1643,10 @@ def _meeting(client: Client, council: Council, committee: Committee, kind: str, 
         for doc in m.documents:
             by_meeting.setdefault(doc.url.partition(_DOCSET)[0], []).append(doc)
         chosen = [min(docs, key=lambda d: _rank(d, True)) for docs in by_meeting.values()]
-    elif committee.layout == "packs":
-        chosen = []                 # read below, from the next meetings' packs
     else:
         chosen = choose_minutes(m, later)
     gap = "" if chosen else "no_document"      # why there is no minutes text, where known (for `councils gaps`)
-    if committee.layout == "packs":
+    if committee.layout == "packs" and not chosen:
         # the first of the next three meetings' packs that holds this meeting's minutes, cut out of it
         for doc in (doc for x in later[:3] for doc in x.documents if _PACK.search(doc.label)):
             try:
