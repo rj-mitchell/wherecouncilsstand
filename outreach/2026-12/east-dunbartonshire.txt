@@ -1,0 +1,26 @@
+To: customerservices@eastdunbarton.gov.uk
+Subject: For Democratic Services: permission to read the minutes documents on East Dunbartonshire Council's committee site (Where Councils Stand)
+
+Dear Customer Services,
+
+Please could you pass this on to Democratic Services (Committee Services)? I couldn't find an address for them on the council's website. Thank you.
+
+I'm writing from Where Councils Stand (https://wherecouncilsstand.com), an independent public website that helps people find out what their council has discussed, decided and voted on. It reads the minutes councils already publish of the meetings of full council and of its cabinet or main policy committee, and every point it makes links back to the council's own record. It covers every council in Scotland, England, Wales and Northern Ireland. It is a Where They Stand project, and Where They Stand is applying to register as a charity in England and Wales.
+
+We already read East Dunbartonshire Council's meetings of the Council and the Policy and Resources Committee from your committee site, https://eastdunbarton.moderngov.co.uk, through the web service Modern.gov provides for reading meetings (mgWebService.asmx), which answers our server. But the minutes are published as documents, and the documents' links answer with Cloudflare's browser check, which an automated reader can't get past. When we last counted, on 15 December 2026, we could read the minutes of only 1 of the 50 meetings we list. This may be a bot-protection setting rather than a choice about this kind of use, and we have not tried to get round it. Your site is hosted for you by Civica, so the setting may be one Civica would change at your request. I'm writing to ask whether you would be willing to let our server's requests for the published minutes through. It is at [the server's IP address, as given in the letter sent], and identifies itself as "WhereCouncilsStand" (the full user agent is below). If you'd rather we read the published minutes some other way, I'd be glad to hear it.
+
+How it would read your site:
+
+- Only the minutes documents your meetings' pages already link to, for meetings of the Council and the Policy and Resources Committee.
+- At most one request a second. Every document is kept once fetched, so nothing is read twice.
+- The first load is about 50 documents. After that, only new minutes, as they are published.
+- It identifies itself as: Mozilla/5.0 (compatible; WhereCouncilsStand/0.1; +https://github.com/rj-mitchell/wherecouncilsstand)
+- Names of people who aren't councillors are removed automatically. The rules miss some, and anyone named can ask for their name to be taken down.
+
+If you would rather we didn't, we will leave these minutes out, and the site will say why they are missing. I'm happy to answer any questions, or to change how it reads the site to suit you.
+
+Kind regards,
+
+Where They Stand
+admin@wheretheystand.uk
+https://wherecouncilsstand.com
