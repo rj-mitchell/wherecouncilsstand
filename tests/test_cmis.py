@@ -66,7 +66,7 @@ def test_meeting_rows_have_the_columns_of_the_modern_gov_path():
     committee = cmis.CommitteeRef(2, "Council", f"{NORWICH}/c2")
     m, items, att = cmis.meeting_rows("E07000148", "Norwich City Council", committee, "council", ref,
                                       page("norwich_meeting_1506.html"))
-    m.pop("_documents")
+    m.pop("_documents"), m.pop("_own_documents")
     assert set(m) == {"meeting_id", "gss", "council", "committee_id", "committee_title", "kind", "date", "year",
                       "status", "location", "webcast", "minutes_published", "items", "items_with_minutes",
                       "earlier_minutes", "minutes_document", "attendees", "url", "minutes_gap",
@@ -422,3 +422,115 @@ def test_minutes_titled_year_first_and_never_a_minute_volume():
     later = [{"date": date(2026, 3, 17), "docs": [{"title": "2. 260217 - Cabinet Minute", "url": "a"}]}]
     assert cmis.choose(date(2026, 2, 17), later)["url"] == "a"
     assert cmis.choose(date(2017, 2, 26), later) is None
+
+
+def _meeting_html(day: str, sections: list[tuple[str, list[tuple[str, str, list[str]]]]], loose: list[str]) -> str:
+    """A CMIS meeting page as Luton's, West Dunbartonshire's and North Lanarkshire's are laid out (December 2026):
+    sections of items, each item's number, title and documents, and the meeting's own documents below them."""
+    def link(title: str) -> str:
+        return f'<a title="Click to view: {title}" href="/cmis/Document.ashx?id={abs(hash(title))}">{title}</a>'
+    out = []
+    for name, items in sections:
+        out.append(f'<div class="Section"><div class="Name">{name}</div><div class="Items">')
+        for number, title, docs in items:
+            title_html = link(docs[0]) if docs else title
+            out.append(f'<div class="Item"><div class="Title"><span class="Number">{number}</span>{title_html}</div>'
+                       + "".join(f'<div class="Appendicies">{link(d)}</div>' for d in docs[1:]) + "</div>")
+        out.append("</div></div>")
+    return ('<html><body><div id="dnn_ctr1_ViewMeetingPublic_pnlSummary" class="SummaryPanel">'
+            '<div class="holder"><span id="x_lblLabel">Date/Time:</span><div class="Value">' + day + "</div></div>"
+            '</div><div class="Sections">' + "".join(out) + "</div>"
+            '<ul class="DocumentList">' + "".join(f"<li>{link(t)}</li>" for t in loose) + "</ul></body></html>")
+
+
+def test_minutes_listed_under_a_minutes_item_by_their_meetings_date():
+    """Luton lists each set of minutes to approve as an item of its own under "Minutes", with no number of its own,
+    titled by the meeting's date alone ("1. 23 May 2023", "2.18th July 2023", "2. 12 August 2026 Extraordinary
+    Meeting"), with the minutes' appendices attached."""
+    text = _meeting_html("26/09/2023 18:00", [("Public Items", [
+        ("1.", "Minutes", []),
+        ("", "", ["1.10th July 2023", "1.1 - Appendix 1 to Minutes of 10th July 2023"]),
+        ("", "", ["2.18th July 2023"]),
+        ("", "", ["2. Extraordinary Meeting on 19 July 2023"]),
+        ("2.", "Mayor's Announcements", []),
+        ("", "", ["1. Update on Council Motions 19 January 2021"]),
+    ]), ("Decision Sheet", [("", "", ["1. 5 June 2023"])])], ["Agenda Document Pack - Full Council - 26/09/2023"])
+    p = cmis.meeting_page(text, "https://x/cmis/m")
+    titles = [d["title"] for d in cmis.earlier_minutes(p, p["date"])]
+    assert titles == ["1.10th July 2023", "2.18th July 2023", "2. Extraordinary Meeting on 19 July 2023"]
+    later = [{"date": p["date"], "docs": cmis.earlier_minutes(p, p["date"])}]
+    assert cmis.choose(date(2023, 7, 18), later)["title"] == "2.18th July 2023"
+    # a date alone under any other item, or a decision sheet, is not taken for minutes
+    assert cmis.choose(date(2023, 6, 5), later) is None and cmis.choose(date(2021, 1, 19), later) is None
+    # Luton's pages of 2021 number the minutes listed and not the "Minutes" item
+    text = _meeting_html("17/02/2021 18:00", [("Public Items", [("", "Minutes", []), ("1.", "", ["1. 19 January 2021"]),
+                                                                ("2.", "Budget 2021-22 Report", [])])], [])
+    p = cmis.meeting_page(text, "https://x/cmis/m")
+    assert [d["title"] for d in cmis.earlier_minutes(p, p["date"])] == ["1. 19 January 2021"]
+
+
+def test_a_meetings_own_minutes_titled_without_a_date():
+    """West Dunbartonshire titles a meeting's own minutes "Approved Minutes of Meeting", North Lanarkshire "Minute",
+    on the meeting's own page with no date; they were taken as the minutes of the meeting before. A document titled
+    so at an agenda item is still the last meeting's (Norwich's "Minutes")."""
+    text = _meeting_html("30/08/2023 16:00", [], ["Agenda 30 08 23", "Approved Minutes of Meeting",
+                                                  "Draft Minutes of Meeting", "Item 5(b) - COUNCIL 28 06 23 M",
+                                                  "Item 05 - Minutes of Previous Meeting"])
+    p = cmis.meeting_page(text, "https://x/cmis/m")
+    assert cmis.own_undated(p["documents"])["title"] == "Approved Minutes of Meeting"
+    assert [d["title"] for d in cmis.earlier_minutes(p, p["date"])] == ["Item 05 - Minutes of Previous Meeting"]
+    assert cmis.own_undated([{"title": "Minute", "url": "m"}])["url"] == "m"
+    for title in ("Item 05 - Minutes of Previous Meeting", "Volume of Minutes", "Minutes of Previous Meeting",
+                  "Minutes of Meetings of Committees, Sub-Committees and Panels - Cycle 3"):
+        assert cmis.own_undated([{"title": title, "url": "x"}]) is None
+    assert not cmis._is_minutes("Minutes of Meetings of Committees, Sub-Committees and Panels - Cycle 3")
+    norwich = cmis.meeting_page(page("norwich_meeting_1506.html"), f"{NORWICH}/x")
+    assert [d["title"] for d in cmis.earlier_minutes(norwich, norwich["date"])] == ["Minutes"]
+    # North Lanarkshire's year first, with spaces: "2026 02 26 Special Council Minute"
+    assert cmis.own_minutes([{"title": "2026 02 26 Special Council Minute", "url": "s"}], date(2026, 2, 26))
+    # and West Dunbartonshire's to 2019, day first, the year in two figures or four
+    for title in ("Council 27 06 18 - Approved Minutes of Meeting", "Approved Minutes of Meeting - Council 27 06 2018"):
+        assert cmis.own_minutes([{"title": title, "url": "s"}], date(2018, 6, 27))
+        assert not cmis.own_minutes([{"title": title, "url": "s"}], date(2018, 8, 29))
+    assert cmis.title_dates("Item 04b - Minutes of Requisitioned Council Meeting 18 12 19", date(2020, 1, 29)) == {
+        date(2019, 12, 18)}
+    assert cmis.title_dates("Item 05 - Minutes of Previous Meeting", date(2020, 1, 29)) == set()
+
+
+def test_minutes_with_no_date_in_their_title_are_checked_against_their_heading(monkeypatch):
+    """A document titled with no date is taken only if its heading gives no other meeting's date; one taken as the
+    meeting's own by its title alone only if its heading gives the meeting's. West Dunbartonshire's page of 26 August
+    2026 has "Approved Minutes of Meeting" that are the minutes of 17 June."""
+    headings = {"own": "WEST DUNBARTONSHIRE COUNCIL At a Meeting held on Wednesday, 17 June 2026 at 4.00 p.m.",
+                "undated": "COUNCIL MINUTES. Present: Councillors Ann Other and A N Other.",
+                "next": "At a Meeting held on Wednesday, 26 August 2026 at 4.00 p.m."}
+
+    class Client:
+        council = "X"
+
+        def allowed(self, url):
+            return True
+
+        def document(self, url):
+            return (headings[url] + " The minutes were agreed. " * 20).encode()
+
+    monkeypatch.setattr(cmis.documents, "minutes_text", lambda s, data, f: (data.decode(), "document"))
+
+    def read(own: list[dict], next_docs: list[dict]) -> dict:
+        m = {"meeting_id": "X:1", "gss": "X", "committee_id": 1, "date": date(2026, 8, 26), "year": 2026,
+             "items_with_minutes": 0, "attendees": 0, "earlier_minutes": "", "_documents": own, "_own_documents": own}
+        later = {"meeting_id": "X:2", "committee_id": 1, "date": date(2026, 10, 28), "items_with_minutes": 1,
+                 "earlier_minutes": json.dumps(next_docs)}
+        cmis._read_minutes(load_settings(), Client(), [m, later], [], [], type("R", (), {"documents_read": 0})())
+        return m
+
+    m = read([{"title": "Approved Minutes of Meeting", "url": "own"}], [])
+    assert m["minutes_gap"] == "no_document" and not m.get("minutes_document")
+    m = read([{"title": "Minute", "url": "undated"}], [])      # a heading with no date: not shown to be its own
+    assert m["minutes_gap"] == "no_document"
+    m = read([], [{"title": "Minutes", "url": "own"}])          # the next meeting's one undated set, of 17 June
+    assert m["minutes_gap"] == "no_document"
+    m = read([], [{"title": "Minutes", "url": "undated"}])      # with no date in its heading: taken, as before
+    assert m["minutes_document"] == "undated"
+    m = read([{"title": "Approved Minutes of Meeting", "url": "next"}], [])
+    assert m["minutes_document"] == "next"

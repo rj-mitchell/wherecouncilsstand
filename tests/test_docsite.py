@@ -374,6 +374,29 @@ def test_the_minutes_beside_papers_for_items_of_business_are_the_meetings_own():
     assert docsite.choose_minutes(Meeting(d, "https://x/m/1", two + papers), []) == []  # nor one of two undated
 
 
+def test_papers_labelled_by_their_items_number_and_another_bodys_minutes_of_the_same_day():
+    """Highland, December 2026: newer pages label papers by the item's number alone ("12. Confirmation of Minutes",
+    "15. Minutes": a sub-committee's minutes), and a meeting's next meeting may hold another body's minutes of the same
+    day as a paper ("Item 3ii. Draft Minute - Economy and Infrastructure Committee - 29 May 2025")."""
+    d = date(2026, 5, 14)
+    own = Document("Download the Minutes", "https://x/download/meetings/id/87181/Download%2520the%2520Minutes")
+    numbered = [Document("12. Confirmation of Minutes", "https://x/download/meetings/id/86852/12"),
+                Document("13. Minutes of Meetings of Committees", "https://x/download/meetings/id/86853/13"),
+                Document("10.i Central Safety Committee Minutes", "https://x/download/meetings/id/86854/10i")]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", [own] + numbered), []) == [own]
+    assert docsite.choose_minutes(Meeting(d, "https://x/m/1", numbered[1:2]), []) == []    # "15. Minutes" alone
+    # a date is no item's number
+    dated = Document("12 May 2026 Minutes", "https://x/download/meetings/id/3/m")
+    assert docsite.choose_minutes(Meeting(date(2026, 5, 12), "https://x/m/2", [dated]), []) == [dated]
+    # the meeting's own undated minutes before a paper put to the next meeting carrying its date
+    day = date(2025, 5, 29)
+    own = Document("Read the Minutes", "https://x/download/meetings/id/85310/Read%2520the%2520Minutes")
+    other = Document("Item 3ii. Draft Minute - Economy and Infrastructure Committee - 29 May 2025",
+                     "https://x/download/meetings/id/85400/Item%25203ii")
+    later = [Meeting(date(2025, 6, 12), "https://x/m/4", [other])]
+    assert docsite.choose_minutes(Meeting(day, "https://x/m/3", [own]), later) == [own]
+
+
 def test_councils_read_from_their_own_meetings_pages_are_set_up():
     """Decision 41: Highland, Hartlepool, Nuneaton and Bedworth, and Rossendale (Jadu's meetings pages), and East
     Cambridgeshire (LocalGov Drupal's list of meetings, which writes its dates day first)."""
@@ -387,7 +410,7 @@ def test_councils_read_from_their_own_meetings_pages_are_set_up():
         assert (c.system, c.modgov_status, c.is_authority) == ("docsite", "ok", False), gss
         own = docsite.sites()[gss]
         assert [committees.kind(x.title, gss) for x in own] == kinds
-        assert all(x.layout == "listing" and ("/meetings?" in x.pages[0] or "committees=" in x.pages[0]) for x in own)
+        assert all(x.layout in ("listing", "packs") and ("/meetings?" in x.pages[0] or "committees=" in x.pages[0]) for x in own)
 
 
 # More councils' own websites (30 November 2026): Causeway Coast and Glens, Dundee and Pendle

@@ -334,6 +334,23 @@ What was found:
   2019"). Titles may be written as one word ("02-MinutesOfLastMeetingHeldOn3March2021") or without the year ("Public
   Minutes of 9 February Cabinet meeting"); both are read. The document is split into the agenda's items where the
   site has an agenda (`documents.split_into_items`), and otherwise kept whole as one "Minutes" item.
+- Added 15 December 2026 (Luton, West Dunbartonshire, North Lanarkshire):
+  - Minutes listed under a Minutes item. Some councils list earlier minutes as items of their own under a "Minutes"
+    item, titled only by the meeting's date ("2. 18th July 2023", "12 August 2026 Extraordinary Meeting": Luton). A
+    document under such an item is taken as the minutes of the meeting on that date, as a dated minutes title would
+    be. Appendices are left out, and an item titled with anything besides the date is not read this way.
+  - A meeting's own undated minutes, checked against their heading. A meeting's own page may carry its minutes under
+    a title with no date ("Approved Minutes of Meeting", "Minute": West Dunbartonshire, North Lanarkshire). Such a
+    document is taken as that meeting's own, ahead of any document at a later meeting, and kept only if the date in
+    its first lines is the meeting's. Any minutes document whose title gives no date is dropped if its heading gives
+    another meeting's date. Before this, both councils' meetings were each given the next meeting's minutes.
+  - Dates in figures with spaces, year first ("2026 02 26 Special Council Minute") or day first, with a two- or
+    four-figure year ("Council 27 06 18 - Approved Minutes of Meeting"), are read. A volume of other bodies' minutes
+    ("Minutes of Meetings of Committees, Sub-Committees and Panels") is not a meeting's minutes.
+  - Trials since May 2018: Luton 25 to 67 of 210 meetings with minutes, West Dunbartonshire 43 to 80 of 86, North
+    Lanarkshire 42 to 56 of 61, every document's heading carrying the meeting's date. Luton's Executive publishes
+    only decision sheets, which aren't read as minutes (decision 42). Birmingham is unchanged: its Cabinet's pages
+    for 2018 to 2022 carry no minutes at all.
 - Some CMIS PDFs have cross-reference offsets a few bytes out, from an update CMIS appends (Sunderland). pdfminer
   reads none of their text; the offsets are corrected (`cmis.repair_pdf`) and the document read again.
 - Some minutes are scanned images (Warwick's 2018–19 minutes), with no text of their own. They are read by OCR
@@ -733,6 +750,21 @@ named member of staff. Trial since May 2023: 73 meetings, 67 with minutes; 27 to
 (three of whose minutes list the members with no "Present" heading, so none are read); no named votes read.
 Missing: the three newest, whose minutes aren't yet in a pack, and three cabinet
 meetings (16 January 2025, 17 February 2025 and 16 April 2026) whose minutes are in no pack on the site.
+
+**Hartlepool** (15 December 2026) prints its council's minutes only in the next meeting's pack ("Download the
+Agendas and Reports"), so its Full Council reads `packs` too. The minutes are headed "MINUTES OF PROCEEDINGS" or,
+since 2026, "Minutes and Decision Record", on a line of their own under a line naming the council (not a committee),
+over the date. A section ends at "The meeting concluded", at a report ("Report of:"), or at the next heading of
+anyone's minutes; an "EXTRACT" of minutes printed as an appendix is not read. Where a meeting's own page carries its
+minutes, those are read and no pack is opened. Trial since May 2023: Full Council 1 to 30 of 33 meetings with
+minutes. Some cuts with no closing line end with the next section's page header, and the abandoned meeting of 3
+July 2023 has only a few lines.
+
+**Highland**'s newer pages label item papers by number only ("12. Confirmation of Minutes", "15. Minutes"). Such
+papers aren't the meeting's minutes: the meeting's own undated "Read the Minutes" is taken where it is the only
+such document, and then no paper put to a later meeting is taken in its place, even one dated the same day (the
+council of 29 May 2025 had taken the Economy and Infrastructure Committee's draft minute of that day). Trial: 30
+to 41 of 50 meetings with minutes.
 
 **Public Minutes** (Armagh City, Banbridge and Craigavon, and Fermanagh and Omagh; read since 15 December 2026, by
 the owner's decision recorded under decision 41). The councils' Public Minutes pages are empty until their script

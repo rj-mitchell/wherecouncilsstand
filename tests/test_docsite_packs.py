@@ -125,3 +125,83 @@ def test_a_date_without_its_year_and_the_exempt_business_left_out():
     text = docsite.minutes_in_pack(pack, date(2024, 10, 24))
     assert "the budget be agreed" in text and "Personnel" not in text and "request be granted" not in text
     assert docsite.minutes_in_pack(pack, date(2024, 10, 23)) == ""
+
+
+def test_minutes_of_proceedings_in_an_agendas_and_reports_pack():
+    """Hartlepool's council (December 2026): the minutes are printed in the next meeting's "Download the Agendas and
+    Reports", headed "COUNCIL", "MINUTES OF PROCEEDINGS" and the date on lines of their own, under each page's header
+    ("Council - Minutes of Proceedings – 13 July 2023"), up to "The meeting concluded"."""
+    assert docsite._PACK.search("Download the Agendas and Reports")
+    pack = "\n".join([
+        "To approve the minutes of the last meeting of the Council held on 13 July 2023 as the correct record;",
+        "d) Minutes of the meetings held by the Fire Authority held on 24 March 2023", "",
+        "Council - Minutes of Proceedings – 13 July 2023", "(4)", "COUNCIL", "", "MINUTES OF PROCEEDINGS", "",
+        "13 July 2023", "The meeting commenced at 6.00 pm in the Civic Centre",
+        "The Ceremonial Mayor (Councillor Ann Other) presiding:", "COUNCILLORS:", "Other", "Another",
+        "17. MINUTES OF PROCEEDINGS",
+        "The Minutes of Proceedings of the Council held on 16 May 2023, having been laid before the Council.",
+        "RESOLVED - That the minutes be confirmed. " * 6,
+        "The meeting concluded at 7.50 p.m.", "CEREMONIAL MAYOR", "", "Council – 28 September 2023", "Item 6 report"])
+    cut = docsite.minutes_in_pack(pack, date(2023, 7, 13))
+    assert cut.startswith("MINUTES OF PROCEEDINGS") and cut.endswith("The meeting concluded at 7.50 p.m.")
+    assert docsite.minutes_in_pack(pack, date(2023, 5, 16)) == ""
+    # since 2026 "Minutes and Decision Record"; a committee's minutes printed so are not the council's; a meeting
+    # abandoned has no closing line, and its minutes end where the next report starts ("Report of:")
+    pack = "\n".join([
+        "Finance & Corporate Affairs Committee", "Minutes and Decision Record", "26 November 2026",
+        "Committee business. " * 20, "Meeting concluded at 4 pm",
+        "Extraordinary Council", "", "Minutes and Decision Record", "26 November 2026",
+        "Due to unforeseen circumstances it had been agreed that the meeting be abandoned. " * 3, "CEREMONIAL MAYOR",
+        "COUNCIL", "10 December 2026", "Report of:  Constitution Committee", "Subject: REVIEW OF THE CONSTITUTION"])
+    cut = docsite.minutes_in_pack(pack, date(2026, 11, 26))
+    assert cut.startswith("Minutes and Decision Record") and "Committee business" not in cut
+    assert cut.endswith("10 December 2026") and "Report of" not in cut
+    # an "EXTRACT" of a meeting's minutes, printed as a report's appendix with no closing line, is not read; and a
+    # committee's minutes that follow end it, at the line naming the committee
+    pack = "\n".join([
+        "COUNCIL", "MINUTES OF PROCEEDINGS", "10 July 2024", "Council business. " * 20, "The meeting concluded at 7.40 pm.",
+        "Council – 3 October 2024", "9(1) Appendix A", "EXTRACT", "", "COUNCIL", "", "MINUTES OF PROCEEDINGS", "",
+        "10 July 2024", "An extract of the council's business. " * 5, "Council – 3 October 2024", "Appendix B",
+        "CONSTITUTION COMMITTEE", "", "MINUTES AND DECISION RECORD", "17 SEPTEMBER 2024", "Committee business. " * 5,
+        "The meeting concluded at 2.40 pm."])
+    cut = docsite.minutes_in_pack(pack, date(2024, 7, 10))
+    assert cut.endswith("The meeting concluded at 7.40 pm.") and "extract" not in cut
+    assert docsite.minutes_in_pack(pack, date(2024, 9, 17)) == ""
+    cut = docsite.minutes_in_pack(pack.replace("EXTRACT", "Appendix"), date(2024, 7, 10))
+    assert cut.count("MINUTES OF PROCEEDINGS") == 2 and cut.endswith("Appendix B") and "CONSTITUTION" not in cut and "Committee business" not in cut
+
+
+def test_a_meetings_own_minutes_are_read_before_any_pack(monkeypatch):
+    """Hartlepool's council now and then publishes a meeting's minutes on its own page ("Download the Minutes",
+    12 December 2024): those are read, and no pack."""
+    from councils.registry import councils
+    from councils.sources.docsite import Committee, Document, Meeting
+
+    texts = {"https://x/own": "COUNCIL MINUTES OF PROCEEDINGS 12 December 2024 " + "Agreed. " * 40,
+             "https://x/pack": "\n".join(["COUNCIL", "MINUTES OF PROCEEDINGS", "12 December 2024",
+                                          "Agreed from the pack. " * 20, "The meeting concluded at 7 p.m."])}
+    asked = []
+
+    class Client:
+        settings, lists, store = None, None, None
+
+        def document(self, url):
+            asked.append(url)
+            return texts[url].encode()
+
+    monkeypatch.setattr(docsite.documents, "minutes_text", lambda s, data, f: (data.decode(), "document"))
+    monkeypatch.setattr(docsite, "members_attending", lambda *a: [])
+    committee = Committee("E06000001", 1, "Full Council", "packs", ("https://x/list",), "")
+    pack = Document("Download the Agendas and Reports", "https://x/pack")
+    later = [Meeting(date(2025, 2, 20), "https://x/m/2", [pack])]
+    res = type("R", (), {"documents_read": 0, "failed": []})()
+
+    def read(own: list) -> dict:
+        asked.clear()
+        meeting, items, _ = docsite._meeting(Client(), councils()["E06000001"], committee, "council",
+                                             Meeting(date(2024, 12, 12), "https://x/m/1", own), later, res)
+        return meeting
+    m = read([Document("Download the Minutes", "https://x/own")])
+    assert m["minutes_document"] == "https://x/own" and asked == ["https://x/own"]
+    m = read([Document("Download the Agendas and Reports", "https://x/agenda")])
+    assert m["minutes_document"] == "https://x/pack" and asked == ["https://x/pack"]
