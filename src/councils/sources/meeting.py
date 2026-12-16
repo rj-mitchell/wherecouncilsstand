@@ -65,8 +65,9 @@ MEETING_HELD = re.compile(r"^(?=.{0,90}$)[^.:;]*\b(?:held on|cynhaliwyd ar)\s+(?
 # An item at the end of an agenda holding the meeting's own minutes, once approved ("Minutes of this Meeting",
 # "Minutes for this Meeting": Ashford, whose web service holds no minutes text before 2023). Its documents are the
 # meeting's own minutes, never an earlier meeting's: they are kept with the earlier minutes marked ``own``
-# (documents.choose leaves them out; documents.own_document takes them).
-THIS_MEETING = re.compile(r"^\W*(?:\d+[.)]?\s*)?minutes (?:of|for) this meeting\b", re.I)
+# (documents.choose leaves them out; documents.own_document takes them). Bolton's are at "Minutes (decisions) of this
+# meeting" ("minsfeb25" on 12 February 2025's agenda), which were offered to the meeting before (16 December 2026).
+THIS_MEETING = re.compile(r"^\W*(?:\d+[.)]?\s*)?minutes (?:\([a-z ]+\) )?(?:of|for) this meeting\b", re.I)
 
 
 def own_name_off(title: str, committee: str) -> str:

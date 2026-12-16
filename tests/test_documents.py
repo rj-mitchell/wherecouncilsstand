@@ -435,3 +435,16 @@ def test_the_load_looks_under_another_council_committee(tmp_path, monkeypatch):
     rows = [stored(1, date(2021, 3, 17), 1), stored(3, date(2021, 7, 14), 1, em=undated)]
     ingest._minutes_from_documents(settings, Site(), rows, [], ingest.Result("X"))
     assert rows[0]["minutes_document"] == "u/2"
+
+
+def test_minutes_decisions_of_this_meeting_are_the_meetings_own():
+    """Bolton attaches each meeting's own minutes to its own agenda at "Minutes (decisions) of this meeting"
+    ("minsfeb25" on 12 February 2025's), beside the last meeting's at "Minutes of the last meeting". Read as an
+    earlier meeting's, each was offered to the meeting before (16 December 2026)."""
+    from councils.sources.documents import own_document
+
+    feb = _meeting("12/02/2025", [("Council Summons", ["Council Summons"]),
+                                  ("Minutes (decisions) of this meeting", ["minsfeb25"]),
+                                  ("Budget Report 2025-2027", ["Budget Report"])], gss="E08000001")
+    assert own_document(feb)["title"] == "minsfeb25"
+    assert choose(date(2025, 1, 15), [feb]) is None         # never January's

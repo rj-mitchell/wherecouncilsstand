@@ -24,7 +24,7 @@ from collections import defaultdict
 
 from councils import store, vote_ids
 from councils.config import Settings
-from councils.parse import declarations, redact, votes
+from councils.parse import declarations, divisions, redact, votes
 from councils.parse.votes import Member
 from councils.sources.documents import SCAN
 
@@ -96,7 +96,15 @@ def run(settings: Settings, gss: str) -> dict:
         refused += [(-1, why, "") for why in tables_left_out]
         if not found and not tables_left_out:
             reasons: list[str] = []
-            found = votes.parse(text, here, strict=scan, refused=reasons)
+            # a division set out as the City of London records one, read first and taken out of the text the general
+            # reader reads (parse/divisions.py); the votes after it are numbered after it
+            divided, rest = [], text
+            if divisions.found_in(text):
+                members = members or _around(everyone, it["date"], here)
+                divided, rest = divisions.read(text, here, reasons, pool=members)
+            first = len(reasons) + len({v.block for v in divided})
+            found = divided + [votes.Vote(v.block + first, v.side, v.name, v.member_id, v.outcome, v.question,
+                                          v.excerpt) for v in votes.parse(rest, here, strict=scan, refused=reasons)]
             refused += [(-1, why, "") for why in reasons]
         if any(not v.member_id for v in found):
             members = members or _around(everyone, it["date"], here)
