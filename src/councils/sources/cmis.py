@@ -571,12 +571,14 @@ def own_minutes(docs: list[dict], meeting_date: date) -> dict | None:
 
 # A meeting's own minutes as some sites title them on its page, with no date ("Approved Minutes of Meeting", "Draft
 # Minutes of Meeting", "Approved Minutes of Special Meeting", "APPROVED Minutes of Meeting (Budget Setting)",
-# "Approved Minutes of Meeting 20 12 23": West Dunbartonshire; "Minute": North Lanarkshire). Only among the meeting's
-# own documents, never one attached to an agenda item: there such a title is the last meeting's minutes, put for
-# approval (Norwich's "Minutes"). It is taken only if its heading gives the meeting's date (heading_dates).
-_OWN_TITLE = re.compile(r"(?:(?:approved|draft|signed|confirmed|final)\s+)?minutes?(?:\s+of\s+(?:the\s+)?(?:(?:special|"
-                        r"requisitioned|extraordinary|statutory|budget|ordinary|annual)\s+)?meetings?)?\s*"
-                        r"(?:\d\d \d\d \d\d\s*)?(?:\([^)]*\))?", re.I)
+# "Approved Minutes of Meeting 20 12 23": West Dunbartonshire; "Minute": North Lanarkshire; "Open Minutes", "Open
+# minutes", "Minutes - Open": South Derbyshire, whose meetings were each given the next meeting's own minutes, and
+# once the heading was checked none, 16 December 2026). Only among the meeting's own documents, never one attached
+# to an agenda item: there such a title is the last meeting's minutes, put for approval (Norwich's "Minutes"). It is
+# taken only if its heading gives the meeting's date (heading_dates).
+_OWN_TITLE = re.compile(r"(?:(?:approved|draft|signed|confirmed|final|open|public)\s+){0,2}minutes?(?:\s+of\s+(?:the\s+)?"
+                        r"(?:(?:special|requisitioned|extraordinary|statutory|budget|ordinary|annual)\s+)?meetings?)?\s*"
+                        r"(?:[-–]\s*(?:open|public)\s*)?(?:\d\d \d\d \d\d\s*)?(?:\([^)]*\))?", re.I)
 
 
 def own_undated(docs: list[dict]) -> dict | None:
