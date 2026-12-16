@@ -121,8 +121,11 @@ from councils.sources import cmis, coins, documents, robots
 
 log = logging.getLogger(__name__)
 
+# "One moment, please..." is the title of the bot check Tees Valley's site served to a development machine on
+# 16 December 2026, with 200: it was kept as the meetings page, and read as one listing no meetings
 _REFUSAL = re.compile(r"has been blocked|request rejected|connection denied by geolocation|_Incapsula_Resource|"
-                      r"<title>\s*(?:access denied|just a moment|attention required)|cf-chl-|captcha", re.I)
+                      r"<title>\s*(?:access denied|just a moment|attention required|one moment,? please)|cf-chl-|captcha",
+                      re.I)
 
 
 class SiteError(RuntimeError):

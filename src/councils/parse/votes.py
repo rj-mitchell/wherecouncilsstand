@@ -708,6 +708,15 @@ NAMELY = re.compile(
     r"\((?:namely,?\s*)?(?P<names>[^()]*(?:\([^()]*\)[^()]*)*)\)|(?P<none>none|nil)\b)",
     re.I,
 )
+# The count, the side, then the names in brackets: "With 26 voting in favour (Councillors Bradford, ... and Waters) and
+# 7 against (Councillors Ackroyd, ...) and no abstentions", "with 6 members voting in favour (Councillors ...) and 27
+# members voting against (Councillors ...)" (Norwich; 16 December 2026). Read as "namely" is.
+COUNTED = re.compile(
+    r"\b(?P<count>\d{1,3})\s+(?:members?\s+|councillors?\s+)?(?:(?:voting|voted)\s+)?"
+    r"(?P<side>in favour|for|against|abstaining|abstained|abstentions?)"
+    r"\s*\(\s*(?:councill?ors?|cllrs?)\.?\s+(?P<names>[^()]*(?:\([^()]*\)[^()]*)*)\)",
+    re.I,
+)
 # "(Councillors K Barton, I J Bastable ... voting in favour and Councillors X and Y voting against)"
 # In lower case: "... Wright and Zafar Voting against - Abstaining ..." is a list's headings, not sides after names
 INLINE_SIDE = re.compile(r"\s+(?:voting\s+(?P<side>(?i:in favour|for|against))|(?P<abst>abstaining|abstained))\b")
@@ -724,12 +733,16 @@ def _parse_alternative(flat: str, matcher: Matcher, strict: bool = False) -> lis
         sides_seen: set[str] = set()
         block = 0
         if kind == "namely":
+            found = list(NAMELY.finditer(flat))
+            found += [m for m in COUNTED.finditer(flat) if not any(m.start() < n.end() and n.start() < m.end()
+                                                                   for n in found)]
+            found.sort(key=lambda m: m.start())
             hits = [(m.start(), m.end(), "abstain" if m.group("side").lower().startswith("abst")
-                     else _SIDE_WORD[m.group("side").lower()],
-                     [] if m.group("none") else split_names(m.group("names") or "")) for m in NAMELY.finditer(flat)]
+                     else _SIDE_WORD[" ".join(m.group("side").lower().split())],
+                     [] if m.groupdict().get("none") else split_names(m.group("names") or "")) for m in found]
             if strict and any(m.group("count") and (_number(m.group("count").lower()) != len(names)
                                                     or any(_unread(m.group("names") or "", names)))
-                              for m, (_, _, _, names) in zip(NAMELY.finditer(flat), hits, strict=True)):
+                              for m, (_, _, _, names) in zip(found, hits, strict=True)):
                 return []
         else:
             hits = []
