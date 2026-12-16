@@ -263,9 +263,7 @@ class Client:
             if wait > 0:
                 time.sleep(wait)
             try:
-                r = self.http.get(url)
-            except httpx.HTTPError as e:
-                raise ModgovError(f"{self.council} document: {e}") from e
+                r = self._document_get(url)
             finally:
                 self._last = time.monotonic()
         readable = r.content.startswith(b"%PDF") or r.content.startswith(b"PK\x03\x04")    # a PDF or a Word document
@@ -278,6 +276,21 @@ class Client:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(r.content)
         return r.content
+
+    def _document_get(self, url: str) -> httpx.Response:
+        """A document's response. A document on a host whose certificate chain lacks an intermediate (Newham's
+        documents, December 2026) is asked for again with the chain completed (tls.py), still verifying."""
+        try:
+            return self.http.get(url)
+        except httpx.HTTPError as e:
+            ctx = tls.completed_context(urlparse(url).hostname or "") if tls.is_incomplete_chain(e) else None
+            if ctx is None:
+                raise ModgovError(f"{self.council} document: {e}") from e
+        try:
+            with httpx.Client(verify=ctx, **self._http_options) as http:
+                return http.get(url)
+        except httpx.HTTPError as e:
+            raise ModgovError(f"{self.council} document: {e}") from e
 
     def _on_site(self, url: str) -> str:
         """A document on the council's own site, asked for as the site is reached: an agenda can link a document as

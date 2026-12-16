@@ -83,6 +83,9 @@ app = typer.Typer(add_completion=False, no_args_is_help=True)
 @app.callback()
 def main(verbose: bool = typer.Option(False, "--verbose", "-v")) -> None:
     logging.basicConfig(level=logging.INFO if verbose else logging.WARNING, format="%(levelname)s %(message)s")
+    # pdfminer warns about every colour it can't draw ("Cannot set non-stroke color"), thousands to a load; we only
+    # want its text, so only its errors are shown.
+    logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 
 @app.command("list")
