@@ -52,7 +52,7 @@ from councils.config import Settings
 from councils.parse import votes
 from councils.parse.minutes import to_text, vote_tables
 from councils.registry import Council
-from councils.sources import documents, robots
+from councils.sources import documents, robots, tls
 from councils.sources.meeting import MINUTES_ITEM
 
 log = logging.getLogger(__name__)
@@ -647,8 +647,10 @@ class Client:
         self.interval = float(cfg.get("min_interval_seconds", 1.0))
         self.retries = int(cfg.get("retries", 3))
         self.refetch_days = int(cfg.get("refetch_days", 120))
-        self.http = httpx.Client(headers={"User-Agent": self.user_agent},
-                                 timeout=float(cfg.get("timeout_seconds", 40)), follow_redirects=True)
+        self._http_options = {"headers": {"User-Agent": self.user_agent},
+                              "timeout": float(cfg.get("timeout_seconds", 40)), "follow_redirects": True}
+        self.http = httpx.Client(**self._http_options)
+        self._chain_completed = False
         self._last = 0.0
         self._lock = self._locks.setdefault(urlparse(self.base).netloc.lower(), threading.Lock())
         self.requests = 0
@@ -700,8 +702,23 @@ class Client:
                     self._last = time.monotonic()
                     last_error = CmisError(f"{self.council}: {type(e).__name__}: {url}")
                     last_error.__cause__ = e
+                    if self._complete_chain(url, e):
+                        continue                     # verified with the intermediates the site left out
                 time.sleep(2 * (attempt + 1))
             raise last_error or CmisError(url)
+
+    def _complete_chain(self, url: str, error: Exception) -> bool:
+        """A site whose certificate chain lacks an intermediate (tls.py; Hull's CMIS site, December 2026): fetch it,
+        as a browser would, and connect again, still verifying. True if the client was rebuilt."""
+        if self._chain_completed or not tls.is_incomplete_chain(error):
+            return False
+        self._chain_completed = True
+        ctx = tls.completed_context(urlparse(url).hostname or "")
+        if ctx is None:
+            return False
+        self.http.close()
+        self.http = httpx.Client(verify=ctx, **self._http_options)
+        return True
 
     def _path(self, name: str) -> Path:
         return self.cache / name

@@ -160,3 +160,97 @@ def test_the_modern_gov_client_connects_again_with_the_completed_chain(tmp_path,
     with modgov.Client(s, "E06000026", "https://democracy.plymouth.gov.uk") as c:
         assert c._get("GetCommittees") == "<committees/>"
     assert asked == ["democracy.plymouth.gov.uk"] and [h.verify for h in made] == [None, "a context"]
+
+
+def _fake_http(made, body):
+    import httpx
+
+    class FakeHttp:
+        def __init__(self, verify=None, **kw):
+            self.verify = verify
+            made.append(self)
+
+        def get(self, url, **kw):
+            return self.request("GET", url)
+
+        def request(self, method, url, **kw):
+            if self.verify is None:
+                raise httpx.ConnectError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get "
+                                         "local issuer certificate (_ssl.c:1010)")
+            return httpx.Response(200, content=body, headers={"content-type": "text/html"},
+                                  request=httpx.Request(method, url))
+
+        def close(self):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.close()
+
+    return FakeHttp
+
+
+def test_the_cmis_client_connects_again_with_the_completed_chain(tmp_path, monkeypatch):
+    """Hull's CMIS site leaves out its intermediate (December 2026): the load said only "no CMIS site"."""
+    from dataclasses import replace
+
+    from councils.config import load_settings
+    from councils.sources import cmis
+
+    made = []
+    monkeypatch.setattr(cmis.httpx, "Client", _fake_http(made, b"<html>calendar</html>"))
+    monkeypatch.setattr(cmis.robots, "check", lambda url, ua: "allowed")
+    monkeypatch.setattr(cmis.robots, "crawl_delay", lambda url, ua: 0.0)
+    asked = []
+    monkeypatch.setattr(cmis.tls, "completed_context", lambda host: asked.append(host) or "a context")
+    s = replace(load_settings(**{"modgov.min_interval_seconds": 0}), data_dir=tmp_path)
+    with cmis.Client(s, "E06000010", "https://cmis.hullcc.gov.uk/cmis") as c:
+        r = c._request("GET", "https://cmis.hullcc.gov.uk/cmis/CalendarofMeetings.aspx")
+    assert r.status_code == 200
+    assert asked == ["cmis.hullcc.gov.uk"] and [h.verify for h in made] == [None, "a context"]
+
+
+def test_a_document_on_a_host_missing_its_intermediate_is_fetched_with_the_completed_chain(tmp_path, monkeypatch):
+    """Newham's documents (December 2026): the chain is completed for the document's own host."""
+    from dataclasses import replace
+
+    from councils.config import load_settings
+    from councils.sources import modgov
+
+    made = []
+    monkeypatch.setattr(modgov.httpx, "Client", _fake_http(made, b"%PDF-1.4 minutes"))
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+    asked = []
+    monkeypatch.setattr(modgov.tls, "completed_context", lambda host: asked.append(host) or "a context")
+    s = replace(load_settings(**{"modgov.min_interval_seconds": 0}), data_dir=tmp_path)
+    with modgov.Client(s, "E09000025", "https://mgov.newham.gov.uk") as c:
+        assert c.document("https://docs.newham.gov.uk/documents/s14670/Minutes.pdf") == b"%PDF-1.4 minutes"
+    assert asked == ["docs.newham.gov.uk"] and [h.verify for h in made] == [None, "a context"]
+
+
+def test_a_document_failing_for_another_reason_is_not_retried(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    import httpx
+
+    from councils.config import load_settings
+    from councils.sources import modgov
+
+    class Down:
+        def __init__(self, **kw):
+            pass
+
+        def get(self, url, **kw):
+            raise httpx.ConnectTimeout("timed out")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(modgov.httpx, "Client", Down)
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+    monkeypatch.setattr(modgov.tls, "completed_context", lambda host: pytest.fail("not a certificate problem"))
+    s = replace(load_settings(**{"modgov.min_interval_seconds": 0}), data_dir=tmp_path)
+    with modgov.Client(s, "E09000025", "https://mgov.newham.gov.uk") as c, pytest.raises(modgov.ModgovError):
+        c.document("https://mgov.newham.gov.uk/documents/s1/Minutes.pdf")
