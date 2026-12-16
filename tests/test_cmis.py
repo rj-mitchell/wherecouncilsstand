@@ -145,6 +145,29 @@ def test_present_list_written_as_a_paragraph():
                                        ("Young", "")]
 
 
+def test_present_list_under_a_heading_with_no_colon_and_roles_after_names():
+    # North Lanarkshire's minutes documents (2018 to 2022, whose meetings' pages record no attendance): "PRESENT" on a
+    # line of its own, and a role after a comma. Before, no list was read, so no member was recorded at these meetings
+    # and none of their 179 declarations of interest was matched to a councillor.
+    text = ("A Meeting of the POLICY AND RESOURCES COMMITTEE\n\nPRESENT\n\nCouncillor Logue, Convener; Councillor "
+            "Kelly, Vice−Convener; Councillor H. McVey, Vice−Convener;\nCouncillors Bonnar, Burgess, Carragher, "
+            "Di  Mascio and T. Johnston.\n\nCHAIR\n\nCouncillor Logue (Convener) presided.\n\nIN  ATTENDANCE\n\nThe "
+            "Chief Executive; Democratic Services Manager.\n\nAPOLOGIES\n\nCouncillors Baird and Beveridge.\n\n"
+            "DECLARATIONS OF INTEREST\n\nCouncillor H. McVey declared an interest in respect of paragraph 14.")
+    assert cmis.present_list(text) == [("Logue", "Convener"), ("Kelly", "Vice-Convener"),
+                                       ("H. McVey", "Vice-Convener"), ("Bonnar", ""), ("Burgess", ""),
+                                       ("Carragher", ""), ("Di Mascio", ""), ("T. Johnston", "")]
+    # two names before a role in the plural: the role is neither's alone, and is no name
+    plural = "PRESENT\n\nCouncillor Logue, Convener; Councillors Kelly and H. McVey, Vice-Conveners; Councillor Bonnar.\n"
+    assert cmis.present_list(plural) == [("Logue", "Convener"), ("Kelly", ""), ("H. McVey", ""), ("Bonnar", "")]
+    meeting = {"meeting_id": "X:1", "gss": "X", "date": date(2018, 6, 7), "year": 2018, "items_with_minutes": 0,
+               "attendees": 0}
+    attendance: list[dict] = []
+    cmis.apply_minutes(meeting, [], attendance, text, "https://x/doc")
+    assert meeting["attendees"] == 8 and ("h-mcvey", "Councillor H. McVey") in [(a["member_id"], a["name"])
+                                                                                for a in attendance]
+
+
 def test_minutes_document_fills_the_items_or_one_minutes_item():
     meeting = {"meeting_id": "X:1", "gss": "X", "date": date(2019, 3, 6), "year": 2019, "items_with_minutes": 0,
                "attendees": 0}

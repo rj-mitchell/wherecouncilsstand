@@ -279,9 +279,10 @@ class Matcher:
             return 3
         return 2 if _first_fits(first, member.name) else 1
 
-    def without(self, member_id: str) -> Matcher:
-        """The same members but one, to match again a name that another name in the same vote fits better."""
-        return Matcher([m for m in self.members if m.member_id != member_id])
+    def without(self, *member_ids: str) -> Matcher:
+        """The same members but these, to match again a name that another name in the same vote fits better, or that
+        fits more than one member and only one who isn't another name in the vote."""
+        return Matcher([m for m in self.members if m.member_id not in member_ids])
 
     def by_role(self, written: str) -> str:
         """The one member the meeting's record gives the role written ("the Lord Mayor", "Depute Provost"), or ""."""
@@ -339,6 +340,11 @@ class Matcher:
                 # not Elizabeth Ann Giles)
                 every = [m for m in hits if _initials_fit(given, m.name)]
                 hits = every if len(every) == 1 else hits
+        if len(hits) > 1 and (title := _TITLE.search(written)):
+            # "Mrs Callow": the one of the members it fits whose own record has the same title ("Councillor Mrs
+            # Maxine Callow JP"), as Blackpool tells her from the other Callow, written "Callow"
+            same = [m for m in hits if (theirs := _TITLE.search(m.name)) and _female(theirs) == _female(title)]
+            hits = same if len(same) == 1 else hits
         if len(hits) == 1:
             return hits[0].member_id
         # surname first, with no comma ("Adams Christine", "Islam Mohammed Nazrul": Oldham's tables): only a member's
@@ -372,6 +378,14 @@ _SHORT_FORMS: dict[str, str | tuple[str, ...]] = {
     "kev": "kevin", "vince": "vincent", "jamie": "james", "jock": "john", "hamish": "james", "gill": "gillian",
     "nikki": "nicola", "becky": "rebecca", "debbie": "deborah", "deb": "deborah", "sandra": "alexandra",
 }
+# A title that says whether a member is a man or a woman, as some councils write a member's name ("Mrs Scott")
+_TITLE = re.compile(r"\b(?-i:Mrs|Ms|Miss|Mr|MRS|MISS|MR)\b\.?")
+
+
+def _female(title: re.Match) -> bool:
+    return title.group(0).rstrip(".").lower() != "mr"
+
+
 _INITIALS = re.compile(r"^(?:[A-Z]\.?\s*){1,4}$|^[A-Z]{2,4}$|^(?:[A-Z][a-z]?\.){2,4}$|^[A-Z](?:-[A-Z])+$")
 # words of a role or title written beside a name, which are no first name: "Bailie Scott", "Provost L Cameron"
 _TITLE_WORDS = {"bailies", "baillie", "baillies", "convener", "councillor", "leader", "chairman", "chairwoman",
@@ -2015,7 +2029,16 @@ def _one_name_each(matcher: Matcher, names: list[str]) -> dict[str, str]:
         for name in claimants:
             if scores[name] < top:
                 matched[name] = others.match(name)
-    return matched
+    # A name that fits more than one member is the one of them who isn't another name in the same vote: Blackpool
+    # writes "Mrs Callow" for Maxine Callow and "Callow" for Peter Callow, and "D Scott, Mrs Scott, R Scott"
+    while True:
+        taken = {m for n, m in matched.items() if m and not _ROLE.fullmatch(n.strip()) and not only_role(n)}
+        found = {n: matcher.without(*taken).match(n) for n, m in matched.items()
+                 if not m and not _ROLE.fullmatch(n.strip()) and not only_role(n)}
+        found = {n: m for n, m in found.items() if m and list(found.values()).count(m) == 1}
+        if not found:
+            return matched
+        matched |= found
 
 
 _QUESTION = r"(?:\s+(?:of\s+)?(?:the\s+)?(?:motion|amendment|recommendations?|budget|proposals?|resolutions?|report))?"

@@ -255,6 +255,32 @@ def test_a_member_goes_to_the_name_that_fits_them_best():
         "Sophia Choudhary": "Sophia Choudhary", "the Mayor ( M.S. Choudhary)": ""}
 
 
+def test_a_title_or_the_other_names_in_the_vote_tell_members_who_share_a_surname_apart():
+    # Blackpool, E06000009:4611 and :6483: "Mrs Callow" is Maxine Callow, whom the council's record calls "Councillor
+    # Mrs Maxine Callow JP", so "Callow" is Peter Callow; "Mrs Scott" is the one Scott not otherwise named. Before,
+    # each of these names fitted two members or more and matched none (38 names unmatched in 38 named votes).
+    text = ("Recorded vote: The voting was as follows: For the motion: Councillors Benson, Callow, Mrs Callow, "
+            "D Scott, Mrs Scott and R Scott - Total 6. Against the motion: Councillor Baker - Total 1. Abstentions: "
+            "None. The motion was therefore carried.")
+    ms = [Member("117", "Councillor Mrs Maxine Callow JP", "Committee Member"),
+          Member("120", "Councillor Peter Callow", "Committee Member"),
+          Member("346", "Councillor Danny Scott", "Committee Member"),
+          Member("613", "Councillor Michele Scott", "Committee Member"),
+          Member("803", "Councillor Rick Scott", "Committee Member"),
+          Member("b1", "Councillor Benson", "Committee Member"),
+          Member("b2", "Councillor Baker", "Committee Member")]
+    found = votes.parse(text, ms)
+    assert {v.name: v.member_id for v in found} == {
+        "Benson": "b1", "Callow": "120", "Mrs Callow": "117", "D Scott": "346", "Mrs Scott": "613",
+        "R Scott": "803", "Baker": "b2"}
+    assert votes.refusal(found) is None
+    # a title alone is not enough where the record gives it to neither, or to both: nobody is guessed
+    m = votes.Matcher([Member("1", "Councillor Peter Callow", ""), Member("2", "Councillor Maxine Callow", "")])
+    assert m.match("Mrs Callow") == "" and m.match("Callow") == ""
+    assert votes.Matcher([Member("1", "Councillor Mrs Ann Callow", ""), Member("2", "Councillor Mrs Maxine Callow",
+                                                                               "")]).match("Mrs Callow") == ""
+
+
 def test_refusal_reads_each_vote_of_an_item_on_its_own():
     # Bolsover: a later vote's names are not the earlier vote's ("For: 23 Councillors N Barker, ...")
     text = ("The amendment was put to the vote. For: 2 Councillors F Adlington-Stringer and N Baker Against: 2 "
