@@ -423,7 +423,8 @@ def on_date(history: list[tuple[str, date | None, date | None]], d: date) -> str
 
 # The minutes' "Present:" list
 
-_PRESENT_END = re.compile(r"\n\s*(?:apologies|also (?:present|in attendance)|in attendance|officers?|absent|"
+# (the words of a heading may be spaced out: "IN  ATTENDANCE", North Lanarkshire)
+_PRESENT_END = re.compile(r"\n\s*(?:apologies|also\s+(?:present|in\s+attendance)|in\s+attendance|officers?|absent|"
                           r"(?:\d+\.?\s+)?declarations?|\d+\.\s|\d+\s+[A-Z][a-z])", re.I)
 _ROLE_WORDS = r"(?:(?:deputy |vice[- ])?(?:lord |civic )?(?:mayor|chair(?:man|woman|person)?|leader|presiding member))"
 
@@ -435,14 +436,16 @@ _NOT_A_NAME = re.compile(r"\b[A-Z]{3,}\b|\b(?i:minutes|council|committee|cabinet
 
 def present_list(text: str) -> list[tuple[str, str]]:
     """(name, role) for each councillor in the minutes' "Present:" list: "Councillors Kendrick (Lord Mayor), Wright,
-    Sands (M) and Young"; "The Mayor (Councillor L Scanlan) in the Chair, Councillors Atkinson, Dixon, D"."""
-    m = re.search(r"\bpresent\s*:", text[:6000], re.I)
+    Sands (M) and Young"; "The Mayor (Councillor L Scanlan) in the Chair, Councillors Atkinson, Dixon, D". The
+    heading may be a line of its own with no colon, and a role may follow a name after a comma: "PRESENT\n
+    Councillor Logue, Convener; Councillor Kelly, Vice-Convener; Councillors Bonnar, ..." (North Lanarkshire)."""
+    m = re.search(r"\bpresent\s*:|^[ \t]*present[ \t]*$", text[:6000], re.I | re.M)
     if not m:
         return []
     rest = text[m.end():m.end() + 4000]
     end = _PRESENT_END.search(rest)
     block = rest[:end.start()] if end else rest[:1500]
-    block = re.sub(r"[ \t\xa0]+", " ", block.replace("’", "'"))    # lines are kept: some lists are one per line
+    block = re.sub(r"[ \t\xa0]+", " ", block.replace("’", "'").replace("−", "-"))   # lines are kept: some lists are one per line
     out: list[tuple[str, str]] = []
     chair = re.search(rf"(?:the\s+)?({_ROLE_WORDS})\s*\((?:councill?or|cllr)\.?\s+([^)]+)\)(?:\s+in\s+the\s+chair)?",
                       block, re.I)
@@ -460,6 +463,12 @@ def present_list(text: str) -> list[tuple[str, str]]:
         if rm:
             role = rm.group(1).title()
             tok = (tok[:rm.start()] + tok[rm.end():]).strip()
+        if votes.only_role(tok) or votes.only_role(tok.removesuffix("s")):
+            # "Logue, Convener": the role of the name before it ("Kelly and McVey, Vice-Conveners": of neither alone;
+            # nor "CHAIR", the heading of the next part, which says who presided)
+            if out and not out[-1][1] and votes.only_role(tok) and not tok.isupper():
+                out[-1] = (out[-1][0], " ".join(tok.split()).title())
+            continue
         if re.fullmatch(r"\([A-Z]{1,2}\)", tok) and out:      # "Sands" / "(M)" split over two lines
             out[-1] = (f"{out[-1][0]} {tok}", out[-1][1])
             continue

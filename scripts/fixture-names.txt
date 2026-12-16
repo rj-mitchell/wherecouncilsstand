@@ -176,6 +176,8 @@ councillor: Mr I Chittenden  # Kent County Council's recorded vote E10000016:819
 councillor: Mr D Daley  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
 councillor: Mr J Burden  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
 councillor: Dr L Sullivan  # Kent County Council's recorded vote E10000016:8193:minutes:5, listed among the members voting (tests/test_votes_k10.py)
+councillor: Mrs Callow  # Blackpool Borough Council's recorded votes (E06000009, 2018 to 2022), "Councillors ... Mrs Callow", listed among the members voting (tests/test_votes_guard.py)
+councillor: Mrs Maxine Callow  # Blackpool Borough Council's meetings' record of attendance (E06000009), "Councillor Mrs Maxine Callow JP" (tests/test_votes_guard.py)
 
 # Invented names, put in the place of real people who are not councillors (5 December 2026)
 #
