@@ -520,6 +520,23 @@ def test_a_meetings_own_minutes_titled_without_a_date():
     assert cmis.title_dates("Item 05 - Minutes of Previous Meeting", date(2020, 1, 29)) == set()
 
 
+def test_a_meetings_own_open_minutes():
+    """South Derbyshire titles a meeting's own minutes "Open Minutes", "Open minutes" or "Minutes - Open", on the
+    meeting's own page. They were left among the page's earlier minutes, so each meeting was given the next
+    meeting's minutes, and none once the heading was checked (16 December 2026)."""
+    text = _meeting_html("11/09/2025 18:00", [], ["Agenda Contents", "Agenda Document Pack - Council - 11/09/2025",
+                                                  "Open Minutes"])
+    p = cmis.meeting_page(text, "https://x/cmis/m")
+    assert cmis.own_undated(p["documents"])["title"] == "Open Minutes"
+    assert cmis.earlier_minutes(p, p["date"]) == []
+    for title in ("Open minutes", "Minutes - Open", "Public Minutes", "Draft Open Minutes"):
+        assert cmis.own_undated([{"title": title, "url": "m"}])["url"] == "m"
+    # another kind of minutes, or a volume of other meetings' minutes, is not the meeting's own
+    for title in ("Exempt Minutes", "Public Minute Volume - 12 November 2019", "Open Minutes of Previous Meeting",
+                  "Minutes - Exempt"):
+        assert cmis.own_undated([{"title": title, "url": "x"}]) is None
+
+
 def test_minutes_with_no_date_in_their_title_are_checked_against_their_heading(monkeypatch):
     """A document titled with no date is taken only if its heading gives no other meeting's date; one taken as the
     meeting's own by its title alone only if its heading gives the meeting's. West Dunbartonshire's page of 26 August
@@ -557,3 +574,7 @@ def test_minutes_with_no_date_in_their_title_are_checked_against_their_heading(m
     assert m["minutes_document"] == "undated"
     m = read([{"title": "Approved Minutes of Meeting", "url": "next"}], [])
     assert m["minutes_document"] == "next"
+    m = read([{"title": "Open Minutes", "url": "next"}], [])     # South Derbyshire's
+    assert m["minutes_document"] == "next"
+    m = read([{"title": "Open Minutes", "url": "own"}], [])      # headed with another meeting's day
+    assert m["minutes_gap"] == "no_document"

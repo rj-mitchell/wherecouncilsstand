@@ -344,6 +344,9 @@ What was found:
     document is taken as that meeting's own, ahead of any document at a later meeting, and kept only if the date in
     its first lines is the meeting's. Any minutes document whose title gives no date is dropped if its heading gives
     another meeting's date. Before this, both councils' meetings were each given the next meeting's minutes.
+    South Derbyshire's titles, "Open Minutes", "Open minutes" and "Minutes - Open", are read so too (16 December
+    2026): its meetings had been given the next meeting's minutes, and none once the heading was checked. Trial:
+    56 to 64 of its 73 meetings with minutes, every one headed with the meeting's date.
   - Dates in figures with spaces, year first ("2026 02 26 Special Council Minute") or day first, with a two- or
     four-figure year ("Council 27 06 18 - Approved Minutes of Meeting"), are read. A volume of other bodies' minutes
     ("Minutes of Meetings of Committees, Sub-Committees and Panels") is not a meeting's minutes.
