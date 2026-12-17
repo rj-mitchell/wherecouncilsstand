@@ -244,6 +244,10 @@ def _words_dates(t: str) -> set[date]:
     for y, m, d in re.findall(r"^\s*(\d\d) (\d\d) (\d\d)(?![\d.])", t):
         with contextlib.suppress(ValueError):
             out.add(date(2000 + int(y), int(m), int(d)))
+    # day, month and year apart by spaces: "07 Minute IC 28 10 2026" (Inverclyde)
+    for d, m, y in re.findall(r"(?<![\d.])(\d{1,2}) +(\d{1,2}) +(20\d\d)(?![\d.])", t):
+        with contextlib.suppress(ValueError):
+            out.add(date(int(y), int(m), int(d)))
     for m in _ISO_DOTTED.finditer(t.replace(" ", ".")):
         with contextlib.suppress(ValueError):
             out.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
@@ -400,6 +404,13 @@ _WP_PAGE = re.compile(r"/page/\d+/?$")
 _ADDRESS_DATE = re.compile(r"^(\d\d)-(\d\d)-(\d\d)(?!\d)")
 
 
+def _links_beside(block, a) -> bool:
+    """Whether ``block`` links to another page beside the one ``a`` links to, in the same folder."""
+    href = (a.get("href") or "").split("#")[0]
+    parent = href.rsplit("/", 1)[0] + "/"
+    return bool({x.get("href") for x in block.iter("a") if (x.get("href") or "").startswith(parent)} - {href})
+
+
 def _own_block(a):
     """The nearest of a link's enclosing elements, a few levels up, with a ``<time>`` in it: only if it holds one
     ``<time>`` and no link to another page beside the link's own, so that the date is the link's (Jadu's meeting
@@ -424,6 +435,8 @@ def _listed_date(a) -> date | None:
     one its address starts its last part with, year first ("/2025/25-12-01.aspx": Vale of Glamorgan), or the date its
     address's last part is ("/cabinet/8-september-2026": East Lothian)."""
     item = next((x for x in a.iterancestors() if x.tag in ("article", "li", "tr")), None)
+    if item is not None and _links_beside(item, a):
+        item = None         # a list item that holds every row of the list is no row's own (Inverclyde)
     if item is not None:
         for t in item.iter("time"):
             with contextlib.suppress(ValueError):
@@ -880,8 +893,10 @@ def parse_meeting_page(text: str, page_url: str) -> list[Document]:
 
 # Minutes
 
-_MINUTES = re.compile(r"minute", re.I)              # also "DraftMinutesFinal"
-_NOT_MINUTES = re.compile(r"\bextract\b|\bappendi|\baction|decision record|\bagenda\b|\bpapers?\b|\bpack\b"
+_MINUTES = re.compile(r"minute|\bmins?\b", re.I)   # also "DraftMinutesFinal", "IC Min 02 10 2025" (Inverclyde)
+# a minute book holds the minutes of other committees put to the meeting ("02 PUBLIC Minute Book for 02 10 2025":
+# Inverclyde), never the meeting's own
+_NOT_MINUTES = re.compile(r"\bminute\s*book\b|\bextract\b|\bappendi|\baction|decision record|\bagenda\b|\bpapers?\b|\bpack\b"
                           r"|development corporation|\bstdc\b|\bmdc\b|\bhdc\b", re.I)
 _FINAL = re.compile(r"\b(?:approved|confirmed|final|signed)\b", re.I)
 _DRAFT = re.compile(r"\bdraft\b", re.I)
