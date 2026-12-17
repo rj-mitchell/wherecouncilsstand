@@ -415,6 +415,9 @@ def _listed_date(a) -> date | None:
     if m:
         with contextlib.suppress(ValueError):
             return date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if re.fullmatch(r"\d{4}-\d\d-\d\d", last):          # ".../council/2026-12-07" (East Staffordshire)
+        with contextlib.suppress(ValueError):
+            return date.fromisoformat(last)
     # LocalGov Drupal names a meeting's page after its date: ".../cabinet/8-september-2026" (East Lothian)
     return text_date(re.sub(r"[-_]+", " ", last)) if re.fullmatch(r"\d{1,2}[-_][a-z]+[-_]\d{4}", last, re.I) else None
 
@@ -824,8 +827,11 @@ def _document_link(a, page_url: str) -> str | None:
     below the meeting's own page, which is a WordPress attachment's and leads to its file (North East
     Lincolnshire: ".../meetings/council-24/3-minutes-council-24th-september-2026/"). A link whose text gives a file's
     kind and size ("(pdf 156kb)") is a document wherever it leads, and a link that opens a document in a viewer is
-    the document's (``viewed``)."""
+    the document's (``viewed``). A link holding two documents' addresses run together (Comhairle nan Eilean Siar's
+    "...Minute-...-24-September-2025.pdfhttps://cms.cne-siar.gov.uk/...", 17 December 2026) is taken as the first."""
     href = a.get("href") or ""
+    if (doubled := re.match(r"(https?://\S+?\.(?:pdf|docx?))(?=https?://)", href, re.I)):
+        href = doubled.group(1)
     if href and not href.startswith(("#", "mailto:")) and (is_document(href) or _SIZED.search(_clean(a.text_content()))):
         return viewed(urljoin(page_url, href))
     for name, value in a.attrib.items():

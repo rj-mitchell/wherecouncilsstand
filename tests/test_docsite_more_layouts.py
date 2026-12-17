@@ -218,3 +218,18 @@ def test_a_localgov_drupal_list_whose_links_are_named_after_their_dates_only():
     meetings, more = docsite.parse_listing(page, url, "Cabinet", filtered=True, match=r"/committees/cabinet/\d")
     assert meetings == [(date(2026, 9, 8), f"{url}/8-september-2026"), (date(2026, 5, 12), f"{url}/12-may-2026")]
     assert more == [f"{url}?page=1"]
+
+
+def test_a_meeting_address_ending_in_its_date_year_first_and_a_link_with_two_addresses_run_together():
+    """East Staffordshire's meeting pages are named ".../council/2026-12-07"; one of Comhairle nan Eilean Siar's
+    minutes is linked by two addresses run together (17 December 2026)."""
+    url = "https://www.example.gov.uk/council-democracy/committees/2026-2027/council"
+    page = ('<html><body><main><a href="/council-democracy/committees/council/2026-12-07">Meeting</a>'
+            '<a href="/council-democracy/committees/council/2026-13-07">Meeting</a></main></body></html>')
+    meetings, _ = docsite.parse_listing(page, url, "Council", filtered=True, match=r"/committees/council/\d")
+    assert meetings == [(date(2026, 12, 7), "https://www.example.gov.uk/council-democracy/committees/council/2026-12-07")]
+    doubled = ('<html><body><main><a href="https://www.example.gov.uk/files/A-1A-Minute-24-September-2025.pdf'
+               'https://cms.example.gov.uk/files/A-1A-Minute-24-September-2025.pdf">Minute</a>'
+               '<a href="https://www.example.gov.uk/go?to=https://other.example.org/x.pdf">Elsewhere</a></main></body></html>')
+    assert [d.url for d in docsite.parse_meeting_page(doubled, "https://www.example.gov.uk/meeting")][0] == \
+        "https://www.example.gov.uk/files/A-1A-Minute-24-September-2025.pdf"
