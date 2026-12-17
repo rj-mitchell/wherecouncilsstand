@@ -607,6 +607,7 @@ def split_names(segment: str) -> list[str]:
     s = re.sub(r"\s*[(\[]\s*total\s*[:=-]?\s*\d+\s*[)\]]", " ", s, flags=re.I)                 # "Daws (Total: 1)"
     s = re.sub(r"\s*[-–—]?\s*\btotal\s*[:=-]?\s*(?:\d+\b|$)", " ", s, flags=re.I)          # "Mrs Wright - total 36"
     s = re.sub(r"(?<=[A-Za-z.])\s+[-–—]\s*\d+\s*$", "", s)                               # "... and Watson - 11"
+    s = re.sub(r"(?<=[A-Za-z.])\s*=\s*\d+\s*(?:votes?)?\s*\.?\s*$", "", s, flags=re.I)        # "... E Winstanley = 26 votes"
     s = re.sub(r"^\s*\d+\s*(?:votes?)?\s*(?::-|:|-|–|as follows;?-?)\s*", " ", s)      # "FOR: 40:- Bawn, ..."
     s = re.sub(r"^\s*\d+\s+(?=cllrs?\b|councill?ors\b)", " ", s, flags=re.I)              # "12 Cllrs. Bawn, ..."
     s = s.replace("?", " ").replace("~", " ").strip().rstrip(".;")                          # ticks lost as "?"
@@ -1113,8 +1114,9 @@ _COUNT_BEFORE = re.compile(rf"(?:\b(?:with|and|by:?|to)\s+|(?<!\d)[,.]\s*|:-\s*|
                            re.I)
 # A count printed after the names: "... and Stanley (5)", "... Mrs Wright - total 36"
 # ... or after a dash: "... Terry Knowles and Watson - 11" (East Lindsey)
-_TAIL_COUNT = re.compile(r"(?:[(\[]\s*(\d+)\s*[)\]]|\btotal\s*[:=-]?\s*(\d+)|\s[-–—]\s*(\d+))\s*\.?(?:\s+[A-Z]\w*)?\s*$",
-                         re.I)
+# ... or after an equals sign: "... and E Winstanley = 26 votes" (Bridgend)
+_TAIL_COUNT = re.compile(r"(?:[(\[]\s*(\d+)\s*[)\]]|\btotal\s*[:=-]?\s*(\d+)|\s[-–—]\s*(\d+)|(?<![=:])=\s*(\d+)\s*(?:votes?)?)"
+                         r"\s*\.?(?:\s+[A-Z]\w*)?\s*$", re.I)
 
 
 def _lead_names(flat: str, start: int, end: int) -> tuple[int, list[str]] | None:
@@ -1845,7 +1847,7 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
         if side == "for" and not names:
             continue                     # "for" used in passing, with no names after it
         if stated is None and (tail := _TAIL_COUNT.search(raw)):
-            stated = int(tail.group(1) or tail.group(2) or tail.group(3))
+            stated = int(tail.group(1) or tail.group(2) or tail.group(3) or tail.group(4))
         elif stated is None and re.search(r"\btotal\s*[:=-]?\s*$", raw, re.I) and \
                 (after := re.match(r"\s*(\d+)\b", flat[names_end:])):
             stated = int(after.group(1))                 # "L Williams – total 20.": the list stopped at "20."
@@ -2703,8 +2705,9 @@ _PRINTED = (
                re.I),
     # "11 members having voted for the amendment", "with 46 members voting for", "7 members having abstained", "12
     # votes were cast against"; not "no one voted against"
-    # not "a request was made by five Members for a named vote" (Darlington)
-    re.compile(rf"(?<!\bno\s)\b(?P<n>{_NUMBER})\s+(?:(?:members?|councill?ors?)\s+(?:having\s+|were\s+|was\s+)?"
+    # not "a request was made by five Members for a named vote" (Darlington), nor "... = 26 votes Against: ...", the
+    # count that closes the list before the next side's heading (Bridgend)
+    re.compile(rf"(?<!\bno\s)(?<!=)(?<!=\s)\b(?P<n>{_NUMBER})\s+(?:(?:members?|councill?ors?)\s+(?:having\s+|were\s+|was\s+)?"
                rf"(?:voted|voting|cast|recorded)\s+|votes?\s+(?:(?:were|was)\s+)?(?:(?:cast|recorded)\s+)?)"
                rf"(?:in\s+)?{_FAVOUR}{_OBJ_W}\b", re.I),
     # "(25 voting in favour, 3 against)", "41 voted for"
