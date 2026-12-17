@@ -253,3 +253,36 @@ def test_jadus_meeting_search_dates_each_link_from_its_own_row_and_follows_its_p
     assert meetings == [(date(2025, 10, 2), "https://www.example.gov.uk/meetings/meeting/3784"),
                         (date(2025, 6, 26), "https://www.example.gov.uk/meetings/meeting/3770")]
     assert more == ["https://www.example.gov.uk/meetings/search?c=4&page=2"]
+
+
+def test_rows_inside_one_list_item_take_their_own_dates():
+    """The same search with every row inside one <li> or <article>: each link still takes its own row's date, not
+    the first row's (Inverclyde, where a page's ten meetings had been read as one)."""
+    url = "https://www.example.gov.uk/meetings/search?c=4"
+    row = ('<div class="row"><div class="columns"><span><time itemprop="startDate" datetime="{}2019-09-03">'
+           '</time></span></div><div class="columns"><p class="h4">'
+           '<a href="/meetings/meeting/{}"><span class="linkColour">Example Council</span></a></p></div></div>')
+    for wrap in ("ul><li", "article"):
+        page = (f"<html><body><main><{wrap}>" + row.format("2025-10-02", 3784) + row.format("2025-06-26", 3770)
+                + f"</{wrap.split('><')[-1]}></main></body></html>")
+        meetings, _ = docsite.parse_listing(page, url, "Example Council", filtered=True,
+                                            match=r"/meetings/meeting/\d")
+        assert meetings == [(date(2025, 10, 2), "https://www.example.gov.uk/meetings/meeting/3784"),
+                            (date(2025, 6, 26), "https://www.example.gov.uk/meetings/meeting/3770")]
+
+
+def test_jadus_minutes_named_with_spaced_dates_and_minute_books():
+    """Inverclyde's meeting pages: the meeting's own minutes, added after it, named "07 Minute IC 28 10 2026" or
+    "03 - IC  Min 02 10 2025"; and a "Minute Book" of other committees' minutes put to the meeting, which is never
+    its own."""
+    base = "https://www.example.gov.uk/meetings/documents/{}/{}.pdf"
+
+    def meeting(d, names):
+        return docsite.Meeting(d, "x", [docsite.Document(n, base.format(i, n)) for i, n in enumerate(names)])
+
+    got = docsite.choose_minutes(meeting(date(2025, 10, 2), [
+        "00 Ag -  IC - (02 10 2025)", "02 PUBLIC Minute Book for 02 10 2025", "03 - IC  Min 02 10 2025"]), [])
+    assert [d.label for d in got] == ["03 - IC  Min 02 10 2025"]
+    got = docsite.choose_minutes(meeting(date(2026, 10, 28), ["00 Ag -  IC", "07 Minute IC 28 10 2026"]), [])
+    assert [d.label for d in got] == ["07 Minute IC 28 10 2026"]
+    assert docsite.choose_minutes(meeting(date(2026, 12, 3), ["00 Ag -  IC", "Complete PUBLIC Minute Book"]), []) == []
