@@ -400,9 +400,27 @@ _WP_PAGE = re.compile(r"/page/\d+/?$")
 _ADDRESS_DATE = re.compile(r"^(\d\d)-(\d\d)-(\d\d)(?!\d)")
 
 
+def _own_block(a):
+    """The nearest of a link's enclosing elements, a few levels up, with a ``<time>`` in it: only if it holds one
+    ``<time>`` and no link to another page beside the link's own, so that the date is the link's (Jadu's meeting
+    search, Inverclyde: a row of ``<div>``s, the date in one and the link in another, 17 December 2026)."""
+    href = (a.get("href") or "").split("#")[0]
+    parent = href.rsplit("/", 1)[0] + "/"
+    for n, block in enumerate(a.iterancestors()):
+        if n >= 6:
+            return None
+        times = list(block.iter("time"))
+        if not times:
+            continue
+        others = {x.get("href") for x in block.iter("a") if (x.get("href") or "").startswith(parent)} - {href}
+        return block if len(times) == 1 and not others else None
+    return None
+
+
 def _listed_date(a) -> date | None:
     """The date of a link on a list already narrowed to one committee whose text gives none: the date in the
-    ``<time datetime>`` of the list item it is in (The Events Calendar's lists, North East Lincolnshire), the
+    ``<time datetime>`` of the list item it is in (The Events Calendar's lists, North East Lincolnshire) or of the
+    block it is the only link of (``_own_block``), the
     one its address starts its last part with, year first ("/2025/25-12-01.aspx": Vale of Glamorgan), or the date its
     address's last part is ("/cabinet/8-september-2026": East Lothian)."""
     item = next((x for x in a.iterancestors() if x.tag in ("article", "li", "tr")), None)
@@ -410,6 +428,9 @@ def _listed_date(a) -> date | None:
         for t in item.iter("time"):
             with contextlib.suppress(ValueError):
                 return date.fromisoformat((t.get("datetime") or "")[:10])
+    elif (block := _own_block(a)) is not None:
+        with contextlib.suppress(ValueError):
+            return date.fromisoformat((next(block.iter("time")).get("datetime") or "")[:10])
     last = unquote(urlparse(a.get("href") or "").path.rstrip("/").rsplit("/", 1)[-1])
     m = _ADDRESS_DATE.match(last)
     if m:
