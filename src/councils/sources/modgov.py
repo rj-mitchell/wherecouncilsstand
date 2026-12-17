@@ -279,10 +279,19 @@ class Client:
 
     def _document_get(self, url: str) -> httpx.Response:
         """A document's response. A document on a host whose certificate chain lacks an intermediate (Newham's
-        documents, December 2026) is asked for again with the chain completed (tls.py), still verifying."""
+        documents, December 2026) is asked for again with the chain completed (tls.py), still verifying. A document
+        on another host whose certificate isn't valid for it is asked for at the same path on the council's own
+        Modern.gov site: Bridgend's meetings stored before it moved link documents on democratic.bridgend.gov.uk,
+        which now answers with a CDN's certificate (17 December 2026), and bridgend.moderngov.co.uk serves them."""
         try:
             return self.http.get(url)
         except httpx.HTTPError as e:
+            moved = self._on_own_host(url) if _certificate_wrong_for_host(e) else None
+            if moved:
+                try:
+                    return self.http.get(moved)
+                except httpx.HTTPError as e2:
+                    raise ModgovError(f"{self.council} document: {e2}") from e2
             ctx = tls.completed_context(urlparse(url).hostname or "") if tls.is_incomplete_chain(e) else None
             if ctx is None:
                 raise ModgovError(f"{self.council} document: {e}") from e
@@ -291,6 +300,13 @@ class Client:
                 return http.get(url)
         except httpx.HTTPError as e:
             raise ModgovError(f"{self.council} document: {e}") from e
+
+    def _on_own_host(self, url: str) -> str | None:
+        """The same document on the council's configured Modern.gov site; None if it is already there."""
+        site, doc = urlparse(self.base), urlparse(url)
+        if (doc.hostname or "").lower() == (site.hostname or "").lower():
+            return None
+        return doc._replace(scheme=site.scheme, netloc=site.netloc).geturl()
 
     def _on_site(self, url: str) -> str:
         """A document on the council's own site, asked for as the site is reached: an agenda can link a document as
@@ -308,6 +324,10 @@ class Client:
         text = self._cached(f"meeting/{meeting_id}.xml", "GetMeeting", refresh=refresh,
                             max_age_days=0.9 if recent else None, lMeetingId=meeting_id)
         return xml(text)
+
+
+def _certificate_wrong_for_host(error: BaseException) -> bool:
+    return "CERTIFICATE_VERIFY_FAILED" in str(error) and "Hostname mismatch" in str(error)
 
 
 _REFUSAL = re.compile(r"has been blocked|request rejected|connection denied|incapsula|_Incapsula_Resource|"

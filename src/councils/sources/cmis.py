@@ -135,6 +135,16 @@ def parse_date(text: str) -> date | None:
     return None
 
 
+def _link(page_url: str, href: str) -> str:
+    """A link from a page, made absolute. A site served over https that links to its own pages with "http://" (Hull,
+    whose plain-http side answers 503 or not at all) is kept on https."""
+    url = urljoin(page_url, href)
+    page, u = urlparse(page_url), urlparse(url)
+    if page.scheme == "https" and u.scheme == "http" and u.netloc.lower() == page.netloc.lower():
+        url = "https" + url[4:]
+    return url
+
+
 def committee_links(text: str, page_url: str) -> list[CommitteeRef]:
     """Committees linked from a page of committees, in the order given."""
     out, seen = [], set()
@@ -147,7 +157,7 @@ def committee_links(text: str, page_url: str) -> list[CommitteeRef]:
         if not title:
             continue
         seen.add(int(m.group(1)))
-        out.append(CommitteeRef(int(m.group(1)), title, urljoin(page_url, href)))
+        out.append(CommitteeRef(int(m.group(1)), title, _link(page_url, href)))
     return out
 
 
@@ -158,7 +168,7 @@ def committee_pages(text: str, page_url: str, base: str) -> list[str]:
     base_path = urlparse(base).path.rstrip("/").lower()
     out = []
     for a in _root(text).iter("a"):
-        url = urljoin(page_url, a.get("href") or "").split("#")[0]
+        url = _link(page_url, a.get("href") or "").split("#")[0]
         u = urlparse(url)
         path = u.path.lower()
         if (u.netloc.lower() != urlparse(base).netloc.lower() or not path.startswith(base_path + "/")
@@ -273,7 +283,7 @@ def meeting_links(text: str, page_url: str) -> list[MeetingRef]:
         if d is None:
             continue
         seen.add(int(m.group(1)))
-        out.append(MeetingRef(int(m.group(1)), int(m.group(2)), d, urljoin(page_url, href)))
+        out.append(MeetingRef(int(m.group(1)), int(m.group(2)), d, _link(page_url, href)))
     return out
 
 
@@ -304,7 +314,7 @@ def _documents_in(el: etree._Element, page_url: str) -> list[dict]:
         if not title:
             m = re.match(r"Click to view:?\s*'?(.*?)'?$", _clean(a.get("title")))
             title = m.group(1) if m else _clean(a.get("title"))
-        out.append({"title": spaced(title), "url": urljoin(page_url, a.get("href"))})
+        out.append({"title": spaced(title), "url": _link(page_url, a.get("href") or "")})
     return out
 
 
@@ -319,7 +329,7 @@ def _grid_rows(root: etree._Element, grid: str, page_url: str) -> list[dict]:
         if not cells:
             continue
         link = cells[0].xpath(".//a[contains(@href, 'ViewCMIS_Person')]")
-        href = urljoin(page_url, link[0].get("href")) if link else ""
+        href = _link(page_url, link[0].get("href") or "") if link else ""
         pid = re.search(r"/id/(\d+)/", href)
         rows.append({"name": _clean(cells[0].text_content()), "person_id": pid.group(1) if pid else "",
                      "person_url": href, "cells": [_clean(c.text_content()) for c in cells]})

@@ -26,7 +26,7 @@ rough ONS mid-year estimates, not checked: check them before quoting.
 | 4 | `2026-11/richmond-upon-thames.txt` | democratic.services@richmond.gov.uk | Richmond upon Thames (site refuses) | 0.20m | | |
 | 5 | `2026-11/medway.txt` | democratic.services@medway.gov.uk | Medway (site doesn't answer) | 0.29m | | |
 | 6 | `2026-11/sefton.txt` | debbie.campbell@sefton.gov.uk | Sefton (site refuses) | 0.28m | | |
-| 7 | `2026-11/hull.txt` | democratic.services@hullcc.gov.uk | Hull (site doesn't complete a secure connection), and the party gap of Hull and East Yorkshire's combined authority (14%) | 0.27m | | |
+| 7 | `2026-11/hull.txt` | democratic.services@hullcc.gov.uk | Hull (site doesn't complete a secure connection), and the party gap of Hull and East Yorkshire's combined authority (14%). **Hold:** the site is read once its certificate chain is completed and its own http:// links are kept on https (17 December 2026); if the next load works, the letter is rewritten or dropped | 0.27m | | |
 | 8 | `2026-11/southampton.txt` | democratic.services@southampton.gov.uk, copied to judy.cordell@southampton.gov.uk | Southampton (site refuses) | 0.25m | | |
 | 9 | `2026-11/camden.txt` | vicky.wemyss-cooke@camden.gov.uk, donna.alexander-morrison@camden.gov.uk | Camden (site refuses) | 0.22m | | |
 | 10 | `2026-11/solihull.txt` | connectcc@solihull.gov.uk (general address, asked to pass it on) | Solihull (site doesn't answer) | 0.22m | | |
