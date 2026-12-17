@@ -592,3 +592,18 @@ def test_links_to_the_sites_own_pages_as_http_stay_on_https():
     assert [c.url for c in cmis.committee_links(home, f"{base}/")] == [
         f"{base}/CouncilanditsCommittees/Council/tabid/1/ctl/ViewCMIS_CommitteeDetails/mid/2/id/3/Default.aspx"]
     assert cmis._link("http://cmis.example.gov.uk/cmis/", "Home.aspx") == "http://cmis.example.gov.uk/cmis/Home.aspx"
+
+
+def test_a_committees_own_page_linking_its_meetings_by_a_picture_names_it_from_the_breadcrumb():
+    """Hull's Cabinet page links the committee's meetings only by a "Meetings" button, a picture with no words
+    (17 December 2026). The page's own name, the last step of its breadcrumb, names the link. Where a page has more
+    than one such link, none is named, as the page can't say which is which."""
+    base = "https://cmis.example.gov.uk/cmis"
+    crumbs = ('<a class="Breadcrumb" href="/cmis/Committees.aspx"><span>Council and its Committees</span></a>'
+              '<a class="Breadcrumb" href="/cmis/Committees/Cabinet.aspx"><span>Cabinet</span></a>')
+    button = ('<a href="/cmis/Committees/Cabinet/tabid/105/ctl/ViewCMIS_CommitteeDetails/mid/1019/id/{}/Default.aspx">'
+              '<img alt="" src="/cmis/portals/0/Buttons/Meetings.JPG"></a>')
+    one = f"<html><body>{crumbs}<p>{button.format(3)}</p></body></html>"
+    assert [(c.id, c.title) for c in cmis.committee_links(one, f"{base}/Committees/Cabinet.aspx")] == [(3, "Cabinet")]
+    two = f"<html><body>{crumbs}<p>{button.format(3)}{button.format(4)}</p></body></html>"
+    assert cmis.committee_links(two, f"{base}/Committees/Cabinet.aspx") == []

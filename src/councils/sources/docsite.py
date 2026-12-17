@@ -402,18 +402,21 @@ _ADDRESS_DATE = re.compile(r"^(\d\d)-(\d\d)-(\d\d)(?!\d)")
 
 def _listed_date(a) -> date | None:
     """The date of a link on a list already narrowed to one committee whose text gives none: the date in the
-    ``<time datetime>`` of the list item it is in (The Events Calendar's lists, North East Lincolnshire), or the
-    one its address starts its last part with, year first ("/2025/25-12-01.aspx": Vale of Glamorgan)."""
+    ``<time datetime>`` of the list item it is in (The Events Calendar's lists, North East Lincolnshire), the
+    one its address starts its last part with, year first ("/2025/25-12-01.aspx": Vale of Glamorgan), or the date its
+    address's last part is ("/cabinet/8-september-2026": East Lothian)."""
     item = next((x for x in a.iterancestors() if x.tag in ("article", "li", "tr")), None)
     if item is not None:
         for t in item.iter("time"):
             with contextlib.suppress(ValueError):
                 return date.fromisoformat((t.get("datetime") or "")[:10])
-    m = _ADDRESS_DATE.match(unquote(urlparse(a.get("href") or "").path.rstrip("/").rsplit("/", 1)[-1]))
+    last = unquote(urlparse(a.get("href") or "").path.rstrip("/").rsplit("/", 1)[-1])
+    m = _ADDRESS_DATE.match(last)
     if m:
         with contextlib.suppress(ValueError):
             return date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    return None
+    # LocalGov Drupal names a meeting's page after its date: ".../cabinet/8-september-2026" (East Lothian)
+    return text_date(re.sub(r"[-_]+", " ", last)) if re.fullmatch(r"\d{1,2}[-_][a-z]+[-_]\d{4}", last, re.I) else None
 
 
 def parse_listing(text: str, page_url: str, committee: str, filtered: bool = False, match: str = ""
