@@ -233,3 +233,23 @@ def test_a_meeting_address_ending_in_its_date_year_first_and_a_link_with_two_add
                '<a href="https://www.example.gov.uk/go?to=https://other.example.org/x.pdf">Elsewhere</a></main></body></html>')
     assert [d.url for d in docsite.parse_meeting_page(doubled, "https://www.example.gov.uk/meeting")][0] == \
         "https://www.example.gov.uk/files/A-1A-Minute-24-September-2025.pdf"
+
+
+def test_jadus_meeting_search_dates_each_link_from_its_own_row_and_follows_its_pages():
+    """Inverclyde's meeting search (17 December 2026): ten meetings a page, each a row of <div>s with the date in a
+    <time> (its datetime has a second date run on after it) and a link named only for the committee; a pager whose
+    links are written "href = ..."."""
+    url = "https://www.example.gov.uk/meetings/search?c=4"
+    row = ('<div class="row"><div class="columns"><span><time itemprop="startDate" datetime="{}2019-09-03">'
+           '<span>Oct</span><span>02</span></time></span></div><div class="columns"><p class="h4">'
+           '<a href="/meetings/meeting/{}"><span class="linkColour">Example Council</span></a></p></div>'
+           '<p class="row"><span>Location: </span><span>Council Chambers</span></p></div>')
+    page = ("<html><body><main>" + row.format("2025-10-02", 3784) + row.format("2025-06-26", 3770)
+            + '<div><a href="/meetings/meeting/9">Example Council</a><a href="/meetings/meeting/8">Example Council</a>'
+              '<time datetime="2025-01-01"></time><time datetime="2025-02-01"></time></div>'
+            + '<nav><ul class="pagination"><li><a href = "/meetings/search?c=4&amp;page=2" aria-label="Next">Next</a>'
+              "</li></ul></nav></main></body></html>")
+    meetings, more = docsite.parse_listing(page, url, "Example Council", filtered=True, match=r"/meetings/meeting/\d")
+    assert meetings == [(date(2025, 10, 2), "https://www.example.gov.uk/meetings/meeting/3784"),
+                        (date(2025, 6, 26), "https://www.example.gov.uk/meetings/meeting/3770")]
+    assert more == ["https://www.example.gov.uk/meetings/search?c=4&page=2"]
