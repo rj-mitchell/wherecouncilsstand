@@ -2484,3 +2484,17 @@ Not changed: Glasgow records counts only ("27 voted for the amendment and 47 for
 Down's recorded-vote sheets come out of the PDF with their columns split and blank cells, so names can't be paired
 with votes safely. Torridge, Hertfordshire and Salford refuse the development machine, so theirs were not studied:
 they are read again by the server's next parse.
+
+## 87. A council's documents read at the address it reads its Modern.gov site from
+
+Decided 17 December 2026 by the owner, choosing between reading Bridgend's documents from bridgend.moderngov.co.uk
+and writing to the council. Bridgend's Modern.gov site is read at bridgend.moderngov.co.uk, which answers with a valid
+certificate (since 16 December 2026, #95). Its web service links documents on moderngov.bridgend.gov.uk, which put up an
+Azure bot check to a development machine, and its meetings stored before the move link them on
+democratic.bridgend.gov.uk, which now answers with a CDN's certificate. The same documents are served at
+bridgend.moderngov.co.uk, so they are asked for there, as the council's own site.
+
+This is the same site at another of its addresses, not a way round a refusal: the request is the same one, naming
+the crawler, to an address the council publishes its Modern.gov site at. Such addresses are listed by hand, per
+council, in `SAME_SITE` in `src/councils/sources/modgov.py`; a site that refuses at every address is still asked for
+permission (decision 2).
