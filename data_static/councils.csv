@@ -118,7 +118,7 @@ E07000098,HER,Hertsmere Borough Council,england,district,E12000006,https://www.h
 E07000037,HIG,High Peak Borough Council,england,district,E12000004,https://www.highpeak.gov.uk,https://democracy.highpeak.gov.uk,ok,local-democracy-uk,modgov
 E07000132,HIN,Hinckley and Bosworth Borough Council,england,district,E12000004,https://www.hinckley-bosworth.gov.uk,https://moderngov.hinckley-bosworth.gov.uk,ok,local-democracy-uk,modgov
 E07000227,HOR,Horsham District Council,england,district,E12000008,https://www.horsham.gov.uk,https://horsham.moderngov.co.uk,ok,local-democracy-uk,modgov
-E06000010,KHL,Hull City Council,england,unitary,E12000003,https://www.hullcc.gov.uk,https://cmis.hullcc.gov.uk/cmis,unreachable,researched,cmis
+E06000010,KHL,Hull City Council,england,unitary,E12000003,https://www.hullcc.gov.uk,https://cmis.hullcc.gov.uk/cmis,ok,researched,cmis
 E07000011,HUN,Huntingdonshire District Council,england,district,E12000006,https://www.huntingdonshire.gov.uk,https://democracy.huntingdonshire.gov.uk/moderngov,ok,local-democracy-uk,modgov
 E07000120,HYN,Hyndburn Borough Council,england,district,E12000002,https://www.hyndburnbc.gov.uk,https://democracy.hyndburnbc.gov.uk,ok,local-democracy-uk,modgov
 E07000202,IPS,Ipswich Borough Council,england,district,E12000006,https://www.ipswich.gov.uk,https://democracy.ipswich.gov.uk,ok,council website,modgov
@@ -333,12 +333,12 @@ S12000041,S12000041,Angus Council,scotland,unitary,scotland,https://www.angus.go
 S12000035,S12000035,Argyll and Bute Council,scotland,unitary,scotland,https://www.argyll-bute.gov.uk,https://www.argyll-bute.gov.uk/moderngov,ok,researched,modgov
 S12000036,S12000036,City of Edinburgh Council,scotland,unitary,scotland,https://www.edinburgh.gov.uk,https://democracy.edinburgh.gov.uk,ok,researched,modgov
 S12000005,S12000005,Clackmannanshire Council,scotland,unitary,scotland,https://www.clacks.gov.uk,https://www.clacks.gov.uk/council/meetings/,ok,council website,docsite
-S12000013,S12000013,Comhairle nan Eilean Siar,scotland,unitary,scotland,https://www.cne-siar.gov.uk,,none,,modgov
+S12000013,S12000013,Comhairle nan Eilean Siar,scotland,unitary,scotland,https://www.cne-siar.gov.uk,https://www.cne-siar.gov.uk/council-and-committees/committees,ok,council website,docsite
 S12000006,S12000006,Dumfries and Galloway Council,scotland,unitary,scotland,https://www.dumgal.gov.uk,https://dumfriesgalloway.moderngov.co.uk,ok,researched,modgov
 S12000042,S12000042,Dundee City Council,scotland,unitary,scotland,https://www.dundeecity.gov.uk,https://www.dundeecity.gov.uk/minutes,ok,council website,docsite
 S12000008,S12000008,East Ayrshire Council,scotland,unitary,scotland,https://www.east-ayrshire.gov.uk,https://www.east-ayrshire.gov.uk/mvc/committees,ok,council website,docsite
 S12000045,S12000045,East Dunbartonshire Council,scotland,unitary,scotland,https://www.eastdunbarton.gov.uk,https://eastdunbarton.moderngov.co.uk,ok,researched,modgov
-S12000010,S12000010,East Lothian Council,scotland,unitary,scotland,https://www.eastlothian.gov.uk,,none,,modgov
+S12000010,S12000010,East Lothian Council,scotland,unitary,scotland,https://www.eastlothian.gov.uk,https://www.eastlothian.gov.uk/council-and-democracy/committees,ok,council website,docsite
 S12000011,S12000011,East Renfrewshire Council,scotland,unitary,scotland,https://www.eastrenfrewshire.gov.uk,,none,,modgov
 S12000014,S12000014,Falkirk Council,scotland,unitary,scotland,https://www.falkirk.gov.uk,https://coins.falkirk.gov.uk,ok,researched,coins
 S12000047,S12000047,Fife Council,scotland,unitary,scotland,https://www.fife.gov.uk,,none,,modgov

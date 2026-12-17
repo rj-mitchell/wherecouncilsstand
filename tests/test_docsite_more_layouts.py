@@ -201,3 +201,20 @@ def test_five_more_councils_are_set_up():
         own = docsite.sites()[gss]
         assert [committees.kind(x.title, gss) for x in own] == ["council", "cabinet"], gss
         assert {x.layout for x in own} == layouts, gss
+
+
+def test_a_localgov_drupal_list_whose_links_are_named_after_their_dates_only():
+    """East Lothian's and Comhairle nan Eilean Siar's committee pages (17 December 2026): a list of the committee's
+    meetings whose links may name only the date, or nothing at all, on an address named after the date, among links
+    to other committees' meetings; and a pager."""
+    url = "https://www.example.gov.uk/council-and-democracy/committees/cabinet"
+    page = ("<html><body><main>"
+            '<ul><li><a href="/council-and-democracy/committees/cabinet/8-september-2026">8 September 2026</a></li>'
+            '<li><a href="/council-and-democracy/committees/cabinet/12-may-2026"><span>Meeting</span></a></li>'
+            '<li><a href="/council-and-democracy/committees/planning-committee/2-june-2026">2 June 2026</a></li>'
+            '<li><a href="/council-and-democracy/committees/cabinet/agenda-papers">Papers</a></li></ul>'
+            '<nav><a href="/council-and-democracy/committees/cabinet?page=1">Next</a></nav>'
+            "</main></body></html>")
+    meetings, more = docsite.parse_listing(page, url, "Cabinet", filtered=True, match=r"/committees/cabinet/\d")
+    assert meetings == [(date(2026, 9, 8), f"{url}/8-september-2026"), (date(2026, 5, 12), f"{url}/12-may-2026")]
+    assert more == [f"{url}?page=1"]

@@ -146,14 +146,21 @@ def _link(page_url: str, href: str) -> str:
 
 
 def committee_links(text: str, page_url: str) -> list[CommitteeRef]:
-    """Committees linked from a page of committees, in the order given."""
+    """Committees linked from a page of committees, in the order given. A page for one committee that links its
+    meetings only by a picture with no words (Hull's Cabinet: a "Meetings" button, 17 December 2026) gives that
+    link the page's own name, the last step of its breadcrumb, when it is the page's only such link."""
     out, seen = [], set()
-    for a in _root(text).iter("a"):
+    root = _root(text)
+    links = [(a, m) for a in root.iter("a")
+             if (m := re.search(r"/ctl/ViewCMIS_CommitteeDetails/mid/\d+/id/(\d+)/", a.get("href") or "", re.I))]
+    untitled = {m.group(1) for a, m in links if not (_clean(a.get("title")) or _clean(a.text_content()))}
+    crumbs = [_clean(c.text_content()) for c in root.xpath("//a[contains(concat(' ', @class, ' '), ' Breadcrumb ')]")]
+    page_name = crumbs[-1] if crumbs and len(untitled) == 1 else ""
+    for a, m in links:
         href = a.get("href") or ""
-        m = re.search(r"/ctl/ViewCMIS_CommitteeDetails/mid/\d+/id/(\d+)/", href, re.I)
-        if not m or int(m.group(1)) in seen:
+        if int(m.group(1)) in seen:
             continue
-        title = _clean(a.get("title")) or _clean(a.text_content())
+        title = _clean(a.get("title")) or _clean(a.text_content()) or page_name
         if not title:
             continue
         seen.add(int(m.group(1)))
