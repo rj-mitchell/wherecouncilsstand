@@ -1670,6 +1670,87 @@ def parse(text: str, members: list[Member], strict: bool = False, refused: list[
     return rolls + [Vote(v.block + first, v.side, v.name, v.member_id, v.outcome, v.question, v.excerpt) for v in out]
 
 
+# A roll call printed as a table, each side's heading and count above its column of names, comes out of the PDF with
+# the headings first and the columns after them, or the columns first ("For (16): Against (3): Councillors Akhtar,
+# ... Yorkston Councillors Bruce, Collins, McGuire": East Lothian). ``_table_roll_calls`` puts each column back under
+# its heading, only where every column's names are exactly as many as its heading's count.
+_RC_SIDE = r"(?:For|FOR|In favour|IN FAVOUR|Against|AGAINST|Abstentions?|ABSTENTIONS?)"
+_RC_BLOCK = re.compile(rf"(?<![\w-]){_RC_SIDE}(?:\s*(?::-?|[-–—])?\s*(?:\(\s*\d{{1,3}}\s*\)|\d{{1,3}}(?![\d/.:]))?\s*:?)"
+                       rf"(?:\s*{_RC_SIDE}(?:\s*(?::-?|[-–—])?\s*(?:\(\s*\d{{1,3}}\s*\)|\d{{1,3}}(?![\d/.:]))?\s*:?))+"
+                       r"(?:\s*\(?\s*\d{1,3}\s*\)?(?![\d/.:]))*")
+_RC_NAME = r"(?:(?:Depute\s+|Deputy\s+)?Provost\s+)?[A-Z][\w'’-]*[a-z][\w'’-]*"
+_RC_LIST = re.compile(rf"\s*\(?\s*(?:Councill?ors?|Cllrs?\.?)\s+({_RC_NAME}(?:\s*(?:,\s*and\s+|,\s*|\s+and\s+){_RC_NAME})*)\s*\)?")
+
+
+def _rc_side(word: str) -> str:
+    w = word.lower()
+    return "for" if w in ("for", "in favour") else "against" if w == "against" else "abstain"
+
+
+def _rc_heads(block: str) -> list[tuple[str, int]] | None:
+    """The sides of a block of headings and their counts, in order: "For: Against: Abstentions: 4 10 7" and
+    "For (16): Against (3):" alike. None unless each side has one count and no side comes twice."""
+    sides = [_rc_side(m.group(0)) for m in re.finditer(_RC_SIDE, block)]
+    counts = [int(n) for n in re.findall(r"\d{1,3}", block)]
+    if len(sides) < 2 or len(set(sides)) != len(sides) or len(counts) != len(sides) or "for" not in sides:
+        return None
+    return list(zip(sides, counts, strict=True))
+
+
+def _rc_lists(flat: str, start: int, k: int) -> tuple[list[tuple[int, int, int]], int] | None:
+    """``k`` lists of names one after another from ``start``, with nothing but space between them, as (start, end,
+    how many names) each, and where the last ends."""
+    out, at = [], start
+    for _ in range(k):
+        m = _RC_LIST.match(flat, at)
+        if not m or flat[at:m.start()].strip():
+            return None
+        names = len(re.findall(_RC_NAME, re.sub(r"\b(?:Depute|Deputy)\s+Provost\s+|\bProvost\s+", "", m.group(1))))
+        out.append((m.start(), m.end(), names))
+        at = m.end()
+    return out, at
+
+
+def _table_roll_calls(flat: str) -> str:
+    places = []
+    for b in _RC_BLOCK.finditer(flat):
+        heads = _rc_heads(b.group(0))
+        if heads is None:
+            continue
+        need = [n for _, n in heads if n]
+        found = None
+        after = _rc_lists(flat, b.end(), len(need))
+        if after and [n for _, _, n in after[0]] == need:
+            found = (b.start(), after[1], after[0])
+        else:
+            starts = [m.start() for m in re.finditer(r"\(?\s*(?:Councill?ors?|Cllrs?\.?)\s", flat[max(0, b.start() - 3000):b.start()])]
+            for s0 in reversed(starts):
+                s0 += max(0, b.start() - 3000)
+                before = _rc_lists(flat, s0, len(need))
+                if before and not flat[before[1]:b.start()].strip() and [n for _, _, n in before[0]] == need:
+                    found = (s0, b.end(), before[0])
+                    break
+        if found:
+            places.append((found, heads))
+    spans = [(f[0], f[1]) for f, _ in places]
+    out, last = [], 0
+    for (start, end, lists), heads in places:
+        if any(a < end and start < b for a, b in spans if (a, b) != (start, end)):
+            continue                     # columns two blocks could each claim: neither is read this way
+        columns = iter(lists)
+        words = {"for": "For", "against": "Against", "abstain": "Abstentions"}
+        parts = []
+        for side, n in heads:
+            if n:
+                c = next(columns)
+                parts.append(f"{words[side]} ({n}): {flat[c[0]:c[1]].strip().strip('()').strip()}.")
+            else:
+                parts.append(f"{words[side]} ({n}): None.")
+        out.append(flat[last:start] + " " + " ".join(parts) + " ")
+        last = end
+    return "".join(out) + flat[last:]
+
+
 def _parse(text: str, members: list[Member], strict: bool = False, refused: list[str] | None = None) -> list[Vote]:
     """Every named vote in one agenda item's minutes. ``strict`` is for minutes read by OCR from a scanned document
     (decision 40): a vote is left out unless every count the minutes print equals the names read, every word in its
@@ -1683,6 +1764,7 @@ def _parse(text: str, members: list[Member], strict: bool = False, refused: list
     flat = flatten(text if strict else member_lines(text, members))
     # "ForAmendment 2:", a lost space (Edinburgh): read as a heading, not as part of the list before it
     flat = re.sub(r"\b(For|Against)(?=(?:Amendment|Motion)\b)", r"\1 ", flat)
+    flat = _table_roll_calls(flat)
     # "Councillors J Quinn and J Cook spoke in favour of the Amendment. Councillors P Molloy ... spoke against"
     # (Durham): who spoke, moved or seconded is no side of a vote
     heads = [_forward(flat, h) for h in HEADING.finditer(flat)
