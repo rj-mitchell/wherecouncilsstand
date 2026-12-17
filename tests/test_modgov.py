@@ -137,6 +137,44 @@ def test_a_document_linked_as_http_is_asked_for_as_the_site_is_reached(tmp_path,
                      "http://elsewhere.example.org/documents/s9/Minutes.pdf"]
 
 
+def test_a_document_on_a_host_with_the_wrong_certificate_is_asked_for_on_the_councils_own_site(tmp_path, monkeypatch):
+    """Bridgend's meetings stored before it moved link documents on democratic.bridgend.gov.uk, which now answers
+    with a CDN's certificate; bridgend.moderngov.co.uk serves the same documents (17 December 2026). Any other
+    failure is not retried elsewhere."""
+    from dataclasses import replace
+
+    import httpx
+    import pytest
+
+    from councils.sources import modgov
+
+    s = replace(load_settings(), data_dir=tmp_path)
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+    asked = []
+    mismatch = ("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not "
+                "valid for 'old.example.org'. (_ssl.c:1011)")
+
+    class R:
+        status_code, content = 200, b"%PDF-1.4"
+
+    def get(url, **k):
+        asked.append(url)
+        if "old.example.org" in url:
+            raise httpx.ConnectError(mismatch)
+        if "down.example.org" in url:
+            raise httpx.ConnectError("[Errno 111] Connection refused")
+        return R()
+
+    with modgov.Client(s, "X", "https://x.moderngov.co.uk") as c:
+        c.http.get = get
+        assert c.document("https://old.example.org/mgConvert2PDF.aspx?ID=31542") == b"%PDF-1.4"
+        with pytest.raises(modgov.ModgovError):
+            c.document("https://down.example.org/mgConvert2PDF.aspx?ID=7")
+    assert asked == ["https://old.example.org/mgConvert2PDF.aspx?ID=31542",
+                     "https://x.moderngov.co.uk/mgConvert2PDF.aspx?ID=31542",
+                     "https://down.example.org/mgConvert2PDF.aspx?ID=7"]
+
+
 def test_an_empty_answer_is_one_missing_document_not_a_refusal(tmp_path, monkeypatch):
     """Caerphilly's mgConvert2PDF answers some documents with an empty 200 (7 December 2026). Taken for a refusal, it
     left every later meeting's minutes unasked for."""

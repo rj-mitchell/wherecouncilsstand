@@ -578,3 +578,17 @@ def test_minutes_with_no_date_in_their_title_are_checked_against_their_heading(m
     assert m["minutes_document"] == "next"
     m = read([{"title": "Open Minutes", "url": "own"}], [])      # headed with another meeting's day
     assert m["minutes_gap"] == "no_document"
+
+
+def test_links_to_the_sites_own_pages_as_http_stay_on_https():
+    """Hull's site is served over https but links its own pages as http://, whose side answers 503 or not at all
+    (17 December 2026): the reader stalled on them. Links to other sites are left as given."""
+    base = "https://cmis.example.gov.uk/cmis"
+    home = ('<html><body><a href="http://cmis.example.gov.uk/cmis/CouncilanditsCommittees.aspx">Committees</a>'
+            '<a href="http://other.example.gov.uk/cmis/Committees.aspx">Elsewhere</a>'
+            '<a href="http://cmis.example.gov.uk/cmis/CouncilanditsCommittees/Council/tabid/1/ctl/'
+            'ViewCMIS_CommitteeDetails/mid/2/id/3/Default.aspx">Full Council</a></body></html>')
+    assert cmis.committee_pages(home, f"{base}/", base) == [f"{base}/CouncilanditsCommittees.aspx"]
+    assert [c.url for c in cmis.committee_links(home, f"{base}/")] == [
+        f"{base}/CouncilanditsCommittees/Council/tabid/1/ctl/ViewCMIS_CommitteeDetails/mid/2/id/3/Default.aspx"]
+    assert cmis._link("http://cmis.example.gov.uk/cmis/", "Home.aspx") == "http://cmis.example.gov.uk/cmis/Home.aspx"
