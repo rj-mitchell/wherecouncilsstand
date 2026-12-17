@@ -175,6 +175,32 @@ def test_a_document_on_a_host_with_the_wrong_certificate_is_asked_for_on_the_cou
                      "https://down.example.org/mgConvert2PDF.aspx?ID=7"]
 
 
+def test_a_document_on_another_address_of_the_same_site_is_asked_for_at_the_configured_one(tmp_path, monkeypatch):
+    """Decision 87: Bridgend's web service links documents on moderngov.bridgend.gov.uk, behind a bot check, and
+    bridgend.moderngov.co.uk serves the same documents (17 December 2026). Other councils' links are left alone."""
+    from dataclasses import replace
+
+    from councils.sources import modgov
+
+    s = replace(load_settings(), data_dir=tmp_path)
+    monkeypatch.setattr(modgov.robots, "check", lambda url, ua: "allowed")
+    asked = []
+
+    class R:
+        status_code, content = 200, b"%PDF-1.4"
+
+    with modgov.Client(s, "W06000013", "https://bridgend.moderngov.co.uk") as c:
+        c.http.get = lambda url, **k: asked.append(url) or R()
+        c.document("https://moderngov.bridgend.gov.uk/mgConvert2PDF.aspx?ID=31542")
+        c.document("https://democratic.bridgend.gov.uk/documents/s9/Minutes.pdf")
+    with modgov.Client(s, "X", "https://x.moderngov.co.uk") as c:
+        c.http.get = lambda url, **k: asked.append(url) or R()
+        c.document("https://moderngov.bridgend.gov.uk/mgConvert2PDF.aspx?ID=7")
+    assert asked == ["https://bridgend.moderngov.co.uk/mgConvert2PDF.aspx?ID=31542",
+                     "https://bridgend.moderngov.co.uk/documents/s9/Minutes.pdf",
+                     "https://moderngov.bridgend.gov.uk/mgConvert2PDF.aspx?ID=7"]
+
+
 def test_an_empty_answer_is_one_missing_document_not_a_refusal(tmp_path, monkeypatch):
     """Caerphilly's mgConvert2PDF answers some documents with an empty 200 (7 December 2026). Taken for a refusal, it
     left every later meeting's minutes unasked for."""

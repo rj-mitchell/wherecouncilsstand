@@ -311,8 +311,12 @@ class Client:
     def _on_site(self, url: str) -> str:
         """A document on the council's own site, asked for as the site is reached: an agenda can link a document as
         http:// on a site that answers only https. Caerphilly's agendas do, and an http:// request to its site never
-        connects (7 December 2026: no answer in 134 seconds, so every document timed out)."""
+        connects (7 December 2026: no answer in 134 seconds, so every document timed out). A document on another
+        address of the same Modern.gov site (``SAME_SITE``) is asked for at the council's configured address
+        (decision 87)."""
         site, doc = urlparse(self.base), urlparse(url)
+        if (doc.hostname or "").lower() in SAME_SITE.get(self.council, ()):
+            return doc._replace(scheme=site.scheme, netloc=site.netloc).geturl()
         if site.scheme == "https" and doc.scheme == "http" and doc.hostname == site.hostname:
             return "https" + url[len("http"):]
         return url
@@ -324,6 +328,15 @@ class Client:
         text = self._cached(f"meeting/{meeting_id}.xml", "GetMeeting", refresh=refresh,
                             max_age_days=0.9 if recent else None, lMeetingId=meeting_id)
         return xml(text)
+
+
+# Other addresses of a council's own Modern.gov site, whose documents are asked for at its configured address
+# (decision 87). Bridgend's web service at bridgend.moderngov.co.uk links documents on moderngov.bridgend.gov.uk,
+# behind an Azure bot check, and its meetings stored before it moved link them on democratic.bridgend.gov.uk, which
+# answers with a CDN's certificate; bridgend.moderngov.co.uk serves the same documents (17 December 2026).
+SAME_SITE: dict[str, frozenset[str]] = {
+    "W06000013": frozenset({"moderngov.bridgend.gov.uk", "democratic.bridgend.gov.uk"}),
+}
 
 
 def _certificate_wrong_for_host(error: BaseException) -> bool:
