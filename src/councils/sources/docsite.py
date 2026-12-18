@@ -1084,9 +1084,10 @@ class Attendee:
     representing: str   # the body written beside the name: "Middlesbrough Council", "HEY Skills Board Chair"
 
 
-_START = re.compile(r"^\s*(?:present|attendees|attendance|members present)\s*(?::-|:|–|-)?\s*(.*)$", re.I)
+# "Committee Members Present:", "Cabinet Members Present:" (East Lothian)
+_START = re.compile(r"^\s*(?:present|attendees|attendance|(?:(?:committee|cabinet|board|panel|council)\s+)?members present)\s*(?::-|:|–|-)?\s*(.*)$", re.I)
 _SECTION = re.compile(
-    r"^\s*(?P<h>members(?:\s+present)?|present|(?:associate|advisory|non[- ]constituent|co-?opted|independent|"
+    r"^\s*(?P<h>(?:(?:committee|cabinet|board|panel|council)\s+)?members(?:\s+present)?|present|other\s+(?:councill?ors|members)\s+present|council\s+officials(?:\s+present)?|(?:associate|advisory|non[- ]constituent|co-?opted|independent|"
     r"substitute|voting|non[- ]voting)\s+members?|substitutes?|apolog(?:y|ies)(?:\s+for\s+absence)?(?:\s+received)?"
     r"|absent|also\s+(?:present|in\s+attendance|attending)|in\s+attendance|officers?(?:\s+(?:and\s+others\s+)?"
     r"(?:in\s+attendance|present))?|officials|observers?)\s*(?::-|:|–|-)?\s*(?P<rest>.*)$", re.I)
@@ -1175,9 +1176,11 @@ def _person(token: str, attendance: str, section_role: str, titled_run: bool) ->
     for p in re.findall(r"\(([^)]*)\)", token):
         if re.search(r"substitut", p, re.I):
             role = "Substitute"
-        elif re.fullmatch(r"\s*(?:the\s+)?(?:chair(?:man|woman|person)?|in the chair)\s*", p, re.I):
+        # Scottish councils' "Convener" is the chair: "(Convener)", "(Provost and Convener)", "(Depute Convener)"
+        elif re.fullmatch(r"\s*(?:the\s+)?(?:(?:provost\s+and\s+)?conven[eo]r|chair(?:man|woman|person)?|in the chair)"
+                          r"\s*", p, re.I):
             role = "Chair"
-        elif re.fullmatch(r"\s*vice[-\s]+chair(?:man|woman|person)?\s*", p, re.I):
+        elif re.fullmatch(r"\s*(?:vice|depute|deputy)[-\s]+(?:chair(?:man|woman|person)?|conven[eo]r)\s*", p, re.I):
             role = "Vice Chair"
         elif re.search(r"[A-Za-z]{3}", p) and not re.search(r"\bminute", p, re.I):
             representing = representing or p.strip()
@@ -1199,7 +1202,8 @@ def _section(header: str) -> tuple[str, str] | None:
     h = re.sub(r"\s+", " ", header.lower())
     if re.match(r"apolog|absent", h):
         return "Apologies", ""
-    if re.match(r"officer|official|observer", h) or "in attendance" in h or h.startswith("also"):
+    if re.match(r"(?:council\s+)?(?:officer|official|observer)", h) or "in attendance" in h \
+            or h.startswith(("also", "other")):
         return "In attendance", ""
     if re.match(r"substitute", h):
         return "Present", "Substitute"
