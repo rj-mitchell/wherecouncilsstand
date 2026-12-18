@@ -350,6 +350,10 @@ invented: Mrs S Thornbury  # made up for split_names in tests/test_votes_k8.py
 invented: Sir Roger Penhallow  # a made-up alderman of the City of London, tests/test_votes_divisions.py
 invented: Sir Roger  # the same made-up alderman, as the division lists him
 invented: Ms B. Kettle  # a made-up Commoner, tests/test_votes_divisions.py
+invented: Mr J West  # an officer in East Lothian's attendance test, made up
+invented: Ms R Gale  # an officer in East Lothian's attendance test, made up
+invented: Mrs P Lane  # an officer in East Lothian's attendance test, made up
+invented: Mr C Hall  # an officer in East Lothian's attendance test, made up
 
 # Not names: single words of page furniture and headings. Whatever holds one is not a name
 not-a-name: Agenda
