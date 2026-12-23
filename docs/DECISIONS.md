@@ -2526,3 +2526,19 @@ attempt before it is left for a week.
   top of the usual 70. If all ten were, a run would cost about $1.40, within its limit of $2.
 
 The methodology page's sentence says the briefing is written once more. Tests: `tests/test_topics.py`.
+
+## 89. A busy site is not restarted
+
+Decided 23 December 2026 by the owner. On 22 December the watchdog restarted Where MPs Stand, which had stopped
+answering its health check while requests were still in progress (its decision 98). This site's check had the same
+weakness: it shared the server's 40 threads with every page, so enough slow pages at once would fail it, and the
+watchdog would restart a site that was only busy. No such restart has been seen here.
+
+- **At once.** At most 24 requests are worked on at a time and the rest wait their turn (`src/councils/api/crowd.py`),
+  which leaves threads for the briefings being written, which have their own limit. One that has waited 30 seconds is
+  told the site is busy (503, with `Retry-After`).
+- **The health check** needs no thread, so a busy site is a healthy one. It fails when every place is taken and none
+  has come free for 60 seconds, and the watchdog then restarts the site as before. The log then says what each thread
+  was doing, by function and line, with no address, question or name.
+
+Tests: `tests/test_crowd.py`.

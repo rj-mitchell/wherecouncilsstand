@@ -61,6 +61,7 @@ from councils import replies as right_of_reply
 from councils import state as state_database
 from councils import topics as topic_briefings
 from councils.api import find, measure, plaintext, topic_pages
+from councils.api.crowd import Crowd, Places
 from councils.api.data import Data
 from councils.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from councils.rag.checks import rechecked, shown
@@ -455,6 +456,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         return bool(wanted) and scheme.lower() == "bearer" and hmac.compare_digest(presented.strip().encode(),
                                                                                   wanted.encode())
 
+    crowd = Crowd()  # how many requests are worked on at once (api/crowd.py)
+    app.add_middleware(Places, crowd=crowd)  # first, so inside what adds the security headers: a busy answer has them
     app.add_middleware(HeadAsGet)
     # an address with a slash on the end is sent, for good, to the one without (FastAPI's own redirect is a 307,
     # which search engines take as temporary); a form posted to one is still sent on as it was
@@ -486,7 +489,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     # About the site
     @app.get("/api/health")
-    def health():
+    async def health():
+        """Asked every 30 seconds by Docker. Async, so it needs none of the threads the pages are built on: a site
+        that is only busy still answers, and one that is stuck says so (docs/DECISIONS.md, 89)."""
+        if crowd.stuck():
+            return JSONResponse({"ok": False}, status_code=503)
         return {"ok": True}
 
     @app.get("/api/meta")
