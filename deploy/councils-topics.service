@@ -1,6 +1,7 @@
 # Writes the topic briefings afresh (councils topics refresh; docs/DECISIONS.md, 35): each topic in config/topics.toml
 # whose briefing is a week old, through the same pipeline and checks as a reader's briefing, counted against the
-# site's spending caps. About ten briefings, about 70 cents in all. Installed by deploy/update.sh with
+# site's spending caps. A briefing held back by the rule of decision 64 is written once more in the same run (decision
+# 88). About ten briefings, about 70 cents in all, and about 7 cents for each written again. Installed by deploy/update.sh with
 # councils-topics.timer (docs/OPERATIONS.md, "Topic briefings").
 [Unit]
 Description=Where Councils Stand: write the topic briefings afresh
@@ -12,7 +13,7 @@ OnFailure=alert@%n.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/wherecouncilsstand/deploy
-# Exits 1 when a topic failed (its last good briefing stays) or the run stopped early at a spending cap or its own
+# Exits 1 when a topic failed, or was held back twice (its last good briefing stays), or the run stopped early at a spending cap or its own
 # limit. It writes saved briefings in the state database, as the site does all day, and only reads the search index,
 # so it does not take the server's update lock; its hour keeps it well clear of every site's nightly update anyway.
 ExecStart=/usr/bin/docker compose run --name councils-topics --rm --no-deps -T app councils topics refresh

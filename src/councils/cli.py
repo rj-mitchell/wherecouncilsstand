@@ -751,9 +751,10 @@ def topics_refresh(only: list[str] = typer.Option(None, "--only", help="just thi
                    force: bool = typer.Option(False, help="write it again even if it is not due, or its evidence is "
                                                           "unchanged")) -> None:
     """Write the topic briefings that are due, each through the same pipeline and checks as a reader's, counted
-    against the site's spending caps. A failure keeps the last good briefing. Each costs about 7 cents. Exits 1 when a
-    topic failed or the run stopped early (a spending cap, or the run's own limit, max_run_usd in the settings' topics
-    section), so the timer's alert is sent."""
+    against the site's spending caps. A failure keeps the last good briefing. One held back (text with no source names
+    a person or gives a vote tally) is written once more. Each costs about 7 cents. Exits 1 when a topic failed or the
+    run stopped early (a spending cap, or the run's own limit, max_run_usd in the settings' topics section), so the
+    timer's alert is sent."""
     from councils import topics
     from councils.api.app import build
     from councils.rag.pipeline import Pipeline

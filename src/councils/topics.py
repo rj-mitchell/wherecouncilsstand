@@ -16,11 +16,14 @@ current checks, the display rule for quotations and what may be shown (``api/app
   was written from, nothing would change, and it is not written again.
 * A briefing that fails (the model errs, declines, or nothing comes back), and a search that finds no records, leave
   the last good briefing in place: a version is only recorded once a briefing has been written and checked.
+* A new version whose text with no source names a person or gives a vote tally is not published (``held_back``;
+  decision 64). The topic is then written once more in the same run, and the second version is judged by the same
+  rule (decision 88); if it is held back too, the last good briefing stays and the topic counts as failed.
 * Every model call is counted in the site's spending record (kind ``topic``) and against its caps. Before each
-  topic the caps are asked, counting the briefing about to be written at its estimate (``[usage]
-  briefing_estimate_usd``), and the run stops when a cap would be reached, or when the run itself has spent
-  ``[topics] max_run_usd``. Two failures in one run stop it too: the same cause (a key, the provider's credit) would
-  stop every other topic.
+  topic, and before one is written a second time, the caps are asked, counting the briefing about to be written at
+  its estimate (``[usage] briefing_estimate_usd``), and the run stops when a cap would be reached, or when the run
+  itself has spent ``[topics] max_run_usd``. Two failures in one run stop it too: the same cause (a key, the
+  provider's credit) would stop every other topic.
 
 Which version is current is kept in the site's own table ``topic_versions`` in the state database (``councils.state``),
 beside the package's tables, so it is in every backup with the briefings it points to.
@@ -167,8 +170,8 @@ def _checked(db: StateDB, slug: str, outcome: str, clock: Clock) -> None:
 # Text with no source that names a person or gives a vote tally keeps a topic's new version from going live (the
 # owner, 7 December 2026: the charity's plan, answer 1; decision 64). Topic pages go live with no one reading them
 # first, so where the new version says something about a named person, or how many voted which way, that the check
-# couldn't find in the minutes, the previous version stays. Readers' own briefings are unchanged: there it is shown,
-# marked (the owner, 21 November 2026, answer 9).
+# couldn't find in the minutes, it is written once more (decision 88), and if that is no better the previous version
+# stays. Readers' own briefings are unchanged: there it is shown, marked (the owner, 21 November 2026, answer 9).
 HONORIFIC = re.compile(r"\b(?:Councillors?|Cllrs?|Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady|Baroness|Baron|Cynghorydd|"
                        r"Cynghorwyr|Alderman|Aldermen)\b\.?\s+(?-i:[A-Z])", re.I)
 TALLY = re.compile(r"\b\d+\s+(?:votes?\s+)?(?:for|against|in favour|abstained|abstentions?|abstaining|members|"
@@ -337,6 +340,22 @@ def write_one(topic: Topic, pipeline: Pipeline, parts: DeskParts, req: AskReques
     return kept, final, error, cost
 
 
+# what became of one version of a topic's briefing (the words are the run's log's)
+GOOD, FAILED, NO_RECORDS, HELD_BACK = "is good", "failed", "found no records", "was held back"
+
+
+def _verdict(kept: Sequence[Mapping[str, Any]], final: Mapping[str, Any] | None, error: str | None) -> tuple[str, str]:
+    """What became of what ``write_one`` wrote, and why it failed or was held back."""
+    answer = (final or {}).get("answer")
+    if error or not answer:
+        return FAILED, error or "no briefing was written"
+    if answer.get("no_records"):
+        return NO_RECORDS, ""
+    sources = next((e for e in kept if e.get("type") == "sources"), {})
+    why = held_back(answer, sources.get("sources") or [])
+    return (HELD_BACK, why) if why else (GOOD, "")
+
+
 def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskParts, *,
             without_councils: Sequence[str] = (), without_votes: Sequence[str] = (),
             only: Sequence[str] | None = None, force: bool = False, today: date | None = None,
@@ -365,6 +384,15 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
             _checked(db, t.slug, outcome, clock)
         say(f"  {t.slug}: {outcome}")
 
+    def limit_reached() -> str | None:
+        """Why nothing more may be written in this run, or None: asked before every briefing, a second try too."""
+        paused = parts.caps.site_paused(pending_usd=parts.in_progress.estimate_usd)
+        if paused is not None:
+            return f"the site's spending cap would be reached ({paused.message})"
+        if run.spent_usd >= max_run:
+            return f"this run has spent ${run.spent_usd:.2f}, its limit ([topics] max_run_usd ${max_run:.2f})"
+        return None
+
     for t in topics:
         if run.stopped:
             note(t, f"not written: {run.stopped}", keep=False)
@@ -377,13 +405,8 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
         if not pipeline.has_model():
             note(t, "not written: no API key is set, so no briefing can be written", keep=False)
             continue
-        paused = parts.caps.site_paused(pending_usd=parts.in_progress.estimate_usd)
-        if paused is not None:
-            run.stopped = f"the site's spending cap would be reached ({paused.message})"
-            note(t, f"not written: {run.stopped}", keep=False)
-            continue
-        if run.spent_usd >= max_run:
-            run.stopped = f"this run has spent ${run.spent_usd:.2f}, its limit ([topics] max_run_usd ${max_run:.2f})"
+        run.stopped = limit_reached()
+        if run.stopped:
             note(t, f"not written: {run.stopped}", keep=False)
             continue
         req = AskRequest(question=t.question, mode=mode, plan=plan_for(t, day, settings.start_date),
@@ -398,22 +421,34 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
                 continue
         kept, final, error, cost = write_one(t, pipeline, parts, req, clock)
         run.spent_usd += cost
-        answer = (final or {}).get("answer")
-        if error or not answer:
+        verdict, why = _verdict(kept, final, error)
+        first_held = why if verdict == HELD_BACK else None
+        if first_held:
+            # Written once more, and judged by the same rule (decision 88). The model is asked afresh: the site's
+            # answer cache is the briefing desk's, for readers' questions, and this doesn't go through the desk.
+            limit = limit_reached()
+            if limit is None:
+                kept, final, error, again = write_one(t, pipeline, parts, req, clock)
+                run.spent_usd += again
+                cost += again
+                verdict, why = _verdict(kept, final, error)
+                second = f"the second attempt {verdict}" + (f": {why}" if why else "")
+            else:
+                second = f"not written again: {limit}"
+        if verdict == FAILED:
             failures += 1
-            note(t, f"failed, so the previous briefing stays: {error or 'no briefing was written'}", failed=True)
             if failures >= failures_to_stop:
                 run.stopped = f"{failures} topics failed in this run"
-            continue
-        if answer.get("no_records"):
-            note(t, "no records found, so the previous briefing stays" if cur else "no records found: not written")
-            continue
-        sources_ev = next((e for e in kept if e.get("type") == "sources"), {})
-        why_not = held_back(answer, sources_ev.get("sources") or [])
-        if why_not:
+        if first_held and verdict != GOOD:
             # counted as a failure, so the timer's alert email is sent with the run's log
-            note(t, f"not published: {why_not}, so the "
+            note(t, f"not published: {first_held}; {second}; so the "
                     + ("previous briefing stays" if cur else "topic has no briefing yet"), failed=True)
+            continue
+        if verdict == FAILED:
+            note(t, f"failed, so the previous briefing stays: {why}", failed=True)
+            continue
+        if verdict == NO_RECORDS:
+            note(t, "no records found, so the previous briefing stays" if cur else "no records found: not written")
             continue
         plan_ev = next((e for e in kept if e.get("type") == "plan"), {})
         filters = (plan_ev.get("plan") or {}).get("filters") or {}
@@ -424,7 +459,8 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
             con.execute("INSERT INTO topic_versions (briefing_id, slug, prepared_at, records_from, records_to) "
                         "VALUES (?, ?, ?, ?, ?)", (saved.id, t.slug, saved.created_at, filters.get("date_from"),
                                                    filters.get("date_to")))
-        note(t, f"written ({saved.id}, ${cost:.3f})", written=saved.id)
+        note(t, f"written at the second attempt ({saved.id}, ${cost:.3f} for both); the first was held back: {first_held}"
+                if first_held else f"written ({saved.id}, ${cost:.3f})", written=saved.id)
     return run
 
 

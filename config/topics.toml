@@ -20,7 +20,8 @@
 #                authorities' boards and scrutiny committees, as for a reader's question with no filters)
 #
 # Each briefing is a summary over up to 24 passages of minutes, balanced across councils run by different parties.
-# One costs about 7 cents, so the ten a week cost about 70 cents (about 55p); docs/OPERATIONS.md, "Topic briefings".
+# One costs about 7 cents, so the ten a week cost about 70 cents (about 55p), and about 7 cents more for each that is
+# held back and written again; docs/OPERATIONS.md, "Topic briefings".
 
 [[topic]]
 slug = "council-tax-and-budgets"

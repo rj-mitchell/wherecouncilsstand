@@ -352,12 +352,17 @@ update lock: it writes only saved briefings, as the site does all day, and reads
 
 What it does with each topic is printed, one line each, and the last line says how many were written and what they
 cost. A briefing that fails, or a search that finds no records, leaves the topic's last good briefing in place; two
-failures in one run stop it. A topic whose search finds exactly the passages its current briefing used is not written
-again. The command exits 1, and the alert email is sent, when a topic failed or the run stopped early: at the site's
-daily or monthly spending cap (it asks before each topic, counting the briefing about to be written at `[usage]
-briefing_estimate_usd`), or at the run's own limit, `[topics] max_run_usd` ($2). Each briefing costs about 7 cents, so
-a week's ten cost about 70 cents (about 55p), recorded in the spending record as kind `topic` and counted in the
-weekly report's spending.
+failures in one run stop it. A briefing with text with no source that names a person or gives a vote tally is not
+published (decision 64): the topic is written once more in the same run and judged by the same rule (decision 88).
+If the second passes it is published, the topic has not failed, and its line says "written at the second attempt"
+and what held the first back. If not, the last good briefing stays, the topic counts as failed, and its line gives
+both reasons, or the limit that stopped it being written again. A topic whose search finds exactly the passages its
+current briefing used is not written again. The command exits 1, and the alert email is sent, when a topic failed or
+the run stopped early: at the site's daily or monthly spending cap (it asks before each topic, and before writing
+one again, counting the briefing about to be written at `[usage] briefing_estimate_usd`), or at the run's own limit,
+`[topics] max_run_usd` ($2). Each briefing costs about 7 cents, so a week's ten cost about 70 cents (about 55p), and
+each written again about 7 cents more, recorded in the spending record as kind `topic` and counted in the weekly
+report's spending.
 
 ```bash
 docker compose run --rm --no-deps -T app councils topics list        # each topic, its current briefing, the last run

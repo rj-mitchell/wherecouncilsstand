@@ -152,8 +152,8 @@ file = "topics.toml"
 mode = "summary"        # as a reader's briefing: up to [answer] summary_sources passages, at summary_effort
 min_days = 6            # a topic is written again once its briefing is this many days old (the timer is weekly)
 # A briefing costs about $0.07 (docs/EVALUATION.md, the run of 19 November 2026), so ten a week cost about $0.70
-# (about 55p, at £1 = $1.27). A run stops before a topic once it has spent this much, whatever the caps allow: twice
-# the expected, and about £1.60.
+# (about 55p, at £1 = $1.27), and one held back is written once more (decision 88), about $0.07 again: $1.40 if all ten
+# were. A run writes nothing more once it has spent this much, whatever the caps allow: about £1.60.
 max_run_usd = 2.0
 failures_to_stop = 2    # this many topics failing in one run stops it: the same cause would stop the rest
 
