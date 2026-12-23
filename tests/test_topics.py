@@ -201,11 +201,22 @@ def test_no_records_keeps_the_last_good_briefing(settings):  # noqa: F811
 
 
 class Naming(FakeClient):
-    """As FakeClient, but its sentence with no citation names a councillor and gives a vote tally."""
+    """As FakeClient, but the sentence with no citation names a councillor and gives a vote tally in the first
+    briefing it writes, and in each after it is the next of ``then`` (the last of them from there on): text, None for
+    FakeClient's own sentence, which names no one, or an exception to raise."""
+
+    def __init__(self, *then):
+        super().__init__()
+        self.texts = [" Councillor Archer moved it, and it was carried by 30 votes to 12.",
+                      *(then or (" Cllr Baker opposed it.",))]
 
     def _stream(self, **kw):
+        text = self.texts[min(len(self.calls), len(self.texts) - 1)]
         stream = super()._stream(**kw)
-        stream.blocks[-1] = {"text": " Councillor Archer moved it, and it was carried by 30 votes to 12."}
+        if isinstance(text, Exception):
+            raise text
+        if text is not None:
+            stream.blocks[-1] = {"text": text}
         return stream
 
 
@@ -215,17 +226,81 @@ def test_a_new_version_whose_text_with_no_source_names_someone_is_not_published(
     _, fake, site, cfg = site_with(settings)
     refreshed(cfg, site, fake, only=[SLUG])
     good = topics.current(site.db, SLUG)
-    run = refreshed(cfg, site, Naming(), only=[SLUG], force=True)
+    before, naming = spent(site), Naming()
+    run = refreshed(cfg, site, naming, only=[SLUG], force=True)
     outcome, = run.outcomes
     assert outcome.failed and run.needs_attention and not run.written      # so the timer's alert email is sent
+    # written once more, held back again (decision 88): both reasons are logged, and there is no third attempt
     assert outcome.outcome == ("not published: text with no source names a person: “Councillor Archer moved it, "
-                               "and it was carried by 30 votes to 12.”, so the previous briefing stays")
+                               "and it was carried by 30 votes to 12.”; the second attempt was held back: text with no "
+                               "source names a person: “Cllr Baker opposed it.”; so the previous briefing stays")
+    assert len(naming.calls) == 2
+    calls, cost = spent(site)
+    assert calls == before[0] + 2 and cost - before[1] == pytest.approx(run.spent_usd) and run.spent_usd > 0
     assert topics.current(site.db, SLUG) == good and len(topics.versions(site.db, SLUG)) == 1
     assert topics.last_checks(site.db)[SLUG]["outcome"] == outcome.outcome
     # a topic with no briefing yet stays without one
     first = refreshed(cfg, site, Naming(), only=["adult-social-care"])
-    assert first.outcomes[0].outcome.endswith(", so the topic has no briefing yet")
+    assert first.outcomes[0].outcome.endswith("; so the topic has no briefing yet")
     assert topics.current(site.db, "adult-social-care") is None
+
+
+def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(settings):  # noqa: F811
+    """The owner, 23 December 2026 (decision 88): one more attempt in the same run, judged by the same rule."""
+    _, _, site, cfg = site_with(settings)
+    said, fake = [], Naming(None)
+    run = refreshed(cfg, site, fake, only=[SLUG], say=said.append)
+    outcome, = run.outcomes
+    assert not outcome.failed and not run.needs_attention and run.written == [outcome]
+    assert len(fake.calls) == 2                                  # asked afresh, not answered from a cache
+    # both attempts are in the spending record and the run's spending
+    calls, cost = spent(site)
+    assert calls == 2 and cost == pytest.approx(run.spent_usd)
+    # what is published is the second version, and only that
+    cur, = topics.versions(site.db, SLUG)
+    text = site.parts.archive.get(cur["briefing_id"]).events[2]["text"]
+    assert cur["briefing_id"] == outcome.written and "Archer" not in text and "opposed for many months" in text
+    assert outcome.outcome == (f"written at the second attempt ({outcome.written}, ${run.spent_usd:.3f} for both); the "
+                               "first was held back: text with no source names a person: “Councillor Archer moved it, "
+                               "and it was carried by 30 votes to 12.”")
+    assert said == [f"  {SLUG}: {outcome.outcome}"]
+
+
+def test_the_sites_spending_cap_is_asked_before_a_topic_is_written_again(settings):  # noqa: F811
+    # there is room for the first attempt at its estimate, and none for a second once the first is counted
+    _, _, site, cfg = site_with(settings, daily_spend_cap_usd=0.2501, briefing_estimate_usd=0.25)
+    fake = Naming(None)
+    run = refreshed(cfg, site, fake, only=[SLUG])
+    outcome, = run.outcomes
+    assert len(fake.calls) == 1 and spent(site)[0] == 1
+    assert outcome.failed and run.needs_attention and not run.written and not topics.versions(site.db, SLUG)
+    assert "names a person: “Councillor Archer" in outcome.outcome
+    assert "; not written again: the site's spending cap would be reached" in outcome.outcome
+
+
+def test_the_runs_own_limit_is_asked_before_a_topic_is_written_again(settings):  # noqa: F811
+    _, _, site, cfg = site_with(settings)
+    cfg = replace(cfg, raw={**cfg.raw, "topics": {**cfg.raw["topics"], "max_run_usd": 0.001}})
+    fake = Naming(None)
+    run = refreshed(cfg, site, fake)
+    assert len(fake.calls) == 1 and not run.written and run.outcomes[0].failed
+    assert "; not written again: this run has spent $0.00" in run.outcomes[0].outcome
+    # and the run stops there, as after any topic that reaches the limit
+    assert run.stopped.startswith("this run has spent") and len(run.outcomes) == 10
+
+
+def test_a_second_attempt_that_fails_leaves_the_topic_held_back_and_counts_as_a_failure(settings):  # noqa: F811
+    _, fake, site, cfg = site_with(settings)
+    refreshed(cfg, site, fake, only=[SLUG])
+    good = topics.current(site.db, SLUG)
+    broken = Naming(RuntimeError("the provider is down"))
+    run = refreshed(cfg, site, broken, force=True)
+    # the first topic is held back, then fails; the second fails at once, is not tried again, and stops the run
+    assert len(broken.calls) == 3 and [o.failed for o in run.outcomes[:3]] == [True, True, False]
+    assert "“Councillor Archer" in run.outcomes[0].outcome
+    assert "; the second attempt failed: RuntimeError: the provider is down; so the" in run.outcomes[0].outcome
+    assert run.outcomes[1].outcome.startswith("failed, so the previous briefing stays")
+    assert run.stopped == "2 topics failed in this run" and topics.current(site.db, SLUG) == good
 
 
 @pytest.mark.parametrize("text, held", [

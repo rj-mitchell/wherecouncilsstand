@@ -1640,7 +1640,8 @@ marked (the owner, 21 November 2026, answer 9).
   held it back ("not published: text with no source names a person: “…”, so the previous briefing stays"), the
   topic's last check records it (`councils topics list`), and it counts as a failure, so the run exits 1 and the
   timer's alert email is sent with its log: this site's weekly report has no email of its own. The briefing was
-  paid for, and is counted. The methodology page says so in a sentence. The family's record of the rule is the
+  paid for, and is counted. (Since 23 December 2026 the topic is written once more in the same run first: decision
+  88.) The methodology page says so in a sentence. The family's record of the rule is the
   charity's `family/BRIEFINGS.md`.
 
 Tests: `tests/test_topics.py`, `web/src/__tests__/briefing.test.tsx`, `tests/test_parity.py` (the version).
@@ -2498,3 +2499,30 @@ This is the same site at another of its addresses, not a way round a refusal: th
 the crawler, to an address the council publishes its Modern.gov site at. Such addresses are listed by hand, per
 council, in `SAME_SITE` in `src/councils/sources/modgov.py`; a site that refuses at every address is still asked for
 permission (decision 2).
+
+## 88. A topic briefing that is held back is written once more
+
+Decided 23 December 2026 by the owner. Decision 64's rule held back three topics on 13 December 2026 and two on 20
+December, accommodation for asylum seekers both times, and each run sent the alert email. The rule stays exactly as
+strict. A model asked the same thing again writes a different briefing, so a topic that is held back now gets a second
+attempt before it is left for a week.
+
+- **Once more, in the same run, judged by the same rule.** When `topics.held_back` stops a new version, the topic is
+  written again from the same question, search and instructions, and the second version passes through every check and
+  the same rule. If it passes it is published as any other, and the topic has not failed; the run's log says it was
+  the second attempt and what held the first back. If it is held back too, the outcome is decision 64's: the previous
+  briefing stays, the topic counts as failed, the run exits 1 and the alert email is sent, with both reasons in the
+  log. There is never a third attempt in a run.
+- **Only a version held back.** A briefing that fails and a search that finds no records are not tried again, as
+  before. Where the second attempt itself fails or finds no records, the topic counts as failed, because its first
+  version was held back; a failed second attempt also counts towards the two failures that stop a run.
+- **Within the same limits.** The site's daily and monthly caps and the run's own limit (`[topics] max_run_usd`) are
+  asked before the second attempt as before a first; where one is reached the topic is not written again, and the log
+  says why. Both attempts are recorded in the spending record and counted in the run's spending.
+- **A fresh answer.** The answer cache belongs to the briefing desk, which answers readers' questions; a topic's
+  briefing is written by the pipeline directly, so the model is asked again. Only the provider's cache of the
+  instructions may serve both, which changes the price and not the answer.
+- **Cost.** About 7 cents for each topic written again: at the two or three a week seen in December, 14 to 21 cents on
+  top of the usual 70. If all ten were, a run would cost about $1.40, within its limit of $2.
+
+The methodology page's sentence says the briefing is written once more. Tests: `tests/test_topics.py`.
