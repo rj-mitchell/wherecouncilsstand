@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 import tomllib
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -49,6 +49,7 @@ from wts_core.state import StateDB, iso
 
 from councils.config import Settings
 from councils.rag.pipeline import AskRequest, Pipeline
+from councils.rag.prompts import topic_note
 
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KIND = "topic"  # the kind of each of a topic briefing's rows in the spending record
@@ -170,7 +171,8 @@ def _checked(db: StateDB, slug: str, outcome: str, clock: Clock) -> None:
 # Text with no source that names a person or gives a vote tally keeps a topic's new version from going live (the
 # owner, 7 December 2026: the charity's plan, answer 1; decision 64). Topic pages go live with no one reading them
 # first, so where the new version says something about a named person, or how many voted which way, that the check
-# couldn't find in the minutes, it is written once more (decision 88), and if that is no better the previous version
+# couldn't find in the minutes, it is written once more (decision 88), told which passages those were (decision 90),
+# and if that is no better the previous version
 # stays. Readers' own briefings are unchanged: there it is shown, marked (the owner, 21 November 2026, answer 9).
 HONORIFIC = re.compile(r"\b(?:Councillors?|Cllrs?|Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady|Baroness|Baron|Cynghorydd|"
                        r"Cynghorwyr|Alderman|Aldermen)\b\.?\s+(?-i:[A-Z])", re.I)
@@ -183,6 +185,16 @@ def held_back(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -
     """Why a topic's new version must not go live, or None: the first piece of text with no source (no citation
     given, or every citation failed the check) that names a person, by an honorific or by the name of a councillor
     the sources name, or gives a vote tally (a number beside for, against, abstained, voted or members)."""
+    return next((why for why, _ in _holding(answer, sources)), None)
+
+
+def passages_held(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Every passage that ``held_back`` holds the version back for, whole, for the second attempt to put right."""
+    return [text for _, text in _holding(answer, sources)]
+
+
+def _holding(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -> Iterator[tuple[str, str]]:
+    """Each piece of text with no source that breaks the rule, once: (why, the text)."""
     names = set()
     for card in sources:
         for who in card.get("named") or []:
@@ -196,16 +208,17 @@ def held_back(answer: Mapping[str, Any], sources: Sequence[Mapping[str, Any]]) -
         text = str(seg.get("text") or "")
         found = HONORIFIC.search(text)
         if found:
-            return f"text with no source names a person: “{_around(text, found.start())}”"
+            yield f"text with no source names a person: “{_around(text, found.start())}”", text
+            continue
         plain = _without_places(text)
-        for name in sorted(names, key=len, reverse=True):
-            at = re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", plain)
-            if at and name[:1].isupper():
-                return f"text with no source names a councillor: “{_around(text, at.start())}”"
+        at = next((m for name in sorted(names, key=len, reverse=True) if name[:1].isupper()
+                   and (m := re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", plain))), None)
+        if at:
+            yield f"text with no source names a councillor: “{_around(text, at.start())}”", text
+            continue
         found = TALLY.search(text)
         if found:
-            return f"text with no source gives a vote tally: “{_around(text, found.start())}”"
-    return None
+            yield f"text with no source gives a vote tally: “{_around(text, found.start())}”", text
 
 
 @lru_cache(maxsize=1)
@@ -410,7 +423,8 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
             note(t, f"not written: {run.stopped}", keep=False)
             continue
         req = AskRequest(question=t.question, mode=mode, plan=plan_for(t, day, settings.start_date),
-                         without_councils=tuple(without_councils), without_votes=tuple(without_votes))
+                         without_councils=tuple(without_councils), without_votes=tuple(without_votes),
+                         note=topic_note())
         if cur is not None and not force:
             plan, _ = pipeline.make_plan(req)
             _, sources = pipeline.find(plan, req)
@@ -426,9 +440,12 @@ def refresh(settings: Settings, db: StateDB, pipeline: Pipeline, parts: DeskPart
         if first_held:
             # Written once more, and judged by the same rule (decision 88). The model is asked afresh: the site's
             # answer cache is the briefing desk's, for readers' questions, and this doesn't go through the desk.
+            # It is told which passages held the first version back, to cite or leave out (decision 90).
             limit = limit_reached()
             if limit is None:
-                kept, final, error, again = write_one(t, pipeline, parts, req, clock)
+                cards = next((e for e in kept if e.get("type") == "sources"), {}).get("sources") or []
+                told = replace(req, note=topic_note(passages_held((final or {})["answer"], cards)))
+                kept, final, error, again = write_one(t, pipeline, parts, told, clock)
                 run.spent_usd += again
                 cost += again
                 verdict, why = _verdict(kept, final, error)

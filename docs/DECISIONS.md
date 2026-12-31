@@ -2542,3 +2542,24 @@ watchdog would restart a site that was only busy. No such restart has been seen 
   was doing, by function and line, with no address, question or name.
 
 Tests: `tests/test_crowd.py`.
+
+## 90. A topic's briefing is told what must be cited, and what held it back
+
+31 December 2026. Accommodation for asylum seekers was held back by decision 64's rule on 13, 20 and 27 December, and
+climate and net zero on 13 and 27 December; on the 27th decision 88's second attempts failed too. Each vote count held
+back on the 27th was right (43 for and 2 abstentions at Wakefield; 37 for, 4 abstentions and 16 against at North
+Northamptonshire) and is cited in the published version. The model had put it in "In brief" as the example of a
+decision ("as when the recorded vote was 37 for ...") and left the citation off, which it does some weeks and not
+others. The second attempt asked the same thing in the same words, so it could make the same slip.
+
+- **The rule is unchanged.** Text with no source that names a person or gives a vote tally still keeps a version from
+  being published, and a second version is judged by it as the first is.
+- **Every topic briefing is told the rule** after its question: cite the search result for those very words, in "In
+  brief" as elsewhere, or leave the point out (`rag/prompts.topic_note`).
+- **The second attempt is given the passages that held the first back**, all of them and not only the one logged
+  (at most eight, 300 characters each), to cite where they are made or leave out. They are the model's own words,
+  written from the same minutes.
+- **Readers' briefings are asked nothing new**, so `INSTRUCTIONS_VERSION` stays as it is.
+
+Not tried with the live model before release: the next Sunday runs show whether it is enough. Tests:
+`tests/test_topics.py`.

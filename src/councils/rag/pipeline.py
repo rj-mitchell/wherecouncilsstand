@@ -85,6 +85,8 @@ class AskRequest:
     # councils whose minutes are left out of the search, and named votes not given with their item's minutes
     without_councils: tuple[str, ...] = ()
     without_votes: tuple[str, ...] = ()
+    # what a topic's briefing is asked besides its question (rag/prompts.topic_note); never from a reader
+    note: str = ""
 
 
 def plan_note(plan: QueryPlan) -> str:
@@ -211,7 +213,7 @@ class Pipeline:
                    "note": "Showing the evidence only (no Anthropic API key set)."}
             return
         request = briefing_request(self.settings, plan.question, sources, req.mode, plan_note(plan), req.history,
-                                   self.today or date.today(), plan.group_by)
+                                   self.today or date.today(), plan.group_by, req.note)
         done: Completed | None = None
         stream = self.model.stream(request)
         try:

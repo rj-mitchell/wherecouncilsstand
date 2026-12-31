@@ -353,7 +353,8 @@ update lock: it writes only saved briefings, as the site does all day, and reads
 What it does with each topic is printed, one line each, and the last line says how many were written and what they
 cost. A briefing that fails, or a search that finds no records, leaves the topic's last good briefing in place; two
 failures in one run stop it. A briefing with text with no source that names a person or gives a vote tally is not
-published (decision 64): the topic is written once more in the same run and judged by the same rule (decision 88).
+published (decision 64): the topic is written once more in the same run, told which
+passages those were (decision 90), and judged by the same rule (decision 88).
 If the second passes it is published, the topic has not failed, and its line says "written at the second attempt"
 and what held the first back. If not, the last good briefing stays, the topic counts as failed, and its line gives
 both reasons, or the limit that stopped it being written again. A topic whose search finds exactly the passages its

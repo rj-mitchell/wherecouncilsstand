@@ -20,9 +20,10 @@ from councils.rag.sources import Source
 
 def briefing_request(settings: Settings, question: str, sources: list[Source], mode: str = "summary",
                      plan_note: str = "", history: list[dict[str, str]] | None = None, today: date | None = None,
-                     group_by: str = "control") -> ModelRequest:
+                     group_by: str = "control", note: str = "") -> ModelRequest:
     """The request for one briefing: the instructions (the same for every request but for the date, so the
-    provider may cache them), the sources as numbered documents the model can cite, and the question."""
+    provider may cache them), the sources as numbered documents the model can cite, and the question. ``note`` is
+    what a topic's briefing is asked besides (prompts.topic_note)."""
     cfg = settings.answer
     history_note = ""
     if history:
@@ -35,7 +36,7 @@ def briefing_request(settings: Settings, question: str, sources: list[Source], m
     return ModelRequest(
         model=cfg.get("model", "claude-sonnet-5-5"),
         instructions=system_prompt(today or date.today()),
-        question=user_instruction(question, mode, plan_note, history_note, group_by),
+        question=user_instruction(question, mode, plan_note, history_note, group_by, note),
         documents=tuple(Document(number=s.n, title=s.title, source=s.url, passages=tuple(s.blocks)) for s in sources),
         max_tokens=int(cfg.get("max_tokens", 16000)),
         effort=cfg.get("comprehensive_effort" if mode == "comprehensive" else "summary_effort", "medium"),

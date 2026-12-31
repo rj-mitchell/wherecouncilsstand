@@ -22,6 +22,7 @@ from councils import topics
 from councils.api import checked
 from councils.api.app import create_app
 from councils.rag.pipeline import Pipeline
+from councils.rag.prompts import topic_note, user_instruction
 
 ROOT = Path(__file__).parents[1]
 SHOWN = ROOT / "web" / "src" / "__tests__" / "fixtures" / "shown-briefing.json"
@@ -253,6 +254,11 @@ def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(set
     outcome, = run.outcomes
     assert not outcome.failed and not run.needs_attention and run.written == [outcome]
     assert len(fake.calls) == 2                                  # asked afresh, not answered from a cache
+    # the first is asked to cite every name and count; the second is given what held the first back too (decision 90)
+    first, second = (str(c["messages"]) for c in fake.calls)
+    assert "nobody reading it first" in first and "Councillor Archer" not in first and "earlier version" not in first
+    assert "nobody reading it first" in second and "An earlier version of this briefing was not published" in second
+    assert "- Councillor Archer moved it, and it was carried by 30 votes to 12." in second
     # both attempts are in the spending record and the run's spending
     calls, cost = spent(site)
     assert calls == 2 and cost == pytest.approx(run.spent_usd)
@@ -264,6 +270,27 @@ def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(set
                                "first was held back: text with no source names a person: “Councillor Archer moved it, "
                                "and it was carried by 30 votes to 12.”")
     assert said == [f"  {SLUG}: {outcome.outcome}"]
+
+
+def test_the_second_attempt_is_given_every_passage_that_broke_the_rule_and_no_other():
+    """The owner, 31 December 2026 (decision 90). ``held_back`` names the first; the note lists them all."""
+    def seg(text, status="unsupported"):
+        return {"text": text, "status": status, "sources": []}
+
+    answer = {"segments": [seg("The recorded vote was 37 for, 4 abstained and 16 against."),
+                           seg("Cllr Baker spoke.", "cited"), seg("Several councils agreed plans."),
+                           seg("Archer asked about it.", "invalid"), seg("Cllr Archer moved it by 30 votes to 12.")]}
+    sources = [{"named": ["Councillor Jo Archer (Labour)"]}]
+    held = topics.passages_held(answer, sources)
+    assert held == [answer["segments"][i]["text"] for i in (0, 3, 4)]      # each once, whichever ways it breaks it
+    assert "37 for" in topics.held_back(answer, sources)
+    note = topic_note(held)
+    assert all(f"\n- {text}\n" in note for text in held) and "Several councils" not in note
+    # a long passage is cut at a word, and only the first few are given
+    long = topic_note(["word " * 200] * 20)
+    assert long.count("\n- word") == 8 and "word …" in long and len(long) < 4000
+    assert user_instruction("Q?", "summary", "", "", note=note).endswith(note)
+    assert "nobody reading it first" not in user_instruction("Q?", "summary", "", "")      # a reader's own
 
 
 def test_the_sites_spending_cap_is_asked_before_a_topic_is_written_again(settings):  # noqa: F811
