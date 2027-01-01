@@ -200,7 +200,7 @@ class FixtureModel:
                 if b.citations:
                     yield CitationDelta(b.citations[0].document, b.citations[0].quoted)
                 yield TextDelta(b.text)
-            yield Completed(tuple(blocks), "claude-sonnet-5-5", "end_turn", Usage(input_uncached=1000, output=200))
+            yield Completed(tuple(blocks), "claude-sonnet-5-6", "end_turn", Usage(input_uncached=1000, output=200))
 
         return events()
 

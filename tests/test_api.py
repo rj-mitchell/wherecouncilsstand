@@ -194,7 +194,7 @@ def test_reading_a_question_is_priced_as_the_model_that_read_it(settings):  # no
     assert parse_model(settings) == "claude-haiku-5-5"
     cfg = replace(settings, raw={**settings.raw, "answer": {k: v for k, v in settings.answer.items()
                                                             if k != "query_parse_model"}})
-    assert parse_model(cfg) == "claude-sonnet-5-5"
+    assert parse_model(cfg) == "claude-sonnet-5-6"
     c, fake, site, _ = site_with(cfg)
     asked: list[str] = []
 
@@ -212,8 +212,8 @@ def test_reading_a_question_is_priced_as_the_model_that_read_it(settings):  # no
     events(c.post("/api/ask", json={**question, "sources_only": True}))
     assert events(c.post("/api/ask", json=question))[-1]["answer"]
     assert rows(site, "SELECT kind, model FROM wts_spending ORDER BY id") == [
-        ("parse", "claude-sonnet-5-5"), ("parse", "claude-sonnet-5-5"), ("answer", "claude-sonnet-5-5")]
-    assert asked == ["claude-sonnet-5-5"] * 2
+        ("parse", "claude-sonnet-5-6"), ("parse", "claude-sonnet-5-6"), ("answer", "claude-sonnet-5-6")]
+    assert asked == ["claude-sonnet-5-6"] * 2
 
 
 def test_a_reading_of_the_question_that_was_paid_for_and_could_not_be_read_is_counted(client):
@@ -233,7 +233,7 @@ def test_a_reading_of_the_question_that_was_paid_for_and_could_not_be_read_is_co
     plan = next(e for e in evs if e["type"] == "plan")
     assert "usage" not in plan and "parse_error" not in plan
     assert rows(site, "SELECT kind, model, input_tokens, output_tokens FROM wts_spending ORDER BY id") == [
-        ("parse", "claude-haiku-5-5", 400, 30), ("answer", "claude-sonnet-5-5", 1000, 200)]
+        ("parse", "claude-haiku-5-5", 400, 30), ("answer", "claude-sonnet-5-6", 1000, 200)]
     (record,) = rows(site, "SELECT input_tokens, output_tokens FROM wts_briefing_log")
     assert record == (1400, 230)                                  # and in the briefing's own record of its cost
     # a reading that failed with nothing paid for (a bad key, the network) is counted nowhere, as before
@@ -511,7 +511,7 @@ def test_a_server_can_price_one_more_model_in_its_own_settings_file(tmp_path, mo
                      "price_input_per_mtok = 5.0\nprice_output_per_mtok = 25.0\nprice_cache_read_per_mtok = 0.5\n")
     s = load_settings()
     assert s.answer["model"] == "the-new-model"
-    assert set(s.usage["models"]) == {"claude-sonnet-5-5", "claude-haiku-5-5", "the-new-model"}
+    assert set(s.usage["models"]) == {"claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5", "the-new-model"}
     site = create_app(s).state.councils                      # it starts: every model named has prices of its own
     used = Usage(input_uncached=1_000_000, output=1_000_000)
     prices = PriceTable.from_settings(s.usage, file=s.files)
