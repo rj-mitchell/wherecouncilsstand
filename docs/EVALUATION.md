@@ -190,15 +190,16 @@ compare` sets it beside a run with the site as it stands. The copy is also given
 (`[usage.models."<name>"]`, the figures of Where MPs Stand's `config/settings.toml`): this file names only the
 models the site calls, and a test run with a model that has no table is not refused but costed at the file's base
 prices, so with a dearer model its limit would count too little.
-With the larger model, `claude-opus-5-5`, a run of the whole set costs about $4.50, twice the briefing model's $2.10:
+With the larger model, `claude-opus-5-6`, a run of the whole set costs about $4.50, twice the briefing model's $2.10:
 
 ```bash
 cd /opt/wherecouncilsstand/deploy
-docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-5\"/model = \"claude-opus-5-5\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-5\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-5\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && COUNCILS_CONFIG=/tmp/trial/settings.toml councils eval run --max-cost 6'
+docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-6\"/model = \"claude-opus-5-6\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-6\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-6\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && COUNCILS_CONFIG=/tmp/trial/settings.toml councils eval run --max-cost 6'
 ```
 
 The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
-change to `config/settings.toml`, made only after the comparison.
+change to `config/settings.toml`, made only after the comparison. (Opus 5.6, unlike the
+Sonnet models, needs an account whose data the provider may keep for 30 days.)
 
 ## The runs of 30 November 2026: low effort
 

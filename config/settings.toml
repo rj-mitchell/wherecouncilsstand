@@ -68,8 +68,9 @@ max_per_meeting = 1
 min_relevance_ratio = 0.25
 
 [answer]
-# As Where MPs Stand and Where Countries Stand: Sonnet writes briefings, Haiku reads the question.
-model = "claude-sonnet-5-5"
+# As Where MPs Stand and Where Countries Stand: Sonnet writes briefings, Haiku reads the question. Sonnet 5.6 since
+# 2 January 2027, at Sonnet 5.5's prices (docs/DECISIONS.md, 91).
+model = "claude-sonnet-5-6"
 query_parse_model = "claude-haiku-5-5"
 summary_sources = 24
 comprehensive_sources = 40
@@ -130,12 +131,19 @@ cache_write_multiplier = 1.25
 # prices: a table there adds to these, and the site says which model has none if one is forgotten
 # (docs/OPERATIONS.md, "Costs and limits"). No figure is ever guessed here.
 #
-# The briefing model. The figures are those of Where MPs Stand's config/settings.toml, [usage.models."claude-sonnet-5-5"]
-# (and this file's own base prices above, which were this model's before it had a table).
+# The briefing model. The figures are those of Where MPs Stand's config/settings.toml, [usage.models."claude-sonnet-5-6"],
+# from the provider's price list on 1 January 2027.
+[usage.models."claude-sonnet-5-6"]
+price_input_per_mtok = 2.0
+price_output_per_mtok = 10.0
+price_cache_read_per_mtok = 0.1
+
+# Sonnet 5.6's stand-in: when it declines a question the provider's fallback ([answer] use_fallbacks) has Sonnet 5.5
+# write the briefing, and it is costed here.
 [usage.models."claude-sonnet-5-5"]
 price_input_per_mtok = 2.0
 price_output_per_mtok = 10.0
-price_cache_read_per_mtok = 0.2
+price_cache_read_per_mtok = 0.1
 
 # The model that reads questions. This site's own figures since its first day; the same as Where MPs Stand's and
 # Where Countries Stand's config/settings.toml, [usage.models."claude-haiku-5-5"].
