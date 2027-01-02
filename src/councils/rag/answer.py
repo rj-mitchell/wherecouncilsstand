@@ -34,7 +34,7 @@ def briefing_request(settings: Settings, question: str, sources: list[Source], m
             "questions in this conversation (for context only; cite only the search results below):\n" + \
             "\n".join(f"Q: {h['question']}" for h in history[-3:])
     return ModelRequest(
-        model=cfg.get("model", "claude-sonnet-5-6"),
+        model=cfg.get("model", "claude-sonnet-5-5"),
         instructions=system_prompt(today or date.today()),
         question=user_instruction(question, mode, plan_note, history_note, group_by, note),
         documents=tuple(Document(number=s.n, title=s.title, source=s.url, passages=tuple(s.blocks)) for s in sources),
