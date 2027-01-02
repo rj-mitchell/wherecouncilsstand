@@ -414,7 +414,7 @@ Rules:
 
 
 def parse_model(settings) -> str:
-    return settings.answer.get("query_parse_model") or settings.answer.get("model", "claude-sonnet-5-6")
+    return settings.answer.get("query_parse_model") or settings.answer.get("model", "claude-sonnet-5-5")
 
 
 _DECISIONS = re.compile(r"\bdecisions?\b", re.I)

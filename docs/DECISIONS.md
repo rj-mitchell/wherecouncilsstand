@@ -80,7 +80,7 @@ period back to May 2018.
 
 ## 14. Models
 
-As on the sister sites: Claude Sonnet writes briefings (5.5, then 5.6 from decision 91) and Claude Haiku 5.5 reads the question into filters,
+As on the sister sites: Claude Sonnet writes briefings (5.5, but for a day on 5.6: decisions 91 and 92) and Claude Haiku 5.5 reads the question into filters,
 with server-side fallbacks on.
 
 ## 15. Vote accuracy in the alpha
@@ -2583,3 +2583,17 @@ thinking off and sends no earlier thinking back.
 
 Tests: the recordings of November 2026 stay as they were made (`tests/test_parity.py`, `models_then`); every other test
 expects the new model.
+
+## 92. Briefings go back to Claude Sonnet 5.5
+
+The owner asked for this on 2 January 2027, the day after the move to Sonnet 5.6 (decision 91). Where MPs Stand ran its
+test set with each model that day, on the same code (its `docs/EVALUATION.md`, "Sonnet 5.6 against Sonnet 5.5"): with
+5.6 a reader waited 12.4 seconds for the first words, at the median, against 4.4 with 5.5; it left 99 sentences without
+a citation against 67, and cost a sixth more. Citations and quotations were as good on both.
+
+- **This site's own test set was not run with 5.6.** It calls the model in the same way, at the same low effort for
+  writing, so the same wait is expected here; the three sites stay on one model.
+- **One line in `config/settings.toml`** (`[answer] model`). The price of cached reading put right with decision 91
+  stays, and 5.6 keeps its price table so that a test run with it is costed.
+- **Briefings written by 5.6 meanwhile stay as they are**, and the record of each keeps the model that wrote it.
+- **A later model is tried on the test set before it writes for readers** (docs/EVALUATION.md, "Trying another model").

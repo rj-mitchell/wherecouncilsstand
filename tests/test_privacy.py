@@ -44,7 +44,7 @@ SCRIPT = [
     Completed(blocks=(Block("A motion to restore weekly bin collections was moved at Barnsley's full council.",
                             (Citation(0, QUOTED),)),
                       Block(" It was lost when put to the vote.", ())),
-              model="claude-sonnet-5-6", stop_reason="end_turn", usage=Usage(input_uncached=900, output=60)),
+              model="claude-sonnet-5-5", stop_reason="end_turn", usage=Usage(input_uncached=900, output=60)),
 ]
 PLAN = {"search_text": "weekly bin collections", "date_from": None, "date_to": None, "councils": ["Barnsley"],
         "control": [], "parties": [], "nations": [], "council_types": [], "kinds": [], "group_by": "control",
